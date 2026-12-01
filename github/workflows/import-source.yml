@@ -1,0 +1,46 @@
+
+name: Import Aminbookhouse source into Windows repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-source.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Windows destination
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: destination
+          fetch-depth: 1
+
+      - name: Checkout Android source
+        uses: actions/checkout@v4
+        with:
+          repository: izadimbi-wq/Aminbookhouse
+          ref: main
+          path: source
+          fetch-depth: 1
+
+      - name: Copy complete project files
+        shell: bash
+        run: |
+          rsync -a --exclude='.git' source/ destination/
+          cd destination
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to import."
+          else
+            git commit -m "Import Aminbookhouse source for Windows development"
+            git push origin HEAD:main
+          fi
