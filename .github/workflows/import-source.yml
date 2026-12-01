@@ -1,3 +1,4 @@
+
 name: Import Aminbookhouse source into Windows repository
 
 on:
@@ -13,6 +14,7 @@ permissions:
 jobs:
   import:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout Windows destination
         uses: actions/checkout@v4
@@ -29,27 +31,37 @@ jobs:
           ref: main
           path: source
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Copy complete project files
         shell: bash
         run: |
           set -euo pipefail
-          echo "Source files:"
+
+          echo "Source file count:"
           find source -type f -not -path 'source/.git/*' | wc -l
-          echo "Copying source snapshot..."
-          cp -a source/. destination/
-          echo "Verifying essential project files..."
+
+          echo "Copying source without Git metadata..."
+          tar --exclude='.git' -C source -cf - . | tar -C destination -xf -
+
+          echo "Verifying project files..."
           test -f destination/pubspec.yaml
           test -d destination/lib
           test -d destination/assets
-          echo "Copied files:"
+          test -d destination/windows
+          test -d destination/lib/pdf
+
+          echo "Destination file count:"
           find destination -type f -not -path 'destination/.git/*' | wc -l
+
           git -C destination config user.name "github-actions[bot]"
           git -C destination config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git -C destination add -A
+
           if git -C destination diff --cached --quiet; then
             echo "No source changes to import."
           else
-            git -C destination commit -m "Import Aminbookhouse source for Windows development"
+            git -C destination commit -m "Import complete Aminbookhouse source for Windows"
             git -C destination push origin HEAD:main
           fi
