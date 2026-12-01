@@ -1,0 +1,13 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Flutter 3.50 marks the Material library import as deprecated, but the
+    # replacement package is not part of this project. Keep the supported
+    # Flutter Material API and suppress this informational migration notice.
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    prefer_const_declarations: true

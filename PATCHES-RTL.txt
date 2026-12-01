@@ -1,0 +1,99 @@
+AMINBOOKHOUSE — PATCHES FOR THE REMAINING RTL SURFACES
+=====================================================
+
+1) lib/screens/book_detail_screen.dart
+--------------------------------------
+Find:
+  style: TextStyle(fontFamily: rtl ? 'NotoSansArabic' : null),
+
+Replace with:
+  style: TextStyle(fontFamily: bookFontFamily(widget.book.languageCode)),
+
+The file already imports:
+  import '../l10n/bibliographic_labels.dart';
+
+2) lib/screens/catalog_screen.dart
+----------------------------------
+Add this import:
+  import '../l10n/bibliographic_labels.dart';
+
+In the ListTile builder, replace the current title/subtitle with:
+
+  title: Directionality(
+    textDirection: bookTextDirection(book.languageCode),
+    child: Text(
+      book.title,
+      textAlign: bookTextDirection(book.languageCode) == TextDirection.rtl
+          ? TextAlign.right
+          : TextAlign.left,
+      style: TextStyle(fontFamily: bookFontFamily(book.languageCode)),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    ),
+  ),
+  subtitle: Directionality(
+    textDirection: bookTextDirection(book.languageCode),
+    child: Text(
+      '${book.language ?? 'Unknown language'}\\n${book.persianTitle ?? ''}',
+      textAlign: bookTextDirection(book.languageCode) == TextDirection.rtl
+          ? TextAlign.right
+          : TextAlign.left,
+      style: TextStyle(fontFamily: bookFontFamily(book.languageCode)),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    ),
+  ),
+
+3) lib/screens/subjects_screen.dart
+-----------------------------------
+The file already imports bibliographic_labels.dart. In the result ListTile,
+add this style to both title and subtitle Text widgets:
+  style: TextStyle(fontFamily: bookFontFamily(book.languageCode)),
+
+Keep the existing Directionality wrappers; do not remove them.
+
+4) lib/screens/advanced_search_screen.dart
+------------------------------------------
+Add:
+  import '../l10n/bibliographic_labels.dart';
+
+In the result ListTile, wrap the title and subtitle Text widgets in
+Directionality using bookTextDirection(book.languageCode), and add
+TextStyle(fontFamily: bookFontFamily(book.languageCode)) to both.
+
+5) pubspec.yaml
+--------------
+No dependency change is required. The existing font asset is already declared:
+  assets/fonts/NotoSansArabic-Regular.ttf
+and the existing family is:
+  NotoSansArabic
+
+Do not replace or rename the font asset in this release. This patch applies
+the existing bundled font and correct per-book text direction consistently.
+A dedicated Noto Nastaliq Urdu font can be introduced in a separate, verified
+asset update; do not reference a font file that has not been added to the repo.
+
+6) test/widget_test.dart
+------------------------
+In the test "home screen displays the application title and sections", replace:
+  expect(find.text('Articles'), findsOneWidget);
+  expect(find.text('Countries'), findsOneWidget);
+
+with:
+  expect(find.text('موضوعات و هشتگ‌ها'), findsOneWidget);
+  expect(find.text('Articles'), findsNothing);
+  expect(find.text('Countries'), findsNothing);
+
+Add this widget test to verify that the hamburger is actually usable:
+  testWidgets('navigation drawer opens from the explicit menu button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const AminbookhouseApp());
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('گزارش‌ها'), findsOneWidget);
+    expect(find.text('تنظیمات زمینه برنامه'), findsOneWidget);
+    expect(find.text('اطلاعات نسخه و آخرین به‌روزرسانی'), findsOneWidget);
+  });
+
+Keep the existing 597-record catalog and cover assertions.

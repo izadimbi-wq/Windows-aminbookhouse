@@ -1,0 +1,81 @@
+
+name: aminbookhouse
+description: A multilingual digital bibliography of translated works.
+publish_to: 'none'
+version: 0.1.29+30
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  audioplayers: ^6.1.0
+  intl: ^0.20.3
+  pdfx: ^2.11.0
+  path: ^1.9.1
+  sqflite: ^2.4.2
+  sqflite_common_ffi: ^2.3.2
+  shared_preferences: ^2.5.3
+  excel_community: ^2.6.2
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  file_saver: ^0.3.1
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - lib/Audiobook/06-KhooneDel-Bangali_64.mp3
+    - assets/books/
+    - assets/books/pdfs/
+    - lib/pdf/خون دل قزاق.PDF
+    - lib/pdf/منتخب خون دل هوسا.PDF
+    - lib/pdf/منتخب سلول شماره ۱۴ .PDF
+    - lib/pdf/منتخب خون دل سواحیلی.PDF
+    - lib/pdf/منتخب خون دل پشتو.PDF
+    - lib/pdf/منتخب خون دل کوردی.PDF
+    - assets/data/catalog_seed.json
+    - assets/data/catalog_additions.json
+    - assets/brand/
+    - assets/fonts/
+
+  fonts:
+    - family: BLotus
+      fonts:
+        - asset: assets/fonts/B Lotus.ttf
+
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: assets/fonts/Noto Nastaliq Urdu.ttf
+
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-VariableFont_wght.ttf
+
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf
+
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/brand/1000175512.png
+  adaptive_icon_background: "#0F1B29"
+  adaptive_icon_foreground: assets/brand/1000175512.png
+  adaptive_icon_foreground_inset: 0
+  min_sdk_android: 21

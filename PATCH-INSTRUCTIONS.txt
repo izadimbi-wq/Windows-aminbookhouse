@@ -1,0 +1,27 @@
+Aminbookhouse UI Revision — 0.1.25+26
+
+Replace these files:
+- lib/screens/home_screen.dart
+- lib/screens/advanced_search_screen.dart
+
+Apply PATCHES/DATABASE-MODEL-CHANGES.md to:
+- lib/models/book.dart
+- lib/data/catalog_database.dart
+- lib/screens/subjects_screen.dart (UI-only strings)
+
+Update pubspec.yaml version from 0.1.24+25 to 0.1.25+26.
+
+All menus, buttons, navigation labels, tooltips, dialogs, and system messages must be English. Only bibliographic metadata (including titles, creator names, subject names, and hashtags) retains the language of the book.
+
+The home screen uses the existing `assets/brand/app_icon_foreground.png` for in-app logo display, to avoid the white canvas from the full launcher artwork. Verify the actual alpha transparency on-device; if the source PNG itself has a white fringe, clean the alpha channel of that artwork without altering the logo design. The launcher icon config currently points to `amin_publication_logo.png`; review that separately and preserve the existing agreed logo artwork.
+
+The Reports & Export submenu exports the full catalog using the existing CatalogExportService methods. Export of only filtered search results is not included in this change.
+
+Before release:
+1. `flutter pub get`
+2. `dart format lib/screens/home_screen.dart lib/screens/advanced_search_screen.dart lib/data/catalog_database.dart lib/models/book.dart lib/screens/subjects_screen.dart`
+3. `flutter analyze`
+4. `flutter test`
+5. Build the release APK in GitHub Actions and install-test it.
+
+Do not call the build final until the app icon is visually checked on a device and CI succeeds.
