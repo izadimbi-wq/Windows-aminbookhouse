@@ -651,7 +651,7 @@ Compiler: Mohammad Ali Azarshab
     final missingIds = Sqflite.firstIntValue(
           await db.rawQuery(
             'SELECT COUNT(*) FROM editions '
-            'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ""',
+            'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ?',[''],
           ),
         ) ??
         0;
