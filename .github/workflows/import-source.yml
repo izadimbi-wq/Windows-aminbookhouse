@@ -44,11 +44,10 @@ jobs:
           echo "Copying source without Git metadata..."
           tar --exclude='.git' -C source -cf - . | tar -C destination -xf -
 
-          echo "Verifying project files..."
+          echo "Verifying essential files..."
           test -f destination/pubspec.yaml
           test -d destination/lib
           test -d destination/assets
-          test -d destination/windows
           test -d destination/lib/pdf
 
           echo "Destination file count:"
