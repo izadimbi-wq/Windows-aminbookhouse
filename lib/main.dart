@@ -1,12 +1,20 @@
-// The current Material UI package does not re-export all Flutter Material APIs.
-// Keep the stable Flutter Material library until the migration is fully supported.
-// ignore: deprecated_member_use
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart';
 
 import 'app.dart';
 
-/// Application entry point.
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize SQLite for Windows and other desktop platforms.
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
   runApp(const AminbookhouseApp());
 }
