@@ -1,4 +1,3 @@
-
 name: Import Aminbookhouse source into Windows repository
 
 on:
@@ -21,6 +20,7 @@ jobs:
           ref: main
           path: destination
           fetch-depth: 1
+          persist-credentials: true
 
       - name: Checkout Android source
         uses: actions/checkout@v4
@@ -33,14 +33,23 @@ jobs:
       - name: Copy complete project files
         shell: bash
         run: |
-          rsync -a --exclude='.git' source/ destination/
-          cd destination
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
+          set -euo pipefail
+          echo "Source files:"
+          find source -type f -not -path 'source/.git/*' | wc -l
+          echo "Copying source snapshot..."
+          cp -a source/. destination/
+          echo "Verifying essential project files..."
+          test -f destination/pubspec.yaml
+          test -d destination/lib
+          test -d destination/assets
+          echo "Copied files:"
+          find destination -type f -not -path 'destination/.git/*' | wc -l
+          git -C destination config user.name "github-actions[bot]"
+          git -C destination config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C destination add -A
+          if git -C destination diff --cached --quiet; then
             echo "No source changes to import."
           else
-            git commit -m "Import Aminbookhouse source for Windows development"
-            git push origin HEAD:main
+            git -C destination commit -m "Import Aminbookhouse source for Windows development"
+            git -C destination push origin HEAD:main
           fi
