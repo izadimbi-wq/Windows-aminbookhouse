@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -166,6 +167,11 @@ Compiler: Mohammad Ali Azarshab
         onUpgrade: (db, oldVersion, newVersion) async {
           await _createSchema(db, newVersion);
           await _migrateCatalogIdsToFourDigits(db);
+        },
+        // Repair missing columns in databases that were already created
+        // with version 13. This does not renumber or replace either ID.
+        onOpen: (db) async {
+          await _ensureEditionColumns(db);
         },
       );
       await _seedCatalog(openedDatabase);
