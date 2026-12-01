@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 import 'package:excel_community/excel_community.dart';
@@ -197,8 +196,8 @@ class CatalogExportService {
       'base': base,
       'bold': bold,
 
-      // Persian
-      'persian': await _loadFont('B Lotus.ttf'),
+      // Persian: use a static Noto font for reliable PDF font parsing.
+      'persian': await _loadFont('NotoSansArabic-Regular.ttf'),
 
       // Urdu
       'urdu': await _loadFont('Noto Nastaliq Urdu.ttf'),
