@@ -1,0 +1,599 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102b35">
+  <title>Aminbookhouse | Admin Panel</title>
+  <style>
+    :root {
+      --navy: #102b35;
+      --navy-light: #183e49;
+      --teal: #16a6a0;
+      --orange: #f29a38;
+      --bg: #f3f6f7;
+      --surface: #ffffff;
+      --text: #20343b;
+      --muted: #71838a;
+      --border: #e4ebed;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button { font: inherit; cursor: pointer; }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      background: var(--navy);
+      color: white;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 26px;
+      border-bottom: 1px solid #ffffff20;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--teal);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      font-weight: bold;
+    }
+
+    .brand strong { display: block; font-size: 15px; }
+    .brand small { color: #b7cbd0; font-size: 11px; }
+
+    .nav-title {
+      color: #91abb2;
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      margin: 25px 10px 10px;
+    }
+
+    .nav-button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 13px;
+      margin: 3px 0;
+      border: 0;
+      border-radius: 9px;
+      color: #d7e5e8;
+      background: transparent;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .nav-button:hover,
+    .nav-button.active {
+      background: var(--navy-light);
+      color: white;
+    }
+
+    .nav-button.active {
+      box-shadow: inset 3px 0 var(--orange);
+    }
+
+    .nav-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 16px 10px 0;
+      border-top: 1px solid #ffffff20;
+      color: #b7cbd0;
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    .main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .topbar {
+      height: 72px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 30px;
+    }
+
+    .topbar h1 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    .content {
+      padding: 28px 30px;
+      max-width: 1450px;
+      margin: auto;
+    }
+
+    .notice {
+      background: #fff7e9;
+      border: 1px solid #f5dfb9;
+      color: #80551c;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 12px;
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    .welcome {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .welcome h2 {
+      margin: 0 0 7px;
+      font-size: 22px;
+    }
+
+    .welcome p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .version {
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card, .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat-value {
+      font-size: 27px;
+      font-weight: 700;
+      margin: 12px 0 5px;
+      color: var(--navy);
+    }
+
+    .stat-note {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 28px 0 14px;
+    }
+
+    .section-heading h3 {
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .section-heading span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .modules {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .module {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 19px;
+      text-align: left;
+      min-height: 132px;
+      transition: border-color .15s, transform .15s;
+    }
+
+    .module:hover {
+      border-color: var(--teal);
+      transform: translateY(-2px);
+    }
+
+    .module-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: #e8f6f5;
+      color: #087f7a;
+      font-size: 17px;
+      margin-bottom: 13px;
+    }
+
+    .module strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .module small {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .workspace {
+      display: none;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 25px;
+      min-height: 260px;
+    }
+
+    .workspace h2 { margin-top: 0; font-size: 19px; }
+
+    .workspace p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .workspace .back {
+      margin-top: 15px;
+      border: 0;
+      background: var(--navy);
+      color: white;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-size: 12px;
+    }
+
+    .footer {
+      padding: 24px 0 5px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .mobile-menu {
+      display: none;
+      border: 0;
+      background: transparent;
+      font-size: 22px;
+      color: var(--navy);
+    }
+
+    @media (max-width: 1050px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .modules { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 700px) {
+      .sidebar {
+        position: fixed;
+        z-index: 5;
+        top: 0;
+        bottom: 0;
+        left: -260px;
+        transition: left .2s;
+      }
+
+      .sidebar.open { left: 0; }
+      .topbar { padding: 0 16px; height: 62px; }
+      .mobile-menu { display: block; }
+      .topbar h1 { font-size: 15px; }
+      .topbar-right { font-size: 10px; }
+      .content { padding: 20px 15px; }
+      .stats { gap: 10px; }
+      .stat-card { padding: 15px; }
+      .stat-value { font-size: 22px; }
+      .modules { grid-template-columns: 1fr; }
+      .welcome { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div>
+          <strong>AMINBOOKHOUSE</strong>
+          <small>Administration Center</small>
+        </div>
+      </div>
+
+      <div class="nav-title">MAIN MENU</div>
+      <button class="nav-button active" data-page="dashboard">
+        <span class="nav-icon">▦</span> Dashboard
+      </button>
+      <button class="nav-button" data-page="books">
+        <span class="nav-icon">▤</span> Books & Records
+      </button>
+      <button class="nav-button" data-page="subjects">
+        <span class="nav-icon">⌗</span> Subjects & Hashtags
+      </button>
+      <button class="nav-button" data-page="languages">
+        <span class="nav-icon">文</span> Languages
+      </button>
+      <button class="nav-button" data-page="files">
+        <span class="nav-icon">▧</span> Files & Documents
+      </button>
+
+      <div class="nav-title">SYSTEM</div>
+      <button class="nav-button" data-page="users">
+        <span class="nav-icon">♙</span> Users & Permissions
+      </button>
+      <button class="nav-button" data-page="backup">
+        <span class="nav-icon">▣</span> Backup & Restore
+      </button>
+      <button class="nav-button" data-page="logs">
+        <span class="nav-icon">≡</span> Activity Logs
+      </button>
+      <button class="nav-button" data-page="settings">
+        <span class="nav-icon">⚙</span> System Settings
+      </button>
+
+      <div class="sidebar-footer">
+        Aminbookhouse Admin<br>
+        Independent Management Platform<br>
+        Initial prototype
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="mobile-menu" id="menuToggle" aria-label="Open menu">☰</button>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <span><i class="status-dot"></i>Prototype mode</span>
+          <span>Admin Center</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="notice">
+          <strong>Prototype environment:</strong>
+          This panel is not connected to the production catalog or any user account.
+          Displayed figures are illustrative only. Do not enter real passwords or sensitive data.
+        </div>
+
+        <section id="dashboardPage">
+          <div class="welcome">
+            <div>
+              <h2>Administration Dashboard</h2>
+              <p>Central management workspace for Aminbookhouse.</p>
+            </div>
+            <div class="version">Platform foundation · Phase 1</div>
+          </div>
+
+          <div class="stats">
+            <div class="stat-card">
+              <div class="stat-label">Catalog Editions</div>
+              <div class="stat-value">—</div>
+              <div class="stat-note">Awaiting secure database connection</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Languages</div>
+              <div class="stat-value">—</div>
+              <div class="stat-note">Awaiting catalog synchronization</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Subjects & Hashtags</div>
+              <div class="stat-value">—</div>
+              <div class="stat-note">Awaiting subject data connection</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Pending Changes</div>
+              <div class="stat-value">0</div>
+              <div class="stat-note">No production changes submitted</div>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <h3>Management Modules</h3>
+            <span>Select a module to view its workspace</span>
+          </div>
+
+          <div class="modules">
+            <button class="module" data-page="books">
+              <div class="module-icon">▤</div>
+              <strong>Books & Records</strong>
+              <small>Catalog records, bibliographic fields and edition management.</small>
+            </button>
+            <button class="module" data-page="subjects">
+              <div class="module-icon">⌗</div>
+              <strong>Subjects & Hashtags</strong>
+              <small>Controlled subject index and book relationships.</small>
+            </button>
+            <button class="module" data-page="languages">
+              <div class="module-icon">文</div>
+              <strong>Languages</strong>
+              <small>Language definitions and catalog language settings.</small>
+            </button>
+            <button class="module" data-page="files">
+              <div class="module-icon">▧</div>
+              <strong>Files & Documents</strong>
+              <small>Book covers, PDFs and document references.</small>
+            </button>
+            <button class="module" data-page="users">
+              <div class="module-icon">♙</div>
+              <strong>Users & Permissions</strong>
+              <small>Administrator accounts and role-based access.</small>
+            </button>
+            <button class="module" data-page="backup">
+              <div class="module-icon">▣</div>
+              <strong>Backup & Restore</strong>
+              <small>Database snapshots, restore checks and export history.</small>
+            </button>
+          </div>
+        </section>
+
+        <section class="workspace" id="workspace">
+          <h2 id="workspaceTitle">Module</h2>
+          <p id="workspaceDescription"></p>
+          <p>
+            This workspace is reserved for the next implementation phase.
+            No production data is read or modified in this prototype.
+          </p>
+          <button class="back" id="backButton">Back to Dashboard</button>
+        </section>
+
+        <div class="footer">
+          Aminbookhouse Administration Platform · Independent panel · Phase 1
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const descriptions = {
+      books: {
+        title: "Books & Records",
+        description: "Manage bibliographic records and translated editions. Existing Book ID and Record ID values will be preserved exactly."
+      },
+      subjects: {
+        title: "Subjects & Hashtags",
+        description: "Create and maintain subject labels, hashtags and their relationships with catalog editions. Existing identifiers will not be renumbered."
+      },
+      languages: {
+        title: "Languages",
+        description: "Manage supported languages, language codes and display names without changing existing catalog identifiers."
+      },
+      files: {
+        title: "Files & Documents",
+        description: "Manage cover images, PDF references and document assets with file validation and access controls."
+      },
+      users: {
+        title: "Users & Permissions",
+        description: "Future role-based access management for administrators and authorized editorial staff."
+      },
+      backup: {
+        title: "Backup & Restore",
+        description: "Future database backup, restore validation and recovery history. Production data must be backed up before migration."
+      },
+      logs: {
+        title: "Activity Logs",
+        description: "Future audit history for administrator actions, data changes, imports and synchronization events."
+      },
+      settings: {
+        title: "System Settings",
+        description: "Future configuration for API connections, platform version, maintenance and synchronization policies."
+      }
+    };
+
+    const dashboard = document.getElementById("dashboardPage");
+    const workspace = document.getElementById("workspace");
+    const pageTitle = document.getElementById("pageTitle");
+    const workspaceTitle = document.getElementById("workspaceTitle");
+    const workspaceDescription = document.getElementById("workspaceDescription");
+    const sidebar = document.getElementById("sidebar");
+
+    function openPage(page) {
+      document.querySelectorAll(".nav-button").forEach(button => {
+        button.classList.toggle("active", button.dataset.page === page);
+      });
+
+      sidebar.classList.remove("open");
+
+      if (page === "dashboard") {
+        dashboard.style.display = "block";
+        workspace.style.display = "none";
+        pageTitle.textContent = "Dashboard";
+        return;
+      }
+
+      const item = descriptions[page];
+      if (!item) return;
+
+      dashboard.style.display = "none";
+      workspace.style.display = "block";
+      pageTitle.textContent = item.title;
+      workspaceTitle.textContent = item.title;
+      workspaceDescription.textContent = item.description;
+    }
+
+    document.querySelectorAll("[data-page]").forEach(button => {
+      button.addEventListener("click", () => openPage(button.dataset.page));
+    });
+
+    document.getElementById("backButton").addEventListener("click", () => {
+      openPage("dashboard");
+    });
+
+    document.getElementById("menuToggle").addEventListener("click", () => {
+      sidebar.classList.toggle("open");
+    });
+  </script>
+</body>
+</html>
