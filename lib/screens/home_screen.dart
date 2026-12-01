@@ -16,6 +16,9 @@ class HomeScreen extends StatelessWidget {
 
   static const _version = '0.1.29';
   static const _logo = 'assets/brand/1000175512.png';
+  static const _navy = Color(0xFF17324D);
+  static const _teal = Color(0xFF168A91);
+  static const _orange = Color(0xFFE6A23C);
 
   void _openCatalog(BuildContext context, {String query = ''}) {
     Navigator.of(context).push(
@@ -28,32 +31,25 @@ class HomeScreen extends StatelessWidget {
   void _openAppearance(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AppearanceSettingsScreen(
-          controller: appAppearance,
-        ),
+        builder: (_) => AppearanceSettingsScreen(controller: appAppearance),
       ),
     );
   }
 
   void _showAbout(BuildContext context) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const AboutScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
     );
   }
 
   Future<void> _exportAll(BuildContext context, String action) async {
     try {
       final books = await CatalogDatabase.instance.getBooks();
-
       if (!context.mounted) return;
 
       if (books.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('There are no records to export.'),
-          ),
+          const SnackBar(content: Text('There are no records to export.')),
         );
         return;
       }
@@ -72,28 +68,230 @@ class HomeScreen extends StatelessWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Report could not be created: $error'),
-          ),
+          SnackBar(content: Text('Report could not be created: $error')),
         );
       }
     }
   }
 
+  Widget _buildDrawer(BuildContext context) {
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              margin: EdgeInsets.zero,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [_navy, _teal],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Image.asset(
+                    _logo,
+                    height: 48,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.menu_book, size: 42, color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Aminbookhouse',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 17,
+                    ),
+                  ),
+                  const Text(
+                    'Version $_version',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.home_outlined),
+              title: const Text('Home'),
+              onTap: () => Navigator.pop(context),
+            ),
+            ExpansionTile(
+              leading: const Icon(Icons.assessment_outlined),
+              title: const Text('Reports & Export'),
+              children: [
+                ListTile(
+                  contentPadding:
+                      const EdgeInsetsDirectional.only(start: 72, end: 16),
+                  leading: const Icon(Icons.table_chart_outlined),
+                  title: const Text('Excel Export'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _exportAll(context, 'excel');
+                  },
+                ),
+                ListTile(
+                  contentPadding:
+                      const EdgeInsetsDirectional.only(start: 72, end: 16),
+                  leading: const Icon(Icons.picture_as_pdf_outlined),
+                  title: const Text('PDF Export'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _exportAll(context, 'pdf');
+                  },
+                ),
+                ListTile(
+                  contentPadding:
+                      const EdgeInsetsDirectional.only(start: 72, end: 16),
+                  leading: const Icon(Icons.print_outlined),
+                  title: const Text('Print'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _exportAll(context, 'print');
+                  },
+                ),
+              ],
+            ),
+            ListTile(
+              leading: const Icon(Icons.palette_outlined),
+              title: const Text('Settings'),
+              onTap: () {
+                Navigator.pop(context);
+                _openAppearance(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('About'),
+              subtitle: const Text('Last updated: 2026-11-29'),
+              onTap: () {
+                Navigator.pop(context);
+                _showAbout(context);
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: Icon(
+                appAppearance.isNight
+                    ? Icons.wb_sunny_outlined
+                    : Icons.dark_mode_outlined,
+              ),
+              title: Text(appAppearance.isNight ? 'Day Mode' : 'Night Mode'),
+              onTap: () => appAppearance.toggleMode(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBrandHeader(BuildContext context, bool compact) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 18 : 26,
+        vertical: compact ? 16 : 22,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          colors: [_navy, _teal],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _navy.withOpacity(0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: compact ? 58 : 72,
+            height: compact ? 58 : 72,
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.96),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Image.asset(
+              _logo,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.menu_book,
+                color: _navy,
+                size: 38,
+              ),
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'AMINBOOKHOUSE',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: compact ? 1.1 : 1.8,
+                    fontSize: compact ? 19 : 24,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Digital Bibliography Library',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.88),
+                    fontSize: compact ? 12 : 14,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Explore translated publications across languages.',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.76),
+                    fontSize: compact ? 11 : 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!compact)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.13),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: const Text(
+                'LIBRARY',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context);
-    final height = screen.height;
-    final compact = height < 760;
-    final veryCompact = height < 680;
-
-    final horizontalPadding = veryCompact ? 12.0 : compact ? 14.0 : 18.0;
-    final logoHeight = veryCompact ? 76.0 : compact ? 92.0 : 112.0;
-    final sectionGap = veryCompact ? 8.0 : compact ? 10.0 : 14.0;
-
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 54,
+        toolbarHeight: 58,
         automaticallyImplyLeading: false,
         leading: Builder(
           builder: (ctx) => IconButton(
@@ -103,292 +301,202 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         titleSpacing: 0,
-        title: Row(
-          children: [
-            Image.asset(
-              _logo,
-              width: 34,
-              height: 34,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.menu_book, size: 30),
-            ),
-            const SizedBox(width: 8),
-            const Flexible(
-              child: Text(
-                'Aminbookhouse',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-            ),
-          ],
+        title: const Text(
+          'Aminbookhouse',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
         ),
-      ),
-      drawer: Drawer(
-        child: SafeArea(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              DrawerHeader(
-                margin: EdgeInsets.zero,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Image.asset(
-                      _logo,
-                      height: 48,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                      errorBuilder: (_, __, ___) =>
-                          const Icon(Icons.menu_book, size: 42),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Aminbookhouse',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const Text('Version $_version'),
-                  ],
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.home_outlined),
-                title: const Text('Home'),
-                onTap: () => Navigator.pop(context),
-              ),
-              ExpansionTile(
-                leading: const Icon(Icons.assessment_outlined),
-                title: const Text('Reports & Export'),
-                children: [
-                  ListTile(
-                    contentPadding:
-                        const EdgeInsetsDirectional.only(start: 72, end: 16),
-                    leading: const Icon(Icons.table_chart_outlined),
-                    title: const Text('Excel Export'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _exportAll(context, 'excel');
-                    },
-                  ),
-                  ListTile(
-                    contentPadding:
-                        const EdgeInsetsDirectional.only(start: 72, end: 16),
-                    leading: const Icon(Icons.picture_as_pdf_outlined),
-                    title: const Text('PDF Export'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _exportAll(context, 'pdf');
-                    },
-                  ),
-                  ListTile(
-                    contentPadding:
-                        const EdgeInsetsDirectional.only(start: 72, end: 16),
-                    leading: const Icon(Icons.print_outlined),
-                    title: const Text('Print'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _exportAll(context, 'print');
-                    },
-                  ),
-                ],
-              ),
-              ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: const Text('Settings'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _openAppearance(context);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: const Text('About'),
-                subtitle: const Text('Last updated: 2026-11-29'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showAbout(context);
-                },
-              ),
-              const Divider(),
-              ListTile(
-                leading: Icon(
-                  appAppearance.isNight
-                      ? Icons.wb_sunny_outlined
-                      : Icons.dark_mode_outlined,
-                ),
-                title: Text(
-                  appAppearance.isNight ? 'Day Mode' : 'Night Mode',
-                ),
-                onTap: () => appAppearance.toggleMode(),
-              ),
-            ],
+        actions: [
+          IconButton(
+            tooltip: 'Appearance settings',
+            onPressed: () => _openAppearance(context),
+            icon: const Icon(Icons.palette_outlined),
           ),
-        ),
+          const SizedBox(width: 8),
+        ],
       ),
+      drawer: _buildDrawer(context),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return ListView(
-              padding: EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
-                vertical: veryCompact ? 8 : 12,
-              ),
-              children: [
-                Center(
-                  child: Image.asset(
-                    _logo,
-                    height: logoHeight,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (_, __, ___) => SizedBox(
-                      height: logoHeight,
-                      child: const Icon(Icons.menu_book, size: 64),
-                    ),
+            final width = constraints.maxWidth;
+            final compact = width < 720;
+            final desktop = width >= 1050;
+            final columns = desktop ? 4 : width >= 560 ? 2 : 1;
+
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1180),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 16 : 28,
+                    vertical: compact ? 14 : 22,
                   ),
-                ),
-                SizedBox(height: sectionGap * 0.65),
-                Text(
-                  'Digital Bibliography Library',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: veryCompact ? 18 : compact ? 19 : 21,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Explore translated publications across languages.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                SizedBox(height: sectionGap),
-                TextField(
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText:
-                        'Search titles, authors, translators, editors...',
-                    prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Theme.of(context).cardColor,
-                    isDense: true,
-                    contentPadding:
-                        const EdgeInsets.symmetric(vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  onSubmitted: (v) => _openCatalog(context, query: v),
-                ),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AdvancedSearchScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.manage_search, size: 19),
-                    label: const Text('Advanced Search'),
-                  ),
-                ),
-                SizedBox(height: veryCompact ? 0 : 4),
-                Text(
-                  'Browse the Catalog',
-                  style: TextStyle(
-                    fontSize: compact ? 16 : 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: sectionGap * 0.65),
-                GridView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: veryCompact ? 6 : 9,
-                    crossAxisSpacing: 9,
-                    childAspectRatio: veryCompact
-                        ? 2.15
-                        : compact
-                            ? 1.95
-                            : 1.7,
-                  ),
-                  children: [
-                    CategoryTile(
-                      icon: Icons.menu_book,
-                      title: 'Books',
-                      onTap: () => _openCatalog(context),
-                    ),
-                    CategoryTile(
-                      icon: Icons.translate,
-                      title: 'Languages',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const LanguageScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    CategoryTile(
-                      icon: Icons.tag,
-                      title: 'Subjects & Hashtags',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SubjectsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    CategoryTile(
-                      icon: Icons.manage_search,
-                      title: 'Advanced Search',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const AdvancedSearchScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                SizedBox(height: sectionGap * 0.7),
-                Card(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _openCatalog(context),
-                    child: Padding(
-                      padding: EdgeInsets.all(veryCompact ? 10 : 13),
-                      child: const Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildBrandHeader(context, compact),
+                      const SizedBox(height: 22),
+                      Row(
                         children: [
-                          Icon(Icons.library_books_outlined, size: 26),
-                          SizedBox(width: 10),
-                          Expanded(
+                          const Expanded(
                             child: Text(
-                              'Open the catalog of translated books and browse bibliographic records.',
+                              'Explore the Library',
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          Icon(Icons.chevron_right),
+                          Text(
+                            'Version $_version',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText:
+                              'Search titles, authors, translators, editors...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: const Icon(Icons.arrow_forward_rounded),
+                          filled: true,
+                          isDense: false,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 16,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        onSubmitted: (value) =>
+                            _openCatalog(context, query: value),
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const AdvancedSearchScreen(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.manage_search, size: 19),
+                          label: const Text('Advanced Search'),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Browse by category',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      GridView(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 14,
+                          childAspectRatio:
+                              columns == 4 ? 1.95 : columns == 2 ? 2.25 : 4.2,
+                        ),
+                        children: [
+                          CategoryTile(
+                            icon: Icons.menu_book_rounded,
+                            title: 'Books',
+                            onTap: () => _openCatalog(context),
+                          ),
+                          CategoryTile(
+                            icon: Icons.translate_rounded,
+                            title: 'Languages',
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const LanguageScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          CategoryTile(
+                            icon: Icons.tag_rounded,
+                            title: 'Subjects & Hashtags',
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const SubjectsScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          CategoryTile(
+                            icon: Icons.manage_search_rounded,
+                            title: 'Advanced Search',
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const AdvancedSearchScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withOpacity(0.55),
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .outlineVariant
+                                .withOpacity(0.55),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.library_books_outlined,
+                              color: _teal,
+                              size: 25,
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Text(
+                                'Browse the catalog and explore bibliographic records of translated books.',
+                                style: TextStyle(fontSize: 13),
+                              ),
+                            ),
+                            Icon(
+                              Icons.auto_awesome,
+                              color: _orange.withOpacity(0.95),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ),
                 ),
-              ],
+              ),
             );
           },
         ),
