@@ -32,9 +32,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Check Flutter Version
-        run: flutter --version
-
       - name: Enable Windows Desktop
         run: flutter config --enable-windows-desktop
 
@@ -51,47 +48,36 @@ jobs:
       - name: Build Windows Release
         run: flutter build windows --release
 
-      - name: Verify Executable
-        shell: pwsh
-        run: |
-          $exe = "build/windows/x64/runner/Release/aminbookhouse.exe"
-          if (!(Test-Path $exe)) {
-            throw "Windows executable was not generated."
-          }
-          Write-Host "Executable found successfully."
-
-      - name: Create Portable ZIP
+      - name: Verify Executable and Database Assets
         shell: pwsh
         run: |
           $release = "build/windows/x64/runner/Release"
-          $output = "Aminbookhouse-Windows-Portable-x64.zip"
+          $exe = Join-Path $release "aminbookhouse.exe"
 
-          if (!(Test-Path $release)) {
-            throw "Release directory not found."
+          if (!(Test-Path $exe)) {
+            throw "Windows executable was not generated."
           }
 
-          Compress-Archive `
-            -Path "$release/*" `
-            -DestinationPath $output `
-            -CompressionLevel Optimal
+          if (!(Test-Path (Join-Path $release "data"))) {
+            throw "Flutter data directory is missing."
+          }
+
+          Write-Host "Executable and data directory verified."
 
       - name: Generate SHA256 Checksum
         shell: pwsh
         run: |
-          $file = "Aminbookhouse-Windows-Portable-x64.zip"
-          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
-          "$hash  $file" | Out-File `
-            -FilePath "Aminbookhouse-Windows-Portable-x64.sha256" `
-            -Encoding ascii
+          $release = "build/windows/x64/runner/Release"
+          $exe = Join-Path $release "aminbookhouse.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
 
-          Write-Host "SHA256: $hash"
+          "$hash  aminbookhouse.exe" |
+            Out-File -FilePath (Join-Path $release "aminbookhouse.exe.sha256") -Encoding ascii
 
-      - name: Upload Windows Portable Package
+      - name: Upload Single-Layer Portable Package
         uses: actions/upload-artifact@v4
         with:
           name: Aminbookhouse-Windows-Portable-x64
-          path: |
-            Aminbookhouse-Windows-Portable-x64.zip
-            Aminbookhouse-Windows-Portable-x64.sha256
+          path: build/windows/x64/runner/Release/*
           if-no-files-found: error
           retention-days: 30
