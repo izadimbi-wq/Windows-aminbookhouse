@@ -41,14 +41,21 @@ jobs:
           echo "Source file count:"
           find source -type f -not -path 'source/.git/*' | wc -l
 
-          echo "Copying source without Git metadata..."
-          tar --exclude='.git' -C source -cf - . | tar -C destination -xf -
+          echo "Copying project files without Git metadata or workflow files..."
+          tar \
+            --exclude='.git' \
+            --exclude='./.github/workflows' \
+            --exclude='./.github/workflows/*' \
+            --exclude='.github/workflows' \
+            --exclude='.github/workflows/*' \
+            -C source -cf - . | tar -C destination -xf -
 
           echo "Verifying essential files..."
           test -f destination/pubspec.yaml
           test -d destination/lib
           test -d destination/assets
           test -d destination/lib/pdf
+          test -f destination/.github/workflows/import-source.yml
 
           echo "Destination file count:"
           find destination -type f -not -path 'destination/.git/*' | wc -l
@@ -61,6 +68,6 @@ jobs:
           if git -C destination diff --cached --quiet; then
             echo "No source changes to import."
           else
-            git -C destination commit -m "Import complete Aminbookhouse source for Windows"
+            git -C destination commit -m "Import Aminbookhouse project source for Windows"
             git -C destination push origin HEAD:main
           fi
