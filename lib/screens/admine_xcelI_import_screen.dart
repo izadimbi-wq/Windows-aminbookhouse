@@ -1,9 +1,8 @@
-
 import 'package:excel_community/excel_community.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../data/catalog_database.dart';
+import '../services/excel_bibliography_importer.dart';
 
 class AdminExcelImportScreen extends StatefulWidget {
   const AdminExcelImportScreen({super.key});
@@ -16,13 +15,18 @@ class AdminExcelImportScreen extends StatefulWidget {
 class _AdminExcelImportScreenState
     extends State<AdminExcelImportScreen> {
   bool _loading = false;
+  bool _importing = false;
+
   String? _fileName;
   String? _error;
+  String? _message;
+
   List<_ImportRow> _rows = [];
 
   static const Map<String, List<String>> _aliases = {
     'bookId': [
       'Book ID',
+      'Book id',
       'BookID',
       'شناسه کتاب',
       'کد کتاب',
@@ -79,6 +83,7 @@ class _AdminExcelImportScreenState
     'isbn': [
       'ISBN',
       'شابک',
+      'شابک (ISBN)',
     ],
     'language': [
       'Language',
@@ -104,12 +109,42 @@ class _AdminExcelImportScreenState
       'خلاصه کتاب',
       'خلاصه',
     ],
+    'workId': [
+      'workId',
+      'WorkId',
+      'Work ID',
+    ],
+    'languageCode': [
+      'languageCode',
+      'Language Code',
+    ],
+    'pdfAssetPath': [
+      'pdfAssetPath',
+      'PDF Asset Path',
+    ],
+    'pdfRemoteId': [
+      'pdfRemoteId',
+      'PDF Remote ID',
+    ],
+    'coverImagePath': [
+      'coverImagePath',
+      'Cover Image Path',
+    ],
+    'status': [
+      'status',
+      'وضعیت',
+    ],
+    'clearFields': [
+      'clearFields',
+      'Clear Fields',
+    ],
   };
 
   Future<void> _selectFile() async {
     setState(() {
       _loading = true;
       _error = null;
+      _message = null;
       _rows = [];
       _fileName = null;
     });
@@ -132,7 +167,9 @@ class _AdminExcelImportScreenState
       final bytes = file.bytes;
 
       if (bytes == null || bytes.isEmpty) {
-        throw StateError('The selected file could not be read.');
+        throw StateError(
+          'The selected file could not be read.',
+        );
       }
 
       final workbook = Excel.decodeBytes(bytes);
@@ -147,6 +184,7 @@ class _AdminExcelImportScreenState
           workbook.tables.values.first;
 
       final allRows = sheet.rows;
+
       var headerIndex = -1;
       final headers = <String, int>{};
 
@@ -154,7 +192,9 @@ class _AdminExcelImportScreenState
         final candidate = <String, int>{};
 
         for (var c = 0; c < allRows[i].length; c++) {
-          final value = _normalise(_cell(allRows[i][c]));
+          final value = _normalise(
+            _cell(allRows[i][c]),
+          );
 
           if (value.isNotEmpty) {
             candidate[value] = c;
@@ -182,15 +222,6 @@ class _AdminExcelImportScreenState
         );
       }
 
-      final currentBooks =
-          await CatalogDatabase.instance.getBooks();
-
-      final existingIds = currentBooks
-          .map((book) =>
-              (book.catalogId ?? '').trim().toUpperCase())
-          .where((id) => id.isNotEmpty)
-          .toSet();
-
       final seen = <String>{};
       final parsed = <_ImportRow>[];
 
@@ -213,8 +244,10 @@ class _AdminExcelImportScreenState
           return _cell(raw[column]).trim();
         }
 
-        final bookId = field('bookId');
+        final bookId = field('bookId').toUpperCase();
         final translatedTitle = field('translatedTitle');
+        final languageCode = field('languageCode').toLowerCase();
+
         final problems = <String>[];
 
         if (bookId.isEmpty) {
@@ -225,18 +258,61 @@ class _AdminExcelImportScreenState
           problems.add('Missing translated title');
         }
 
-        final normalizedId = bookId.toUpperCase();
+        final idMatch =
+            RegExp(r'^([A-Z]{2})(\d{4})$').firstMatch(bookId);
 
-        if (normalizedId.isNotEmpty &&
-            !seen.add(normalizedId)) {
-          problems.add('Duplicate Book ID in this file');
+        if (bookId.isNotEmpty && idMatch == null) {
+          problems.add(
+            'Invalid Book ID format. Expected UR0001 style.',
+          );
         }
 
-        final status = problems.isNotEmpty
-            ? _RowStatus.invalid
-            : existingIds.contains(normalizedId)
-                ? _RowStatus.existing
-                : _RowStatus.newRecord;
+        if (idMatch != null) {
+          const prefixes = {
+            'AR': 'ar',
+            'EN': 'en',
+            'FA': 'fa',
+            'UR': 'ur',
+            'TR': 'tr',
+            'KK': 'kk',
+            'HA': 'ha',
+            'SW': 'sw',
+            'PS': 'ps',
+            'KU': 'ku',
+            'KS': 'ku-sor',
+            'SQ': 'sq',
+            'DE': 'de',
+            'ES': 'es',
+            'IT': 'it',
+            'SV': 'sv',
+            'MS': 'ms',
+            'BN': 'bn',
+            'BS': 'bs',
+            'AZ': 'az',
+            'TH': 'th',
+            'ZH': 'zh',
+            'RU': 'ru',
+            'FR': 'fr',
+            'HI': 'hi',
+            'PT': 'pt',
+            'EL': 'el',
+          };
+
+          final expectedCode = prefixes[idMatch.group(1)];
+
+          if (expectedCode == null) {
+            problems.add('Unsupported Book ID language prefix');
+          } else if (languageCode.isNotEmpty &&
+              languageCode != expectedCode) {
+            problems.add(
+              'Book ID prefix does not match languageCode',
+            );
+          }
+        }
+
+        if (bookId.isNotEmpty && !seen.add(bookId)) {
+          problems.add('Duplicate Book ID in this file');
+        }
 
         final fields = <String, String>{
           'Translated title': translatedTitle,
@@ -255,12 +331,22 @@ class _AdminExcelImportScreenState
           'Summary': field('summary'),
         };
 
+        final technicalFields = <String, String>{
+          'workId': field('workId'),
+          'languageCode': field('languageCode'),
+          'pdfAssetPath': field('pdfAssetPath'),
+          'pdfRemoteId': field('pdfRemoteId'),
+          'coverImagePath': field('coverImagePath'),
+          'status': field('status'),
+          'clearFields': field('clearFields'),
+        };
+
         parsed.add(
           _ImportRow(
             excelRow: i + 1,
             bookId: bookId,
             fields: fields,
-            status: status,
+            technicalFields: technicalFields,
             problems: problems,
           ),
         );
@@ -282,6 +368,126 @@ class _AdminExcelImportScreenState
             .replaceFirst('Bad state: ', '');
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _importRows() async {
+    final validRows = _rows
+        .where((row) => row.problems.isEmpty)
+        .toList(growable: false);
+
+    if (validRows.isEmpty) {
+      setState(() {
+        _message = 'There are no valid rows to import.';
+      });
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm Excel import'),
+        content: Text(
+          'Import ${validRows.length} valid row(s) into the local '
+          'catalog database?\n\n'
+          'Existing records will be updated by Book ID. '
+          'Blank cells will preserve existing values.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, true),
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _importing = true;
+      _error = null;
+      _message = null;
+    });
+
+    try {
+      final records = validRows.map((row) {
+        return <String, String>{
+          'bookId': row.bookId,
+          'translatedTitle':
+              row.fields['Translated title'] ?? '',
+          'persianTitle':
+              row.fields['Persian title'] ?? '',
+          'author':
+              row.fields['Author / Compiler'] ?? '',
+          'translator':
+              row.fields['Translator'] ?? '',
+          'editor':
+              row.fields['Editor'] ?? '',
+          'publicationPlace':
+              row.fields['Publication place'] ?? '',
+          'publisher':
+              row.fields['Publisher'] ?? '',
+          'publicationYear':
+              row.fields['Publication year'] ?? '',
+          'pageCount':
+              row.fields['Page count'] ?? '',
+          'isbn':
+              row.fields['ISBN'] ?? '',
+          'language':
+              row.fields['Book language'] ?? '',
+          'subjects':
+              row.fields['Subjects'] ?? '',
+          'hashtags':
+              row.fields['Hashtags'] ?? '',
+          'summary':
+              row.fields['Summary'] ?? '',
+          ...row.technicalFields,
+        };
+      }).toList(growable: false);
+
+      final count = await ExcelBibliographyImporter
+          .instance
+          .importRows(records);
+
+      if (!mounted) return;
+
+      setState(() {
+        _importing = false;
+        _message =
+            'Successfully imported or updated $count record(s).';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Successfully saved $count record(s).',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _importing = false;
+        _error = error
+            .toString()
+            .replaceFirst('Bad state: ', '');
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Import failed: $_error'),
+          backgroundColor:
+              Theme.of(context).colorScheme.error,
+        ),
+      );
     }
   }
 
@@ -319,33 +525,36 @@ class _AdminExcelImportScreenState
         );
   }
 
-  int _count(_RowStatus status) =>
-      _rows.where((row) => row.status == status).length;
+  int get _validCount =>
+      _rows.where((row) => row.problems.isEmpty).length;
+
+  int get _invalidCount =>
+      _rows.where((row) => row.problems.isNotEmpty).length;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Excel Import Preview'),
+        title: const Text('Excel Import'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           const Text(
-            'Read-only review of the Excel bibliography file. '
-            'No records will be added, changed, or deleted '
-            'in this phase.',
+            'Select the bibliography Excel file, review its rows, '
+            'and then save valid records into the local database.',
           ),
           const SizedBox(height: 18),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
-              onPressed: _loading ? null : _selectFile,
+              onPressed:
+                  (_loading || _importing) ? null : _selectFile,
               icon: const Icon(Icons.file_open),
               label: const Text('Select Excel File (.xlsx)'),
             ),
           ),
-          if (_loading) ...[
+          if (_loading || _importing) ...[
             const SizedBox(height: 20),
             const LinearProgressIndicator(),
           ],
@@ -355,6 +564,16 @@ class _AdminExcelImportScreenState
               _error!,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ],
+          if (_message != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              _message!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -374,16 +593,12 @@ class _AdminExcelImportScreenState
                   count: _rows.length,
                 ),
                 _CountChip(
-                  label: 'New',
-                  count: _count(_RowStatus.newRecord),
-                ),
-                _CountChip(
-                  label: 'Existing',
-                  count: _count(_RowStatus.existing),
+                  label: 'Valid',
+                  count: _validCount,
                 ),
                 _CountChip(
                   label: 'Invalid',
-                  count: _count(_RowStatus.invalid),
+                  count: _invalidCount,
                 ),
               ],
             ),
@@ -396,16 +611,40 @@ class _AdminExcelImportScreenState
               ..._rows.map(
                 (row) => _ImportRowCard(row: row),
               ),
+            if (_validCount > 0) ...[
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed:
+                      _importing ? null : _importRows,
+                  icon: _importing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.save_alt),
+                  label: Text(
+                    _importing
+                        ? 'Importing...'
+                        : 'Import valid rows to database',
+                  ),
+                ),
+              ),
+            ],
           ],
           const SizedBox(height: 24),
           const Card(
             child: Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Protection: Book ID and internal Record ID '
-                'are never generated, renumbered, or modified. '
-                'This screen only reads and classifies rows; '
-                'it does not write to the database.',
+                'Safety: Book ID values are preserved. '
+                'Existing internal record IDs are not changed. '
+                'All rows are saved in one database transaction. '
+                'If an error occurs, the transaction is rolled back.',
               ),
             ),
           ),
@@ -415,25 +654,19 @@ class _AdminExcelImportScreenState
   }
 }
 
-enum _RowStatus {
-  newRecord,
-  existing,
-  invalid,
-}
-
 class _ImportRow {
   const _ImportRow({
     required this.excelRow,
     required this.bookId,
     required this.fields,
-    required this.status,
+    required this.technicalFields,
     required this.problems,
   });
 
   final int excelRow;
   final String bookId;
   final Map<String, String> fields;
-  final _RowStatus status;
+  final Map<String, String> technicalFields;
   final List<String> problems;
 }
 
@@ -461,18 +694,11 @@ class _ImportRowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (row.status) {
-      _RowStatus.newRecord => Colors.green,
-      _RowStatus.existing => Colors.blue,
-      _RowStatus.invalid =>
-        Theme.of(context).colorScheme.error,
-    };
+    final valid = row.problems.isEmpty;
 
-    final label = switch (row.status) {
-      _RowStatus.newRecord => 'NEW',
-      _RowStatus.existing => 'EXISTING',
-      _RowStatus.invalid => 'INVALID',
-    };
+    final color = valid
+        ? Colors.green
+        : Theme.of(context).colorScheme.error;
 
     final title = row.fields['Translated title'] ?? '';
 
@@ -485,11 +711,9 @@ class _ImportRowCard extends StatelessWidget {
         title: Text(
           title.isEmpty ? '(Untitled row)' : title,
         ),
-        subtitle: Text(
-          'Book ID: ${row.bookId.isEmpty ? 'Missing' : row.bookId}',
-        ),
+        subtitle: Text('Book ID: ${row.bookId}'),
         trailing: Text(
-          label,
+          valid ? 'VALID' : 'INVALID',
           style: TextStyle(
             color: color,
             fontWeight: FontWeight.bold,
@@ -497,7 +721,12 @@ class _ImportRowCard extends StatelessWidget {
         ),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -511,7 +740,8 @@ class _ImportRowCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
                       children: [
                         SizedBox(
                           width: 145,
@@ -535,7 +765,8 @@ class _ImportRowCard extends StatelessWidget {
                     child: Text(
                       problem,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                        color:
+                            Theme.of(context).colorScheme.error,
                       ),
                     ),
                   ),
