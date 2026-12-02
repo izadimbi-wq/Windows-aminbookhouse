@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../data/catalog_database.dart';
 import '../services/admin_auth_service.dart';
 import 'catalog_screen.dart';
+import 'admine_xcelI_import_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -151,6 +152,14 @@ class _AdminDashboardScreenState
     );
   }
 
+  void _openExcelImport() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminExcelImportScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -254,10 +263,11 @@ class _AdminDashboardScreenState
             subtitle: 'Browse and search records (read-only)',
             onTap: _openBookRecords,
           ),
-          const _ModuleCard(
+          _ModuleCard(
             icon: Icons.table_view_outlined,
             title: 'Excel Import',
-            subtitle: 'Preview, validation and import',
+            subtitle: 'Preview and validate an .xlsx file (read-only)',
+            onTap: _openExcelImport,
           ),
           const _ModuleCard(
             icon: Icons.backup_outlined,
