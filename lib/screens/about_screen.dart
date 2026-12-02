@@ -5,7 +5,7 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const String _title =
-      'کتابشناسی آثار رهبر شهید آیت الله شهید سیدعلی خامنه‌ای';
+      'کتابشناسی آثار رهبر شهید آیت الله سیدعلی خامنه‌ای';
   static const String _englishTitle =
       'Bibliography of the Works of the Martyred Leader, Ayatollah Sayyid Ali Khamenei';
   static const String _version = '0.1.29';
