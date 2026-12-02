@@ -10,7 +10,8 @@ import 'appearance_settings_screen.dart';
 import 'catalog_screen.dart';
 import 'language_screen.dart';
 import 'subjects_screen.dart';
-
+import 'admin_dashboard_screen.dart';
+import 'admin_login_screen.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
