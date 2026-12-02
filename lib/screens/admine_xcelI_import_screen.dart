@@ -20,6 +20,92 @@ class _AdminExcelImportScreenState
   String? _error;
   List<_ImportRow> _rows = [];
 
+  static const Map<String, List<String>> _aliases = {
+    'bookId': [
+      'Book ID',
+      'BookID',
+      'شناسه کتاب',
+      'کد کتاب',
+    ],
+    'translatedTitle': [
+      'Title',
+      'Translated Title',
+      'Title in Translation Language',
+      'عنوان در زبان ترجمه',
+      'عنوان ترجمه',
+    ],
+    'persianTitle': [
+      'Persian Title',
+      'Farsi Title',
+      'عنوان فارسی',
+    ],
+    'author': [
+      'Author',
+      'Author / Compiler',
+      'Author / Collector',
+      'نویسنده',
+      'نویسنده گردآورنده',
+      'نویسنده / گردآورنده',
+    ],
+    'translator': [
+      'Translator',
+      'مترجم',
+    ],
+    'editor': [
+      'Editor',
+      'ویراستار',
+    ],
+    'publicationPlace': [
+      'Publication Place',
+      'Place of Publication',
+      'محل نشر',
+    ],
+    'publisher': [
+      'Publisher',
+      'ناشر',
+    ],
+    'publicationYear': [
+      'Publication Year',
+      'Year',
+      'سال انتشار',
+    ],
+    'pageCount': [
+      'Page Count',
+      'Pages',
+      'Number of Pages',
+      'تعداد صفحات',
+      'تعداد صفحه',
+    ],
+    'isbn': [
+      'ISBN',
+      'شابک',
+    ],
+    'language': [
+      'Language',
+      'Book Language',
+      'زبان کتاب',
+    ],
+    'subjects': [
+      'Subjects',
+      'موضوعات',
+      'موضوع',
+    ],
+    'hashtags': [
+      'Hashtags',
+      'Hashtag',
+      'هشتگ ها',
+      'هشتگ‌ها',
+      'هشتگ',
+    ],
+    'summary': [
+      'Summary',
+      'Book Summary',
+      'Introduction',
+      'خلاصه کتاب',
+      'خلاصه',
+    ],
+  };
+
   Future<void> _selectFile() async {
     setState(() {
       _loading = true;
@@ -36,7 +122,9 @@ class _AdminExcelImportScreenState
       );
 
       if (result == null || result.files.isEmpty) {
-        if (mounted) setState(() => _loading = false);
+        if (mounted) {
+          setState(() => _loading = false);
+        }
         return;
       }
 
@@ -50,7 +138,9 @@ class _AdminExcelImportScreenState
       final workbook = Excel.decodeBytes(bytes);
 
       if (workbook.tables.isEmpty) {
-        throw StateError('The workbook contains no readable worksheet.');
+        throw StateError(
+          'The workbook contains no readable worksheet.',
+        );
       }
 
       final sheet = workbook.tables['Bibliography'] ??
@@ -65,25 +155,30 @@ class _AdminExcelImportScreenState
 
         for (var c = 0; c < allRows[i].length; c++) {
           final value = _normalise(_cell(allRows[i][c]));
-          if (value.isNotEmpty) candidate[value] = c;
+
+          if (value.isNotEmpty) {
+            candidate[value] = c;
+          }
         }
 
-        if (candidate.containsKey('bookid')) {
+        final detected = _detectHeaders(candidate);
+
+        if (detected.containsKey('bookId')) {
           headerIndex = i;
-          headers.addAll(candidate);
+          headers.addAll(detected);
           break;
         }
       }
 
       if (headerIndex < 0) {
         throw StateError(
-          'Could not find a header row containing “Book ID”.',
+          'Could not find a header row containing Book ID.',
         );
       }
 
-      if (!headers.containsKey('title')) {
+      if (!headers.containsKey('translatedTitle')) {
         throw StateError(
-          'The Excel header row is missing “Title”.',
+          'The Excel file must contain the translated title column.',
         );
       }
 
@@ -110,16 +205,25 @@ class _AdminExcelImportScreenState
 
         String field(String key) {
           final column = headers[key];
-          if (column == null || column >= raw.length) return '';
+
+          if (column == null || column >= raw.length) {
+            return '';
+          }
+
           return _cell(raw[column]).trim();
         }
 
-        final bookId = field('bookid');
-        final title = field('title');
+        final bookId = field('bookId');
+        final translatedTitle = field('translatedTitle');
         final problems = <String>[];
 
-        if (bookId.isEmpty) problems.add('Missing Book ID');
-        if (title.isEmpty) problems.add('Missing Title');
+        if (bookId.isEmpty) {
+          problems.add('Missing Book ID');
+        }
+
+        if (translatedTitle.isEmpty) {
+          problems.add('Missing translated title');
+        }
 
         final normalizedId = bookId.toUpperCase();
 
@@ -134,14 +238,28 @@ class _AdminExcelImportScreenState
                 ? _RowStatus.existing
                 : _RowStatus.newRecord;
 
+        final fields = <String, String>{
+          'Translated title': translatedTitle,
+          'Persian title': field('persianTitle'),
+          'Author / Compiler': field('author'),
+          'Translator': field('translator'),
+          'Editor': field('editor'),
+          'Publication place': field('publicationPlace'),
+          'Publisher': field('publisher'),
+          'Publication year': field('publicationYear'),
+          'Page count': field('pageCount'),
+          'ISBN': field('isbn'),
+          'Book language': field('language'),
+          'Subjects': field('subjects'),
+          'Hashtags': field('hashtags'),
+          'Summary': field('summary'),
+        };
+
         parsed.add(
           _ImportRow(
             excelRow: i + 1,
             bookId: bookId,
-            title: title,
-            language: field('language'),
-            author: field('author'),
-            publisher: field('publisher'),
+            fields: fields,
             status: status,
             problems: problems,
           ),
@@ -167,14 +285,39 @@ class _AdminExcelImportScreenState
     }
   }
 
+  static Map<String, int> _detectHeaders(
+    Map<String, int> candidate,
+  ) {
+    final result = <String, int>{};
+
+    for (final entry in _aliases.entries) {
+      for (final alias in entry.value) {
+        final normalized = _normalise(alias);
+
+        if (candidate.containsKey(normalized)) {
+          result[entry.key] = candidate[normalized]!;
+          break;
+        }
+      }
+    }
+
+    return result;
+  }
+
   static String _cell(dynamic cell) =>
       cell?.value?.toString() ?? '';
 
-  static String _normalise(String value) =>
-      value.toLowerCase().replaceAll(
-            RegExp(r'[^a-z0-9]'),
-            '',
-          );
+  static String _normalise(String value) {
+    return value
+        .trim()
+        .toLowerCase()
+        .replaceAll('ي', 'ی')
+        .replaceAll('ك', 'ک')
+        .replaceAll(
+          RegExp(r'[\s_\-./\\()،,:;؛؟]+'),
+          '',
+        );
+  }
 
   int _count(_RowStatus status) =>
       _rows.where((row) => row.status == status).length;
@@ -189,7 +332,7 @@ class _AdminExcelImportScreenState
         padding: const EdgeInsets.all(24),
         children: [
           const Text(
-            'Read-only review of an Excel bibliography file. '
+            'Read-only review of the Excel bibliography file. '
             'No records will be added, changed, or deleted '
             'in this phase.',
           ),
@@ -226,7 +369,10 @@ class _AdminExcelImportScreenState
               spacing: 10,
               runSpacing: 10,
               children: [
-                _CountChip(label: 'Rows', count: _rows.length),
+                _CountChip(
+                  label: 'Rows',
+                  count: _rows.length,
+                ),
                 _CountChip(
                   label: 'New',
                   count: _count(_RowStatus.newRecord),
@@ -256,10 +402,10 @@ class _AdminExcelImportScreenState
             child: Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Protection: Book ID and Record ID are never '
-                'generated, renumbered, or modified. This screen '
-                'only reads and classifies rows; it does not '
-                'write to the database.',
+                'Protection: Book ID and internal Record ID '
+                'are never generated, renumbered, or modified. '
+                'This screen only reads and classifies rows; '
+                'it does not write to the database.',
               ),
             ),
           ),
@@ -279,20 +425,14 @@ class _ImportRow {
   const _ImportRow({
     required this.excelRow,
     required this.bookId,
-    required this.title,
-    required this.language,
-    required this.author,
-    required this.publisher,
+    required this.fields,
     required this.status,
     required this.problems,
   });
 
   final int excelRow;
   final String bookId;
-  final String title;
-  final String language;
-  final String author;
-  final String publisher;
+  final Map<String, String> fields;
   final _RowStatus status;
   final List<String> problems;
 }
@@ -334,26 +474,20 @@ class _ImportRowCard extends StatelessWidget {
       _RowStatus.invalid => 'INVALID',
     };
 
+    final title = row.fields['Translated title'] ?? '';
+
     return Card(
-      child: ListTile(
+      child: ExpansionTile(
         leading: CircleAvatar(
           backgroundColor: color.withOpacity(0.12),
           child: Text(row.excelRow.toString()),
         ),
         title: Text(
-          row.title.isEmpty ? '(Untitled row)' : row.title,
+          title.isEmpty ? '(Untitled row)' : title,
         ),
-        subtitle: Text([
-          if (row.bookId.isNotEmpty)
-            'Book ID: ${row.bookId}',
-          if (row.language.isNotEmpty)
-            'Language: ${row.language}',
-          if (row.author.isNotEmpty)
-            'Author: ${row.author}',
-          if (row.publisher.isNotEmpty)
-            'Publisher: ${row.publisher}',
-          ...row.problems,
-        ].join(' • ')),
+        subtitle: Text(
+          'Book ID: ${row.bookId.isEmpty ? 'Missing' : row.bookId}',
+        ),
         trailing: Text(
           label,
           style: TextStyle(
@@ -361,7 +495,55 @@ class _ImportRowCard extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        isThreeLine: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ...row.fields.entries.map((entry) {
+                  if (entry.value.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 145,
+                          child: Text(
+                            entry.key,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: SelectableText(entry.value),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                ...row.problems.map(
+                  (problem) => Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      problem,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
