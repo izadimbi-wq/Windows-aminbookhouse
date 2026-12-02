@@ -36,7 +36,21 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+Future<void> _openAdmin(BuildContext context) async {
+  final authenticated = await Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
+      builder: (_) => const AdminLoginScreen(),
+    ),
+  );
 
+  if (authenticated != true || !context.mounted) return;
+
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => const AdminDashboardScreen(),
+    ),
+  );
+}
   void _showAbout(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
@@ -175,6 +189,15 @@ class HomeScreen extends StatelessWidget {
                 _showAbout(context);
               },
             ),
+          ListTile(
+  leading: const Icon(Icons.admin_panel_settings_outlined),
+  title: const Text('Admin Panel'),
+  subtitle: const Text('Administration and data management'),
+  onTap: () {
+    Navigator.pop(context);
+    _openAdmin(context);
+  },
+),
             const Divider(),
             ListTile(
               leading: Icon(
