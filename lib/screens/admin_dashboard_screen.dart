@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
 import '../services/admin_auth_service.dart';
+import 'catalog_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -38,7 +39,6 @@ class _AdminDashboardScreenState
     final current = TextEditingController();
     final next = TextEditingController();
     final confirm = TextEditingController();
-
     final formKey = GlobalKey<FormState>();
 
     final accepted = await showDialog<bool>(
@@ -91,8 +91,7 @@ class _AdminDashboardScreenState
         ),
         actions: [
           TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -144,6 +143,14 @@ class _AdminDashboardScreenState
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
+  void _openBookRecords() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const CatalogScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -177,12 +184,10 @@ class _AdminDashboardScreenState
             'Statistics are read from the database stored on this computer.',
           ),
           const SizedBox(height: 24),
-
           FutureBuilder<_DashboardStats>(
             future: _stats,
             builder: (context, snapshot) {
-              if (snapshot.connectionState !=
-                  ConnectionState.done) {
+              if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(30),
@@ -237,20 +242,17 @@ class _AdminDashboardScreenState
               );
             },
           ),
-
           const SizedBox(height: 28),
-
           Text(
-            'Future Administration Modules',
+            'Administration Modules',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-
           const SizedBox(height: 12),
-
-          const _ModuleCard(
+          _ModuleCard(
             icon: Icons.library_books_outlined,
             title: 'Book Records',
-            subtitle: 'Review and controlled editing',
+            subtitle: 'Browse and search records (read-only)',
+            onTap: _openBookRecords,
           ),
           const _ModuleCard(
             icon: Icons.table_view_outlined,
@@ -272,9 +274,7 @@ class _AdminDashboardScreenState
             title: 'Application Settings',
             subtitle: 'Language and application preferences',
           ),
-
           const SizedBox(height: 16),
-
           const Text(
             'Book ID and Record ID are protected and '
             'will not be modified by this administration phase.',
@@ -348,11 +348,13 @@ class _ModuleCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -361,9 +363,13 @@ class _ModuleCard extends StatelessWidget {
         leading: Icon(icon),
         title: Text(title),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.lock_outline),
+        trailing: Icon(
+          onTap == null
+              ? Icons.lock_outline
+              : Icons.chevron_right,
+        ),
+        onTap: onTap,
       ),
     );
   }
 }
-
