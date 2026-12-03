@@ -1,537 +1,514 @@
 
-import 'package:excel_community/excel_community.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'dart:math';
 
-import '../services/excel_bibliography_importer.dart';
+import 'package:sqflite/sqflite.dart';
 
-class AdminExcelImportScreen extends StatefulWidget {
-  const AdminExcelImportScreen({super.key});
+import '../data/catalog_database.dart';
 
-  @override
-  State<AdminExcelImportScreen> createState() =>
-      _AdminExcelImportScreenState();
-}
+class ExcelBibliographyImporter {
+  ExcelBibliographyImporter._();
 
-class _AdminExcelImportScreenState
-    extends State<AdminExcelImportScreen> {
-  bool _loading = false;
-  bool _importing = false;
+  static final ExcelBibliographyImporter instance =
+      ExcelBibliographyImporter._();
 
-  String? _fileName;
-  String? _error;
-  String? _message;
-
-  List<_ImportRow> _rows = [];
-
-  static const Map<String, List<String>> _aliases = {
-    'recordId': [
-      'Record ID',
-      'Record Id',
-      'شناسه رکورد',
-    ],
-    'bookId': [
-      'Book ID',
-      'Book id',
-      'BookID',
-      'شناسه کتاب',
-      'کد کتاب',
-    ],
-    'translatedTitle': [
-      'Title',
-      'Translated Title',
-      'Title in Translation Language',
-      'عنوان در زبان ترجمه',
-      'عنوان ترجمه',
-    ],
-    'persianTitle': [
-      'Persian Title',
-      'Farsi Title',
-      'عنوان فارسی',
-    ],
-    'author': [
-      'Author',
-      'Author / Compiler',
-      'Author / Collector',
-      'نویسنده',
-      'نویسنده گردآورنده',
-      'نویسنده / گردآورنده',
-    ],
-    'translator': [
-      'Translator',
-      'مترجم',
-    ],
-    'editor': [
-      'Editor',
-      'ویراستار',
-    ],
-    'publicationPlace': [
-      'Publication Place',
-      'Place of Publication',
-      'محل نشر',
-    ],
-    'publisher': [
-      'Publisher',
-      'ناشر',
-    ],
-    'publicationYear': [
-      'Publication Year',
-      'Year',
-      'سال انتشار',
-    ],
-    'pageCount': [
-      'Page Count',
-      'Pages',
-      'Number of Pages',
-      'تعداد صفحات',
-      'تعداد صفحه',
-    ],
-    'isbn': [
-      'ISBN',
-      'شابک',
-      'شابک (ISBN)',
-    ],
-    'language': [
-      'Language',
-      'Book Language',
-      'زبان کتاب',
-    ],
-    'subjects': [
-      'Subjects',
-      'موضوعات',
-      'موضوع',
-    ],
-    'hashtags': [
-      'Hashtags',
-      'Hashtag',
-      'هشتگ ها',
-      'هشتگ‌ها',
-      'هشتگ',
-    ],
-    'summary': [
-      'Summary',
-      'Book Summary',
-      'Introduction',
-      'خلاصه کتاب',
-      'خلاصه',
-    ],
-    'workId': [
-      'workId',
-      'WorkId',
-      'Work ID',
-      'شناسه اثر اصلی',
-    ],
-    'languageCode': [
-      'languageCode',
-      'Language Code',
-      'کد زبان',
-    ],
-    'pdfAssetPath': [
-      'pdfAssetPath',
-      'PDF Asset Path',
-      'مسیر فایل PDF',
-    ],
-    'pdfRemoteId': [
-      'pdfRemoteId',
-      'PDF Remote ID',
-      'شناسه PDF آنلاین',
-    ],
-    'coverImagePath': [
-      'coverImagePath',
-      'Cover Image Path',
-      'مسیر تصویر جلد',
-    ],
-    'status': [
-      'status',
-      'وضعیت',
-    ],
-    'sourcePage': [
-      'sourcePage',
-      'Source Page',
-      'صفحه منبع',
-    ],
-    'clearFields': [
-      'clearFields',
-      'Clear Fields',
-    ],
+  static const Map<String, String> _prefixToLanguage = {
+    'AR': 'ar',
+    'EN': 'en',
+    'FA': 'fa',
+    'UR': 'ur',
+    'TR': 'tr',
+    'KK': 'kk',
+    'HA': 'ha',
+    'SW': 'sw',
+    'PS': 'ps',
+    'KU': 'ku',
+    'KS': 'ku-sor',
+    'SQ': 'sq',
+    'DE': 'de',
+    'ES': 'es',
+    'IT': 'it',
+    'SV': 'sv',
+    'MS': 'ms',
+    'BN': 'bn',
+    'BS': 'bs',
+    'AZ': 'az',
+    'TH': 'th',
+    'ZH': 'zh',
+    'RU': 'ru',
+    'FR': 'fr',
+    'HI': 'hi',
+    'PT': 'pt',
+    'EL': 'el',
   };
 
-  Future<void> _selectFile() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-      _message = null;
-      _rows = [];
-      _fileName = null;
+  static const Map<String, String> _clearAliases = {
+    'translatedtitle': 'title',
+    'title': 'title',
+    'persiantitle': 'persianTitle',
+    'author': 'author',
+    'authorcompiler': 'author',
+    'translator': 'translator',
+    'editor': 'editor',
+    'publisher': 'publisher',
+    'publicationplace': 'publicationPlace',
+    'publicationyear': 'publicationYear',
+    'year': 'publicationYear',
+    'pagecount': 'pageCount',
+    'pages': 'pageCount',
+    'isbn': 'isbn',
+    'subjects': 'subjects',
+    'subject': 'subjects',
+    'hashtags': 'hashtags',
+    'hashtag': 'hashtags',
+    'summary': 'summary',
+    'booksummary': 'summary',
+    'pdfassetpath': 'pdfAssetPath',
+    'pdfremot eid': 'pdfRemoteId',
+    'pdfremoteid': 'pdfRemoteId',
+    'coverimagepath': 'coverImagePath',
+    'status': 'status',
+    'sourcepage': 'sourcePage',
+  };
+
+  static const Map<String, String> _textColumns = {
+    'author': 'author',
+    'translator': 'translator',
+    'editor': 'editor',
+    'publisher': 'publisher',
+    'publicationPlace': 'publication_place',
+    'isbn': 'isbn',
+    'subjects': 'subjects',
+    'hashtags': 'hashtags',
+    'summary': 'summary_text',
+    'pdfAssetPath': 'pdf_asset_path',
+    'pdfRemoteId': 'pdf_remote_id',
+    'coverImagePath': 'cover_image_path',
+    'status': 'status',
+  };
+
+  Future<int> importRows(
+    List<Map<String, String>> records,
+  ) async {
+    if (records.isEmpty) return 0;
+
+    final db = await CatalogDatabase.instance.database;
+
+    // These fields are part of the administrative Excel file.
+    // Older databases may not yet contain them.
+    await _ensureOptionalColumns(db);
+
+    final seenBookIds = <String>{};
+
+    for (final record in records) {
+      final bookId = _value(record, 'bookId').toUpperCase();
+      final title = _value(record, 'translatedTitle');
+
+      if (bookId.isEmpty) {
+        throw StateError('A row has an empty Book ID.');
+      }
+
+      if (title.isEmpty) {
+        throw StateError(
+          'Book $bookId has no translated title.',
+        );
+      }
+
+      if (!seenBookIds.add(bookId)) {
+        throw StateError(
+          'Duplicate Book ID in import data: $bookId',
+        );
+      }
+
+      _resolveLanguageCode(record, bookId);
+    }
+
+    return db.transaction<int>((txn) async {
+      var importedCount = 0;
+
+      for (final record in records) {
+        await _importOne(txn, record);
+        importedCount++;
+      }
+
+      return importedCount;
     });
+  }
 
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['xlsx'],
-        withData: true,
+  Future<void> _ensureOptionalColumns(
+    DatabaseExecutor db,
+  ) async {
+    final info = await db.rawQuery(
+      'PRAGMA table_info(editions)',
+    );
+
+    final existing = info
+        .map((row) => row['name'] as String)
+        .toSet();
+
+    const optionalColumns = <String, String>{
+      'isbn': 'TEXT',
+      'hashtags': 'TEXT',
+      'status': 'TEXT',
+    };
+
+    for (final entry in optionalColumns.entries) {
+      if (existing.contains(entry.key)) continue;
+
+      await db.execute(
+        'ALTER TABLE editions ADD COLUMN '
+        '${entry.key} ${entry.value}',
       );
-
-      if (result == null || result.files.isEmpty) {
-        if (mounted) {
-          setState(() => _loading = false);
-        }
-        return;
-      }
-
-      final file = result.files.single;
-      final bytes = file.bytes;
-
-      if (bytes == null || bytes.isEmpty) {
-        throw StateError(
-          'The selected file could not be read.',
-        );
-      }
-
-      final workbook = Excel.decodeBytes(bytes);
-
-      if (workbook.tables.isEmpty) {
-        throw StateError(
-          'The workbook contains no readable worksheet.',
-        );
-      }
-
-      final sheet = workbook.tables['Bibliography'] ??
-          workbook.tables.values.first;
-
-      final allRows = sheet.rows;
-
-      var headerIndex = -1;
-      final headers = <String, int>{};
-
-      for (var i = 0; i < allRows.length; i++) {
-        final candidate = <String, int>{};
-
-        for (var c = 0; c < allRows[i].length; c++) {
-          final value = _normalise(
-            _cell(allRows[i][c]),
-          );
-
-          if (value.isNotEmpty) {
-            candidate[value] = c;
-          }
-        }
-
-        final detected = _detectHeaders(candidate);
-
-        if (detected.containsKey('bookId')) {
-          headerIndex = i;
-          headers.addAll(detected);
-          break;
-        }
-      }
-
-      if (headerIndex < 0) {
-        throw StateError(
-          'Could not find a header row containing Book ID.',
-        );
-      }
-
-      if (!headers.containsKey('translatedTitle')) {
-        throw StateError(
-          'The Excel file must contain the translated title column.',
-        );
-      }
-
-      final seen = <String>{};
-      final parsed = <_ImportRow>[];
-
-      for (var i = headerIndex + 1; i < allRows.length; i++) {
-        final raw = allRows[i];
-
-        if (raw.every(
-          (cell) => _cell(cell).trim().isEmpty,
-        )) {
-          continue;
-        }
-
-        String field(String key) {
-          final column = headers[key];
-
-          if (column == null || column >= raw.length) {
-            return '';
-          }
-
-          return _cell(raw[column]).trim();
-        }
-
-        final bookId = field('bookId').toUpperCase();
-        final translatedTitle = field('translatedTitle');
-        final languageCode = field('languageCode').toLowerCase();
-
-        final problems = <String>[];
-
-        if (bookId.isEmpty) {
-          problems.add('Missing Book ID');
-        }
-
-        if (translatedTitle.isEmpty) {
-          problems.add('Missing translated title');
-        }
-
-        final idMatch =
-            RegExp(r'^([A-Z]{2})(\d{4})$').firstMatch(bookId);
-
-        if (bookId.isNotEmpty && idMatch == null) {
-          problems.add(
-            'Invalid Book ID format. Expected UR0001 style.',
-          );
-        }
-
-        if (idMatch != null) {
-          const prefixes = {
-            'AR': 'ar',
-            'EN': 'en',
-            'FA': 'fa',
-            'UR': 'ur',
-            'TR': 'tr',
-            'KK': 'kk',
-            'HA': 'ha',
-            'SW': 'sw',
-            'PS': 'ps',
-            'KU': 'ku',
-            'KS': 'ku-sor',
-            'SQ': 'sq',
-            'DE': 'de',
-            'ES': 'es',
-            'IT': 'it',
-            'SV': 'sv',
-            'MS': 'ms',
-            'BN': 'bn',
-            'BS': 'bs',
-            'AZ': 'az',
-            'TH': 'th',
-            'ZH': 'zh',
-            'RU': 'ru',
-            'FR': 'fr',
-            'HI': 'hi',
-            'PT': 'pt',
-            'EL': 'el',
-          };
-
-          final expectedCode = prefixes[idMatch.group(1)];
-
-          if (expectedCode == null) {
-            problems.add('Unsupported Book ID language prefix');
-          } else if (languageCode.isNotEmpty &&
-              languageCode != expectedCode) {
-            problems.add(
-              'Book ID prefix does not match languageCode',
-            );
-          }
-        }
-
-        if (bookId.isNotEmpty && !seen.add(bookId)) {
-          problems.add('Duplicate Book ID in this file');
-        }
-
-        final fields = <String, String>{
-          'Translated title': translatedTitle,
-          'Persian title': field('persianTitle'),
-          'Author / Compiler': field('author'),
-          'Translator': field('translator'),
-          'Editor': field('editor'),
-          'Publication place': field('publicationPlace'),
-          'Publisher': field('publisher'),
-          'Publication year': field('publicationYear'),
-          'Page count': field('pageCount'),
-          'ISBN': field('isbn'),
-          'Book language': field('language'),
-          'Subjects': field('subjects'),
-          'Hashtags': field('hashtags'),
-          'Summary': field('summary'),
-        };
-
-        final technicalFields = <String, String>{
-          'recordId': field('recordId'),
-          'workId': field('workId'),
-          'languageCode': field('languageCode'),
-          'pdfAssetPath': field('pdfAssetPath'),
-          'pdfRemoteId': field('pdfRemoteId'),
-          'coverImagePath': field('coverImagePath'),
-          'status': field('status'),
-          'sourcePage': field('sourcePage'),
-          'clearFields': field('clearFields'),
-        };
-
-        parsed.add(
-          _ImportRow(
-            excelRow: i + 1,
-            bookId: bookId,
-            fields: fields,
-            technicalFields: technicalFields,
-            problems: problems,
-          ),
-        );
-      }
-
-      if (!mounted) return;
-
-      setState(() {
-        _fileName = file.name;
-        _rows = parsed;
-        _loading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        _error = error
-            .toString()
-            .replaceFirst('Bad state: ', '');
-        _loading = false;
-      });
     }
   }
 
-  Future<void> _importRows() async {
-    final validRows = _rows
-        .where((row) => row.problems.isEmpty)
-        .toList(growable: false);
+  Future<void> _importOne(
+    Transaction txn,
+    Map<String, String> record,
+  ) async {
+    final bookId = _value(record, 'bookId').toUpperCase();
+    final title = _value(record, 'translatedTitle');
+    final persianTitle = _value(record, 'persianTitle');
+    final languageCode = _resolveLanguageCode(
+      record,
+      bookId,
+    );
 
-    if (validRows.isEmpty) {
-      setState(() {
-        _message = 'There are no valid rows to import.';
-      });
+    final languageName = _value(record, 'language');
+
+    // Ensure that the language exists before inserting an edition.
+    await txn.rawInsert(
+      '''
+      INSERT INTO languages(code, name)
+      VALUES(?, ?)
+      ON CONFLICT(code) DO UPDATE SET
+        name = CASE
+          WHEN excluded.name IS NOT NULL
+            AND TRIM(excluded.name) <> ''
+          THEN excluded.name
+          ELSE languages.name
+        END
+      ''',
+      [
+        languageCode,
+        languageName.isEmpty ? languageCode : languageName,
+      ],
+    );
+
+    final existingRows = await txn.query(
+      'editions',
+      where: 'catalog_id = ?',
+      whereArgs: [bookId],
+      limit: 1,
+    );
+
+    final existing = existingRows.isEmpty
+        ? null
+        : existingRows.first;
+
+    final incomingRecordId = _value(record, 'recordId');
+    late final String recordId;
+
+    if (existing != null) {
+      // The internal Record ID of an existing book is immutable.
+      recordId = existing['id'] as String;
+    } else {
+      recordId = incomingRecordId.isNotEmpty
+          ? incomingRecordId
+          : _newId(languageCode, 'edition');
+
+      final idConflict = await txn.query(
+        'editions',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [recordId],
+        limit: 1,
+      );
+
+      if (idConflict.isNotEmpty) {
+        throw StateError(
+          'Record ID "$recordId" already belongs to another record. '
+          'Book ID: $bookId',
+        );
+      }
+    }
+
+    final incomingWorkId = _value(record, 'workId');
+    final existingWorkId =
+        existing?['work_id'] as String?;
+
+    String workId;
+
+    if (incomingWorkId.isNotEmpty) {
+      workId = incomingWorkId;
+    } else if (existingWorkId != null &&
+        existingWorkId.trim().isNotEmpty) {
+      workId = existingWorkId;
+    } else {
+      workId = await _findOrCreateWork(
+        txn,
+        persianTitle,
+      );
+    }
+
+    // Make sure the foreign-key target exists.
+    final workRows = await txn.query(
+      'works',
+      columns: ['id'],
+      where: 'id = ?',
+      whereArgs: [workId],
+      limit: 1,
+    );
+
+    if (workRows.isEmpty) {
+      await txn.insert(
+        'works',
+        {
+          'id': workId,
+          'persian_title':
+              persianTitle.isEmpty ? null : persianTitle,
+        },
+      );
+    } else {
+      final clearFields = _clearFields(record);
+
+      if (persianTitle.isNotEmpty ||
+          clearFields.contains('persianTitle')) {
+        await txn.update(
+          'works',
+          {
+            'persian_title':
+                clearFields.contains('persianTitle')
+                    ? null
+                    : persianTitle,
+          },
+          where: 'id = ?',
+          whereArgs: [workId],
+        );
+      }
+    }
+
+    final clearFields = _clearFields(record);
+
+    final values = <String, Object?>{
+      'language_code': languageCode,
+      'title': title,
+      'work_id': workId,
+    };
+
+    // Optional text fields.
+    for (final entry in _textColumns.entries) {
+      final value = _value(record, entry.key);
+      final shouldClear =
+          clearFields.contains(entry.key);
+
+      if (existing == null) {
+        values[entry.value] =
+            shouldClear || value.isEmpty ? null : value;
+      } else if (shouldClear) {
+        values[entry.value] = null;
+      } else if (value.isNotEmpty) {
+        values[entry.value] = value;
+      }
+    }
+
+    // Numeric fields.
+    _applyNumberField(
+      values,
+      existing,
+      record,
+      clearFields,
+      'publicationYear',
+      'publication_year',
+    );
+
+    _applyNumberField(
+      values,
+      existing,
+      record,
+      clearFields,
+      'pageCount',
+      'page_count',
+    );
+
+    _applyNumberField(
+      values,
+      existing,
+      record,
+      clearFields,
+      'sourcePage',
+      'source_page',
+    );
+
+    // Update an existing edition without changing its Record ID.
+    if (existing != null) {
+      await txn.update(
+        'editions',
+        values,
+        where: 'id = ?',
+        whereArgs: [recordId],
+      );
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirm Excel import'),
-        content: Text(
-          'Import ${validRows.length} valid row(s) into the local '
-          'catalog database?\n\n'
-          'Existing records will be updated by Book ID. '
-          'Blank cells will preserve existing values.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, true),
-            child: const Text('Import'),
-          ),
-        ],
-      ),
+    // Insert a new edition.
+    await txn.insert(
+      'editions',
+      {
+        'id': recordId,
+        'catalog_id': bookId,
+        ...values,
+      },
+      conflictAlgorithm: ConflictAlgorithm.abort,
+    );
+  }
+
+  Future<String> _findOrCreateWork(
+    Transaction txn,
+    String persianTitle,
+  ) async {
+    if (persianTitle.isNotEmpty) {
+      final rows = await txn.query(
+        'works',
+        columns: ['id'],
+        where: 'persian_title = ?',
+        whereArgs: [persianTitle],
+        limit: 1,
+      );
+
+      if (rows.isNotEmpty) {
+        return rows.first['id'] as String;
+      }
+    }
+
+    final workId = _newId('work', 'work');
+
+    await txn.insert(
+      'works',
+      {
+        'id': workId,
+        'persian_title':
+            persianTitle.isEmpty ? null : persianTitle,
+      },
     );
 
-    if (confirmed != true || !mounted) return;
+    return workId;
+  }
 
-    setState(() {
-      _importing = true;
-      _error = null;
-      _message = null;
-    });
+  void _applyNumberField(
+    Map<String, Object?> values,
+    Map<String, Object?>? existing,
+    Map<String, String> record,
+    Set<String> clearFields,
+    String inputKey,
+    String databaseColumn,
+  ) {
+    final raw = _value(record, inputKey);
+    final shouldClear = clearFields.contains(inputKey);
 
-    try {
-      final records = validRows.map((row) {
-        return <String, String>{
-          'bookId': row.bookId,
-          'translatedTitle':
-              row.fields['Translated title'] ?? '',
-          'persianTitle':
-              row.fields['Persian title'] ?? '',
-          'author':
-              row.fields['Author / Compiler'] ?? '',
-          'translator':
-              row.fields['Translator'] ?? '',
-          'editor':
-              row.fields['Editor'] ?? '',
-          'publicationPlace':
-              row.fields['Publication place'] ?? '',
-          'publisher':
-              row.fields['Publisher'] ?? '',
-          'publicationYear':
-              row.fields['Publication year'] ?? '',
-          'pageCount':
-              row.fields['Page count'] ?? '',
-          'isbn':
-              row.fields['ISBN'] ?? '',
-          'language':
-              row.fields['Book language'] ?? '',
-          'subjects':
-              row.fields['Subjects'] ?? '',
-          'hashtags':
-              row.fields['Hashtags'] ?? '',
-          'summary':
-              row.fields['Summary'] ?? '',
-          ...row.technicalFields,
-        };
-      }).toList(growable: false);
+    if (existing == null) {
+      if (shouldClear || raw.isEmpty) {
+        values[databaseColumn] = null;
+        return;
+      }
 
-      final count = await ExcelBibliographyImporter
-          .instance
-          .importRows(records);
-
-      if (!mounted) return;
-
-      setState(() {
-        _importing = false;
-        _message =
-            'Successfully imported or updated $count record(s).';
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Successfully saved $count record(s).',
-          ),
-        ),
+      values[databaseColumn] = _parseInteger(
+        raw,
+        inputKey,
       );
-    } catch (error) {
-      if (!mounted) return;
+      return;
+    }
 
-      setState(() {
-        _importing = false;
-        _error = error
-            .toString()
-            .replaceFirst('Bad state: ', '');
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Import failed: $_error'),
-          backgroundColor:
-              Theme.of(context).colorScheme.error,
-        ),
+    if (shouldClear) {
+      values[databaseColumn] = null;
+    } else if (raw.isNotEmpty) {
+      values[databaseColumn] = _parseInteger(
+        raw,
+        inputKey,
       );
     }
   }
 
-  static Map<String, int> _detectHeaders(
-    Map<String, int> candidate,
+  int _parseInteger(String value, String field) {
+    final parsed = int.tryParse(value.trim());
+
+    if (parsed == null) {
+      throw FormatException(
+        'Invalid numeric value for $field: "$value".',
+      );
+    }
+
+    return parsed;
+  }
+
+  String _resolveLanguageCode(
+    Map<String, String> record,
+    String bookId,
   ) {
-    final result = <String, int>{};
+    final suppliedCode =
+        _value(record, 'languageCode').toLowerCase();
 
-    for (final entry in _aliases.entries) {
-      for (final alias in entry.value) {
-        final normalized = _normalise(alias);
+    final match = RegExp(
+      r'^([A-Z]{2})(\d{4})$',
+    ).firstMatch(bookId);
 
-        if (candidate.containsKey(normalized)) {
-          result[entry.key] = candidate[normalized]!;
-          break;
-        }
+    if (match == null) {
+      throw FormatException(
+        'Invalid Book ID "$bookId". '
+        'Expected a format such as UR0068.',
+      );
+    }
+
+    final prefix = match.group(1)!;
+    final expectedCode = _prefixToLanguage[prefix];
+
+    if (expectedCode == null) {
+      throw FormatException(
+        'Unsupported Book ID language prefix: $prefix',
+      );
+    }
+
+    if (suppliedCode.isNotEmpty &&
+        suppliedCode != expectedCode) {
+      throw FormatException(
+        'Book ID $bookId does not match languageCode '
+        '$suppliedCode.',
+      );
+    }
+
+    return expectedCode;
+  }
+
+  Set<String> _clearFields(
+    Map<String, String> record,
+  ) {
+    final raw = _value(record, 'clearFields');
+
+    if (raw.isEmpty) return <String>{};
+
+    final result = <String>{};
+
+    for (final item in raw.split(
+      RegExp(r'[,;|،؛\n]+'),
+    )) {
+      final key = _normalise(item);
+      final mapped = _clearAliases[key];
+
+      if (mapped != null) {
+        result.add(mapped);
       }
     }
 
     return result;
   }
 
-  static String _cell(dynamic cell) =>
-      cell?.value?.toString() ?? '';
+  String _value(
+    Map<String, String> record,
+    String key,
+  ) {
+    return (record[key] ?? '').trim();
+  }
 
-  static String _normalise(String value) {
+  String _normalise(String value) {
     return value
         .trim()
         .toLowerCase()
@@ -543,257 +520,18 @@ class _AdminExcelImportScreenState
         );
   }
 
-  int get _validCount =>
-      _rows.where((row) => row.problems.isEmpty).length;
+  String _newId(String prefix, String type) {
+    final timestamp =
+        DateTime.now().microsecondsSinceEpoch.toRadixString(16);
 
-  int get _invalidCount =>
-      _rows.where((row) => row.problems.isNotEmpty).length;
+    final random = Random.secure();
+    final randomPart = List.generate(
+      4,
+      (_) => random.nextInt(1 << 32)
+          .toRadixString(16)
+          .padLeft(8, '0'),
+    ).join();
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Excel Import'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const Text(
-            'Select the bibliography Excel file, review its rows, '
-            'and then save valid records into the local database.',
-          ),
-          const SizedBox(height: 18),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed:
-                  (_loading || _importing) ? null : _selectFile,
-              icon: const Icon(Icons.file_open),
-              label: const Text('Select Excel File (.xlsx)'),
-            ),
-          ),
-          if (_loading || _importing) ...[
-            const SizedBox(height: 20),
-            const LinearProgressIndicator(),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _error!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ],
-          if (_message != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _message!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          if (_fileName != null) ...[
-            const SizedBox(height: 18),
-            Text(
-              'File: $_fileName',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _CountChip(
-                  label: 'Rows',
-                  count: _rows.length,
-                ),
-                _CountChip(
-                  label: 'Valid',
-                  count: _validCount,
-                ),
-                _CountChip(
-                  label: 'Invalid',
-                  count: _invalidCount,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (_rows.isEmpty)
-              const Text(
-                'No bibliography rows were found below the header.',
-              )
-            else
-              ..._rows.map(
-                (row) => _ImportRowCard(row: row),
-              ),
-            if (_validCount > 0) ...[
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed:
-                      _importing ? null : _importRows,
-                  icon: _importing
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Icon(Icons.save_alt),
-                  label: Text(
-                    _importing
-                        ? 'Importing...'
-                        : 'Import valid rows to database',
-                  ),
-                ),
-              ),
-            ],
-          ],
-          const SizedBox(height: 24),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Safety: Book ID values are preserved. '
-                'Existing internal record IDs are not changed. '
-                'All rows are saved in one database transaction. '
-                'If an error occurs, the transaction is rolled back.',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ImportRow {
-  const _ImportRow({
-    required this.excelRow,
-    required this.bookId,
-    required this.fields,
-    required this.technicalFields,
-    required this.problems,
-  });
-
-  final int excelRow;
-  final String bookId;
-  final Map<String, String> fields;
-  final Map<String, String> technicalFields;
-  final List<String> problems;
-}
-
-class _CountChip extends StatelessWidget {
-  const _CountChip({
-    required this.label,
-    required this.count,
-  });
-
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Chip(
-      label: Text('$label: $count'),
-    );
-  }
-}
-
-class _ImportRowCard extends StatelessWidget {
-  const _ImportRowCard({required this.row});
-
-  final _ImportRow row;
-
-  @override
-  Widget build(BuildContext context) {
-    final valid = row.problems.isEmpty;
-
-    final color = valid
-        ? Colors.green
-        : Theme.of(context).colorScheme.error;
-
-    final title = row.fields['Translated title'] ?? '';
-
-    return Card(
-      child: ExpansionTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.12),
-          child: Text(row.excelRow.toString()),
-        ),
-        title: Text(
-          title.isEmpty ? '(Untitled row)' : title,
-        ),
-        subtitle: Text('Book ID: ${row.bookId}'),
-        trailing: Text(
-          valid ? 'VALID' : 'INVALID',
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ...row.fields.entries.map((entry) {
-                  if (entry.value.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 145,
-                          child: Text(
-                            entry.key,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: SelectableText(entry.value),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-                ...row.problems.map(
-                  (problem) => Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      problem,
-                      style: TextStyle(
-                        color:
-                            Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return '$prefix-$type-$timestamp$randomPart';
   }
 }
