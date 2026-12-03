@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import '../data/catalog_database.dart';
 import '../services/admin_auth_service.dart';
 import 'catalog_screen.dart';
-import 'admine_xcelI_import_screen.dart';
-import 'admin_excel_export_screen.dart';
+import 'Admine_xcelI_import_screen.dart';
+import 'Admin_excel_export_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
