@@ -1,329 +1,403 @@
 
-import 'dart:typed_data';
-
-import 'package:excel_community/excel_community.dart';
-import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../data/catalog_database.dart';
+import '../services/admin_auth_service.dart';
+import 'catalog_screen.dart';
+import 'admine_xcelI_import_screen.dart';
+import 'admin_excel_export_screen.dart';
 
-class AdminExcelExportScreen extends StatefulWidget {
-  const AdminExcelExportScreen({super.key});
+class AdminDashboardScreen extends StatefulWidget {
+  const AdminDashboardScreen({super.key});
 
   @override
-  State<AdminExcelExportScreen> createState() =>
-      _AdminExcelExportScreenState();
+  State<AdminDashboardScreen> createState() =>
+      _AdminDashboardScreenState();
 }
 
-class _AdminExcelExportScreenState
-    extends State<AdminExcelExportScreen> {
-  bool _loading = false;
-  String? _error;
-  String? _message;
-  int? _recordCount;
+class _AdminDashboardScreenState
+    extends State<AdminDashboardScreen> {
+  late Future<_DashboardStats> _stats;
 
-  Future<void> _exportAllRecords() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-      _message = null;
-      _recordCount = null;
-    });
-
-    try {
-      final db = await CatalogDatabase.instance.database;
-      await _ensureExportColumns(db);
-
-      final rows = await db.rawQuery('''
-        SELECT
-          e.id AS record_id,
-          e.catalog_id AS book_id,
-          e.title AS translated_title,
-          w.persian_title AS persian_title,
-          e.author AS author,
-          e.translator AS translator,
-          e.editor AS editor,
-          e.publisher AS publisher,
-          e.publication_place AS publication_place,
-          e.publication_year AS publication_year,
-          e.page_count AS page_count,
-          e.isbn AS isbn,
-          l.name AS language_name,
-          e.language_code AS language_code,
-          e.subjects AS subjects,
-          e.hashtags AS hashtags,
-          e.summary_text AS summary,
-          e.work_id AS work_id,
-          e.pdf_asset_path AS pdf_asset_path,
-          e.pdf_remote_id AS pdf_remote_id,
-          e.cover_image_path AS cover_image_path,
-          e.status AS status,
-          e.source_page AS source_page
-        FROM editions e
-        LEFT JOIN works w ON w.id = e.work_id
-        LEFT JOIN languages l ON l.code = e.language_code
-        ORDER BY e.language_code COLLATE NOCASE,
-                 e.catalog_id COLLATE NOCASE,
-                 e.title COLLATE NOCASE
-      ''');
-
-      if (rows.isEmpty) {
-        throw StateError(
-          'No bibliography records were found.',
-        );
-      }
-
-      final workbook = Excel.createExcel();
-      final defaultSheet = workbook.getDefaultSheet();
-
-      if (defaultSheet != null &&
-          defaultSheet != 'Bibliography') {
-        workbook.rename(defaultSheet, 'Bibliography');
-      }
-
-      final sheet = workbook['Bibliography'];
-
-      final headers = <String>[
-        'شناسه رکورد',
-        'شناسه کتاب',
-        'عنوان در زبان ترجمه',
-        'عنوان فارسی',
-        'نویسنده / گردآورنده',
-        'مترجم',
-        'ویراستار',
-        'ناشر',
-        'محل نشر',
-        'سال انتشار',
-        'تعداد صفحات',
-        'شابک',
-        'زبان کتاب',
-        'languageCode',
-        'موضوعات',
-        'هشتگ‌ها',
-        'خلاصه کتاب',
-        'workId',
-        'pdfAssetPath',
-        'pdfRemoteId',
-        'coverImagePath',
-        'status',
-        'sourcePage',
-      ];
-
-      sheet.appendRow(
-        headers.map((value) => TextCellValue(value)).toList(),
-      );
-
-      for (final row in rows) {
-        sheet.appendRow([
-          _cell(row['record_id']),
-          _cell(row['book_id']),
-          _cell(row['translated_title']),
-          _cell(row['persian_title']),
-          _cell(row['author']),
-          _cell(row['translator']),
-          _cell(row['editor']),
-          _cell(row['publisher']),
-          _cell(row['publication_place']),
-          _cell(row['publication_year']),
-          _cell(row['page_count']),
-          _cell(row['isbn']),
-          _cell(row['language_name']),
-          _cell(row['language_code']),
-          _cell(row['subjects']),
-          _cell(row['hashtags']),
-          _cell(row['summary']),
-          _cell(row['work_id']),
-          _cell(row['pdf_asset_path']),
-          _cell(row['pdf_remote_id']),
-          _cell(row['cover_image_path']),
-          _cell(row['status']),
-          _cell(row['source_page']),
-        ]);
-      }
-
-      final bytes = workbook.encode();
-
-      if (bytes == null || bytes.isEmpty) {
-        throw StateError('Excel file generation failed.');
-      }
-
-      final now = DateTime.now();
-      final stamp = now.year.toString() +
-          now.month.toString().padLeft(2, '0') +
-          now.day.toString().padLeft(2, '0') +
-          '_' +
-          now.hour.toString().padLeft(2, '0') +
-          now.minute.toString().padLeft(2, '0');
-
-      final fileName = 'Aminbookhouse_Bibliography_' + stamp;
-
-      await FileSaver.instance.saveFile(
-        name: fileName,
-        bytes: Uint8List.fromList(bytes),
-        ext: 'xlsx',
-        mimeType: MimeType.microsoftExcel,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _recordCount = rows.length;
-        _message = 'Excel export completed: ' +
-            fileName +
-            '.xlsx';
-        _loading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        _error = error
-            .toString()
-            .replaceFirst('Bad state: ', '');
-        _loading = false;
-      });
-    }
+  @override
+  void initState() {
+    super.initState();
+    _stats = _loadStats();
   }
 
-  Future<void> _ensureExportColumns(
-    DatabaseExecutor db,
-  ) async {
-    final info = await db.rawQuery(
-      'PRAGMA table_info(editions)',
+  Future<_DashboardStats> _loadStats() async {
+    final results = await Future.wait([
+      CatalogDatabase.instance.getBooks(),
+      CatalogDatabase.instance.getLanguages(),
+    ]);
+
+    return _DashboardStats(
+      (results[0] as List).length,
+      (results[1] as List).length,
+    );
+  }
+
+  Future<void> _changePassword() async {
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final confirm = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Change Administrator Password'),
+        content: Form(
+          key: formKey,
+          child: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: current,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Current password',
+                  ),
+                ),
+                TextFormField(
+                  controller: next,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'New password',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.length < 10) {
+                      return 'At least 10 characters required.';
+                    }
+                    return null;
+                  },
+                ),
+                TextFormField(
+                  controller: confirm,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Confirm new password',
+                  ),
+                  validator: (value) {
+                    if (value != next.text) {
+                      return 'Passwords do not match.';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(
+                dialogContext,
+                formKey.currentState!.validate(),
+              );
+            },
+            child: const Text('Update'),
+          ),
+        ],
+      ),
     );
 
-    final existing = info
-        .map((row) => row['name'] as String)
-        .toSet();
+    if (accepted == true && mounted) {
+      try {
+        await AdminAuthService.changePassword(
+          current.text,
+          next.text,
+        );
 
-    const required = <String, String>{
-      'isbn': 'TEXT',
-      'hashtags': 'TEXT',
-      'status': 'TEXT',
-    };
+        if (!mounted) return;
 
-    for (final entry in required.entries) {
-      if (existing.contains(entry.key)) continue;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Password updated successfully.'),
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
 
-      await db.execute(
-        'ALTER TABLE editions ADD COLUMN ' +
-            entry.key +
-            ' ' +
-            entry.value,
-      );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.toString().replaceFirst('Bad state: ', ''),
+            ),
+          ),
+        );
+      }
     }
+
+    current.dispose();
+    next.dispose();
+    confirm.dispose();
   }
 
-  TextCellValue _cell(Object? value) {
-    if (value == null) return TextCellValue('');
-    return TextCellValue(value.toString());
+  void _logout() {
+    Navigator.of(context).popUntil(
+      (route) => route.isFirst,
+    );
+  }
+
+  void _openBookRecords() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const CatalogScreen(),
+      ),
+    );
+  }
+
+  void _openExcelImport() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminExcelImportScreen(),
+      ),
+    );
+  }
+
+  void _openExcelExport() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminExcelExportScreen(),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Excel Export'),
+        title: const Text('Administration Dashboard'),
+        actions: [
+          IconButton(
+            tooltip: 'Change password',
+            onPressed: _changePassword,
+            icon: const Icon(Icons.password),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: _logout,
+            icon: const Icon(Icons.logout),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Export the complete local bibliography to an editable Excel workbook.',
+            'Local Database Overview',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Statistics are read from the database stored on this computer.',
+          ),
+          const SizedBox(height: 24),
+          FutureBuilder<_DashboardStats>(
+            future: _stats,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState !=
+                  ConnectionState.done) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Could not read local database: ${snapshot.error}',
+                    ),
+                  ),
+                );
+              }
+
+              final stats = snapshot.data!;
+
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns =
+                      constraints.maxWidth >= 700 ? 2 : 1;
+
+                  return GridView.count(
+                    shrinkWrap: true,
+                    physics:
+                        const NeverScrollableScrollPhysics(),
+                    crossAxisCount: columns,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio:
+                        columns == 2 ? 2.8 : 3.8,
+                    children: [
+                      _StatCard(
+                        title: 'Bibliography Records',
+                        value: stats.books.toString(),
+                        icon: Icons.menu_book_outlined,
+                        color: colors.primary,
+                      ),
+                      _StatCard(
+                        title: 'Languages',
+                        value: stats.languages.toString(),
+                        icon: Icons.translate_outlined,
+                        color: colors.tertiary,
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+          const SizedBox(height: 28),
+          Text(
+            'Administration Modules',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
+          _ModuleCard(
+            icon: Icons.library_books_outlined,
+            title: 'Book Records',
+            subtitle: 'Browse and search records (read-only)',
+            onTap: _openBookRecords,
+          ),
+          _ModuleCard(
+            icon: Icons.file_download_outlined,
+            title: 'Excel Export',
+            subtitle: 'Export the complete bibliography to editable Excel',
+            onTap: _openExcelExport,
+          ),
+          _ModuleCard(
+            icon: Icons.table_view_outlined,
+            title: 'Excel Import',
+            subtitle: 'Preview, validate and import an .xlsx file',
+            onTap: _openExcelImport,
+          ),
+          const _ModuleCard(
+            icon: Icons.backup_outlined,
+            title: 'Backup and Restore',
+            subtitle: 'Local backup and recovery',
+          ),
+          const _ModuleCard(
+            icon: Icons.category_outlined,
+            title: 'Languages, Subjects and Hashtags',
+            subtitle: 'Catalog vocabulary management',
+          ),
+          const _ModuleCard(
+            icon: Icons.settings_outlined,
+            title: 'Application Settings',
+            subtitle: 'Language and application preferences',
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Book ID and Record ID are protected and '
+            'will not be modified by this administration phase.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardStats {
+  const _DashboardStats(this.books, this.languages);
+
+  final int books;
+  final int languages;
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: color.withOpacity(0.12),
+              child: Icon(icon, color: color),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  Text(title),
+                  const SizedBox(height: 6),
                   Text(
-                    'Export contents',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    value,
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineMedium
+                        ?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
-                  SizedBox(height: 8),
-                  Text('• All bibliography records'),
-                  Text('• Persian column headings'),
-                  Text('• Book ID and internal Record ID'),
-                  Text('• Subjects and Hashtags'),
-                  Text('• Publication details'),
-                  Text('• Summary and technical fields'),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Important: Keep Book ID and Record ID unchanged. '
-                'Empty cells preserve existing values during re-import. '
-                'Intentional field clearing requires the clearFields '
-                'instruction. Record deletion is not performed by this process.',
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed:
-                  _loading ? null : _exportAllRecords,
-              icon: _loading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(
-                      Icons.file_download_outlined,
-                    ),
-              label: Text(
-                _loading
-                    ? 'Preparing Excel...'
-                    : 'Export all records to Excel',
-              ),
-            ),
-          ),
-          if (_loading) ...[
-            const SizedBox(height: 16),
-            const LinearProgressIndicator(),
           ],
-          if (_message != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _message!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          if (_recordCount != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Exported records: ' +
-                  _recordCount.toString(),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _error!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ],
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModuleCard extends StatelessWidget {
+  const _ModuleCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: Icon(
+          onTap == null
+              ? Icons.lock_outline
+              : Icons.chevron_right,
+        ),
+        onTap: onTap,
       ),
     );
   }
