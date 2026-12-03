@@ -1,0 +1,330 @@
+
+import 'dart:typed_data';
+
+import 'package:excel_community/excel_community.dart';
+import 'package:file_saver/file_saver.dart';
+import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../data/catalog_database.dart';
+
+class AdminExcelExportScreen extends StatefulWidget {
+  const AdminExcelExportScreen({super.key});
+
+  @override
+  State<AdminExcelExportScreen> createState() =>
+      _AdminExcelExportScreenState();
+}
+
+class _AdminExcelExportScreenState
+    extends State<AdminExcelExportScreen> {
+  bool _loading = false;
+  String? _error;
+  String? _message;
+  int? _recordCount;
+
+  Future<void> _exportAllRecords() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _message = null;
+      _recordCount = null;
+    });
+
+    try {
+      final db = await CatalogDatabase.instance.database;
+      await _ensureExportColumns(db);
+
+      final rows = await db.rawQuery('''
+        SELECT
+          e.id AS record_id,
+          e.catalog_id AS book_id,
+          e.title AS translated_title,
+          w.persian_title AS persian_title,
+          e.author AS author,
+          e.translator AS translator,
+          e.editor AS editor,
+          e.publisher AS publisher,
+          e.publication_place AS publication_place,
+          e.publication_year AS publication_year,
+          e.page_count AS page_count,
+          e.isbn AS isbn,
+          l.name AS language_name,
+          e.language_code AS language_code,
+          e.subjects AS subjects,
+          e.hashtags AS hashtags,
+          e.summary_text AS summary,
+          e.work_id AS work_id,
+          e.pdf_asset_path AS pdf_asset_path,
+          e.pdf_remote_id AS pdf_remote_id,
+          e.cover_image_path AS cover_image_path,
+          e.status AS status,
+          e.source_page AS source_page
+        FROM editions e
+        LEFT JOIN works w ON w.id = e.work_id
+        LEFT JOIN languages l ON l.code = e.language_code
+        ORDER BY e.language_code COLLATE NOCASE,
+                 e.catalog_id COLLATE NOCASE,
+                 e.title COLLATE NOCASE
+      ''');
+
+      if (rows.isEmpty) {
+        throw StateError(
+          'No bibliography records were found.',
+        );
+      }
+
+      final workbook = Excel.createExcel();
+      final defaultSheet = workbook.getDefaultSheet();
+
+      if (defaultSheet != null &&
+          defaultSheet != 'Bibliography') {
+        workbook.rename(defaultSheet, 'Bibliography');
+      }
+
+      final sheet = workbook['Bibliography'];
+
+      final headers = <String>[
+        'شناسه رکورد',
+        'شناسه کتاب',
+        'عنوان در زبان ترجمه',
+        'عنوان فارسی',
+        'نویسنده / گردآورنده',
+        'مترجم',
+        'ویراستار',
+        'ناشر',
+        'محل نشر',
+        'سال انتشار',
+        'تعداد صفحات',
+        'شابک',
+        'زبان کتاب',
+        'languageCode',
+        'موضوعات',
+        'هشتگ‌ها',
+        'خلاصه کتاب',
+        'workId',
+        'pdfAssetPath',
+        'pdfRemoteId',
+        'coverImagePath',
+        'status',
+        'sourcePage',
+      ];
+
+      sheet.appendRow(
+        headers.map((value) => TextCellValue(value)).toList(),
+      );
+
+      for (final row in rows) {
+        sheet.appendRow([
+          _cell(row['record_id']),
+          _cell(row['book_id']),
+          _cell(row['translated_title']),
+          _cell(row['persian_title']),
+          _cell(row['author']),
+          _cell(row['translator']),
+          _cell(row['editor']),
+          _cell(row['publisher']),
+          _cell(row['publication_place']),
+          _cell(row['publication_year']),
+          _cell(row['page_count']),
+          _cell(row['isbn']),
+          _cell(row['language_name']),
+          _cell(row['language_code']),
+          _cell(row['subjects']),
+          _cell(row['hashtags']),
+          _cell(row['summary']),
+          _cell(row['work_id']),
+          _cell(row['pdf_asset_path']),
+          _cell(row['pdf_remote_id']),
+          _cell(row['cover_image_path']),
+          _cell(row['status']),
+          _cell(row['source_page']),
+        ]);
+      }
+
+      final bytes = workbook.encode();
+
+      if (bytes == null || bytes.isEmpty) {
+        throw StateError('Excel file generation failed.');
+      }
+
+      final now = DateTime.now();
+      final stamp = now.year.toString() +
+          now.month.toString().padLeft(2, '0') +
+          now.day.toString().padLeft(2, '0') +
+          '_' +
+          now.hour.toString().padLeft(2, '0') +
+          now.minute.toString().padLeft(2, '0');
+
+      final fileName = 'Aminbookhouse_Bibliography_' + stamp;
+
+      await FileSaver.instance.saveFile(
+        name: fileName,
+        bytes: Uint8List.fromList(bytes),
+        ext: 'xlsx',
+        mimeType: MimeType.microsoftExcel,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _recordCount = rows.length;
+        _message = 'Excel export completed: ' +
+            fileName +
+            '.xlsx';
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = error
+            .toString()
+            .replaceFirst('Bad state: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _ensureExportColumns(
+    DatabaseExecutor db,
+  ) async {
+    final info = await db.rawQuery(
+      'PRAGMA table_info(editions)',
+    );
+
+    final existing = info
+        .map((row) => row['name'] as String)
+        .toSet();
+
+    const required = <String, String>{
+      'isbn': 'TEXT',
+      'hashtags': 'TEXT',
+      'status': 'TEXT',
+    };
+
+    for (final entry in required.entries) {
+      if (existing.contains(entry.key)) continue;
+
+      await db.execute(
+        'ALTER TABLE editions ADD COLUMN ' +
+            entry.key +
+            ' ' +
+            entry.value,
+      );
+    }
+  }
+
+  TextCellValue _cell(Object? value) {
+    if (value == null) return TextCellValue('');
+    return TextCellValue(value.toString());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Excel Export'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            'Export the complete local bibliography to an editable Excel workbook.',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Export contents',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text('• All bibliography records'),
+                  Text('• Persian column headings'),
+                  Text('• Book ID and internal Record ID'),
+                  Text('• Subjects and Hashtags'),
+                  Text('• Publication details'),
+                  Text('• Summary and technical fields'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Important: Keep Book ID and Record ID unchanged. '
+                'Empty cells preserve existing values during re-import. '
+                'Intentional field clearing requires the clearFields '
+                'instruction. Record deletion is not performed by this process.',
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed:
+                  _loading ? null : _exportAllRecords,
+              icon: _loading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.file_download_outlined,
+                    ),
+              label: Text(
+                _loading
+                    ? 'Preparing Excel...'
+                    : 'Export all records to Excel',
+              ),
+            ),
+          ),
+          if (_loading) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+          ],
+          if (_message != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              _message!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (_recordCount != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Exported records: ' +
+                  _recordCount.toString(),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              _error!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
