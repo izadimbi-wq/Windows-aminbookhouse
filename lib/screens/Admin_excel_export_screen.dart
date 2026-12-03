@@ -84,6 +84,7 @@ class _AdminExcelExportScreenState
 
       final sheet = workbook['Bibliography'];
 
+      // Final Persian administrative Excel headers.
       final headers = <String>[
         'شناسه رکورد',
         'شناسه کتاب',
@@ -98,16 +99,16 @@ class _AdminExcelExportScreenState
         'تعداد صفحات',
         'شابک',
         'زبان کتاب',
-        'languageCode',
+        'کد زبان',
         'موضوعات',
         'هشتگ‌ها',
         'خلاصه کتاب',
-        'workId',
-        'pdfAssetPath',
-        'pdfRemoteId',
-        'coverImagePath',
-        'status',
-        'sourcePage',
+        'شناسه اثر اصلی',
+        'مسیر فایل PDF',
+        'شناسه PDF آنلاین',
+        'مسیر تصویر جلد',
+        'وضعیت',
+        'صفحه منبع',
       ];
 
       sheet.appendRow(
