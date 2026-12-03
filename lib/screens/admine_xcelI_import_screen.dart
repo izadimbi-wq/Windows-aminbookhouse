@@ -1,3 +1,4 @@
+
 import 'package:excel_community/excel_community.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,11 @@ class _AdminExcelImportScreenState
   List<_ImportRow> _rows = [];
 
   static const Map<String, List<String>> _aliases = {
+    'recordId': [
+      'Record ID',
+      'Record Id',
+      'شناسه رکورد',
+    ],
     'bookId': [
       'Book ID',
       'Book id',
@@ -113,26 +119,36 @@ class _AdminExcelImportScreenState
       'workId',
       'WorkId',
       'Work ID',
+      'شناسه اثر اصلی',
     ],
     'languageCode': [
       'languageCode',
       'Language Code',
+      'کد زبان',
     ],
     'pdfAssetPath': [
       'pdfAssetPath',
       'PDF Asset Path',
+      'مسیر فایل PDF',
     ],
     'pdfRemoteId': [
       'pdfRemoteId',
       'PDF Remote ID',
+      'شناسه PDF آنلاین',
     ],
     'coverImagePath': [
       'coverImagePath',
       'Cover Image Path',
+      'مسیر تصویر جلد',
     ],
     'status': [
       'status',
       'وضعیت',
+    ],
+    'sourcePage': [
+      'sourcePage',
+      'Source Page',
+      'صفحه منبع',
     ],
     'clearFields': [
       'clearFields',
@@ -332,12 +348,14 @@ class _AdminExcelImportScreenState
         };
 
         final technicalFields = <String, String>{
+          'recordId': field('recordId'),
           'workId': field('workId'),
           'languageCode': field('languageCode'),
           'pdfAssetPath': field('pdfAssetPath'),
           'pdfRemoteId': field('pdfRemoteId'),
           'coverImagePath': field('coverImagePath'),
           'status': field('status'),
+          'sourcePage': field('sourcePage'),
           'clearFields': field('clearFields'),
         };
 
