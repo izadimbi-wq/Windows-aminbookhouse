@@ -1,4 +1,4 @@
-
+```dart
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -6,6 +6,7 @@ import '../services/admin_auth_service.dart';
 import 'catalog_screen.dart';
 import 'Admine_xcelI_import_screen.dart';
 import 'Admin_excel_export_screen.dart';
+import 'android_release_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -172,6 +173,15 @@ class _AdminDashboardScreenState
     );
   }
 
+  // Open Android release and synchronization screen.
+  void _openAndroidRelease() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AndroidReleaseScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -205,6 +215,7 @@ class _AdminDashboardScreenState
             'Statistics are read from the database stored on this computer.',
           ),
           const SizedBox(height: 24),
+
           FutureBuilder<_DashboardStats>(
             future: _stats,
             builder: (context, snapshot) {
@@ -223,182 +234,4 @@ class _AdminDashboardScreenState
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Text(
-                      'Could not read local database: ${snapshot.error}',
-                    ),
-                  ),
-                );
-              }
-
-              final stats = snapshot.data!;
-
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns =
-                      constraints.maxWidth >= 700 ? 2 : 1;
-
-                  return GridView.count(
-                    shrinkWrap: true,
-                    physics:
-                        const NeverScrollableScrollPhysics(),
-                    crossAxisCount: columns,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio:
-                        columns == 2 ? 2.8 : 3.8,
-                    children: [
-                      _StatCard(
-                        title: 'Bibliography Records',
-                        value: stats.books.toString(),
-                        icon: Icons.menu_book_outlined,
-                        color: colors.primary,
-                      ),
-                      _StatCard(
-                        title: 'Languages',
-                        value: stats.languages.toString(),
-                        icon: Icons.translate_outlined,
-                        color: colors.tertiary,
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-          const SizedBox(height: 28),
-          Text(
-            'Administration Modules',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          _ModuleCard(
-            icon: Icons.library_books_outlined,
-            title: 'Book Records',
-            subtitle: 'Browse and search records (read-only)',
-            onTap: _openBookRecords,
-          ),
-          _ModuleCard(
-            icon: Icons.file_download_outlined,
-            title: 'Excel Export',
-            subtitle: 'Export the complete bibliography to editable Excel',
-            onTap: _openExcelExport,
-          ),
-          _ModuleCard(
-            icon: Icons.table_view_outlined,
-            title: 'Excel Import',
-            subtitle: 'Preview, validate and import an .xlsx file',
-            onTap: _openExcelImport,
-          ),
-          const _ModuleCard(
-            icon: Icons.backup_outlined,
-            title: 'Backup and Restore',
-            subtitle: 'Local backup and recovery',
-          ),
-          const _ModuleCard(
-            icon: Icons.category_outlined,
-            title: 'Languages, Subjects and Hashtags',
-            subtitle: 'Catalog vocabulary management',
-          ),
-          const _ModuleCard(
-            icon: Icons.settings_outlined,
-            title: 'Application Settings',
-            subtitle: 'Language and application preferences',
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Book ID and Record ID are protected and '
-            'will not be modified by this administration phase.',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardStats {
-  const _DashboardStats(this.books, this.languages);
-
-  final int books;
-  final int languages;
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: color.withOpacity(0.12),
-              child: Icon(icon, color: color),
-            ),
-            const SizedBox(width: 18),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(title),
-                  const SizedBox(height: 6),
-                  Text(
-                    value,
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: Icon(
-          onTap == null
-              ? Icons.lock_outline
-              : Icons.chevron_right,
-        ),
-        onTap: onTap,
-      ),
-    );
-  }
-}
+                      'Could not read local database:
