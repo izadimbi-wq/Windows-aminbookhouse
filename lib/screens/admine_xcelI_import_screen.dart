@@ -26,134 +26,66 @@ class _AdminExcelImportScreenState
 
   static const Map<String, List<String>> _aliases = {
     'recordId': [
-      'Record ID',
-      'Record Id',
-      'شناسه رکورد',
+      'Record ID', 'Record Id', 'شناسه رکورد',
     ],
     'bookId': [
-      'Book ID',
-      'Book id',
-      'BookID',
-      'شناسه کتاب',
-      'کد کتاب',
+      'Book ID', 'Book id', 'BookID',
+      'شناسه کتاب', 'کد کتاب',
     ],
     'translatedTitle': [
-      'Title',
-      'Translated Title',
+      'Title', 'Translated Title',
       'Title in Translation Language',
-      'عنوان در زبان ترجمه',
-      'عنوان ترجمه',
+      'عنوان در زبان ترجمه', 'عنوان ترجمه',
     ],
     'persianTitle': [
-      'Persian Title',
-      'Farsi Title',
-      'عنوان فارسی',
+      'Persian Title', 'Farsi Title', 'عنوان فارسی',
     ],
     'author': [
-      'Author',
-      'Author / Compiler',
-      'Author / Collector',
-      'نویسنده',
-      'نویسنده گردآورنده',
-      'نویسنده / گردآورنده',
+      'Author', 'Author / Compiler',
+      'Author / Collector', 'نویسنده',
+      'نویسنده گردآورنده', 'نویسنده / گردآورنده',
     ],
-    'translator': [
-      'Translator',
-      'مترجم',
-    ],
-    'editor': [
-      'Editor',
-      'ویراستار',
-    ],
+    'translator': ['Translator', 'مترجم'],
+    'editor': ['Editor', 'ویراستار'],
     'publicationPlace': [
-      'Publication Place',
-      'Place of Publication',
-      'محل نشر',
+      'Publication Place', 'Place of Publication', 'محل نشر',
     ],
-    'publisher': [
-      'Publisher',
-      'ناشر',
-    ],
+    'publisher': ['Publisher', 'ناشر'],
     'publicationYear': [
-      'Publication Year',
-      'Year',
-      'سال انتشار',
+      'Publication Year', 'Year', 'سال انتشار',
     ],
     'pageCount': [
-      'Page Count',
-      'Pages',
-      'Number of Pages',
-      'تعداد صفحات',
-      'تعداد صفحه',
+      'Page Count', 'Pages', 'Number of Pages',
+      'تعداد صفحات', 'تعداد صفحه',
     ],
-    'isbn': [
-      'ISBN',
-      'شابک',
-      'شابک (ISBN)',
-    ],
-    'language': [
-      'Language',
-      'Book Language',
-      'زبان کتاب',
-    ],
-    'subjects': [
-      'Subjects',
-      'موضوعات',
-      'موضوع',
-    ],
+    'isbn': ['ISBN', 'شابک', 'شابک (ISBN)'],
+    'language': ['Language', 'Book Language', 'زبان کتاب'],
+    'subjects': ['Subjects', 'موضوعات', 'موضوع'],
     'hashtags': [
-      'Hashtags',
-      'Hashtag',
-      'هشتگ ها',
-      'هشتگ‌ها',
-      'هشتگ',
+      'Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ',
     ],
     'summary': [
-      'Summary',
-      'Book Summary',
-      'Introduction',
-      'خلاصه کتاب',
-      'خلاصه',
+      'Summary', 'Book Summary', 'Introduction',
+      'خلاصه کتاب', 'خلاصه',
     ],
     'workId': [
-      'workId',
-      'WorkId',
-      'Work ID',
-      'شناسه اثر اصلی',
+      'workId', 'WorkId', 'Work ID', 'شناسه اثر اصلی',
     ],
     'languageCode': [
-      'languageCode',
-      'Language Code',
-      'کد زبان',
+      'languageCode', 'Language Code', 'کد زبان',
     ],
     'pdfAssetPath': [
-      'pdfAssetPath',
-      'PDF Asset Path',
-      'مسیر فایل PDF',
+      'pdfAssetPath', 'PDF Asset Path', 'مسیر فایل PDF',
     ],
     'pdfRemoteId': [
-      'pdfRemoteId',
-      'PDF Remote ID',
-      'شناسه PDF آنلاین',
+      'pdfRemoteId', 'PDF Remote ID', 'شناسه PDF آنلاین',
     ],
     'coverImagePath': [
-      'coverImagePath',
-      'Cover Image Path',
-      'مسیر تصویر جلد',
+      'coverImagePath', 'Cover Image Path', 'مسیر تصویر جلد',
     ],
-    'status': [
-      'status',
-      'وضعیت',
-    ],
-    'sourcePage': [
-      'sourcePage',
-      'Source Page',
-      'صفحه منبع',
-    ],
-    'clearFields': [
-      'clearFields',
-      'Clear Fields',
-    ],
+    'status': ['status', 'وضعیت'],
+    'sourcePage': ['sourcePage', 'Source Page', 'صفحه منبع'],
+    'clearFields': ['clearFields', 'Clear Fields'],
   };
 
   Future<void> _selectFile() async {
@@ -606,29 +538,14 @@ class _AdminExcelImportScreenState
               spacing: 10,
               runSpacing: 10,
               children: [
-                _CountChip(
-                  label: 'Rows',
-                  count: _rows.length,
-                ),
-                _CountChip(
-                  label: 'Valid',
-                  count: _validCount,
-                ),
-                _CountChip(
-                  label: 'Invalid',
-                  count: _invalidCount,
-                ),
+                _CountChip(label: 'Rows', count: _rows.length),
+                _CountChip(label: 'Valid', count: _validCount),
+                _CountChip(label: 'Invalid', count: _invalidCount),
               ],
             ),
             const SizedBox(height: 16),
-            if (_rows.isEmpty)
-              const Text(
-                'No bibliography rows were found below the header.',
-              )
-            else
-              ..._rows.map(
-                (row) => _ImportRowCard(row: row),
-              ),
+
+            // Confirmation button is now above the preview.
             if (_validCount > 0) ...[
               const SizedBox(height: 18),
               SizedBox(
@@ -653,6 +570,15 @@ class _AdminExcelImportScreenState
                 ),
               ),
             ],
+
+            if (_rows.isEmpty)
+              const Text(
+                'No bibliography rows were found below the header.',
+              )
+            else
+              ..._rows.map(
+                (row) => _ImportRowCard(row: row),
+              ),
           ],
           const SizedBox(height: 24),
           const Card(
@@ -739,12 +665,7 @@ class _ImportRowCard extends StatelessWidget {
         ),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              16,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -754,12 +675,9 @@ class _ImportRowCard extends StatelessWidget {
                   }
 
                   return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 4,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(
                           width: 145,
@@ -783,8 +701,7 @@ class _ImportRowCard extends StatelessWidget {
                     child: Text(
                       problem,
                       style: TextStyle(
-                        color:
-                            Theme.of(context).colorScheme.error,
+                        color: Theme.of(context).colorScheme.error,
                       ),
                     ),
                   ),
