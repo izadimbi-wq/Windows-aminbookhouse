@@ -1,6 +1,4 @@
-```dart
 import 'package:flutter/material.dart';
-
 import '../data/catalog_database.dart';
 import '../services/admin_auth_service.dart';
 import 'catalog_screen.dart';
@@ -234,4 +232,4 @@ class _AdminDashboardScreenState
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Text(
-                      'Could not read local database:
+                      'Could not read local database: ${snapshot.error}',
