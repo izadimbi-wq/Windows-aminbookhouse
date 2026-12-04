@@ -23,6 +23,7 @@ class Book {
     this.coverImagePath,
     this.summaryText,
     this.subjects,
+    this.hashtags,
   });
 
   /// Internal database identifier.
@@ -58,6 +59,9 @@ class Book {
   /// User-editable summary for this specific translated edition.
   final String? summaryText;
 
-  /// Bibliographic subjects and hashtags in their original language.
+  /// Bibliographic subjects, usually separated by commas.
   final String? subjects;
+
+  /// Bibliographic hashtags, usually written with # and separated by spaces.
+  final String? hashtags;
 }
