@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -33,7 +32,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 13;
+  static const _databaseVersion = 14;
 
   static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
   static const String _bengaliAudiobook =
@@ -168,8 +167,8 @@ Compiler: Mohammad Ali Azarshab
           await _createSchema(db, newVersion);
           await _migrateCatalogIdsToFourDigits(db);
         },
-        // Repair missing columns in databases that were already created
-        // with version 13. This does not renumber or replace either ID.
+        // Repair missing columns in databases that were already created.
+        // This does not renumber or replace either ID.
         onOpen: (db) async {
           await _ensureEditionColumns(db);
         },
@@ -219,6 +218,7 @@ Compiler: Mohammad Ali Azarshab
         cover_image_path TEXT,
         summary_text TEXT,
         subjects TEXT,
+        hashtags TEXT,
         audiobook_asset_path TEXT,
         FOREIGN KEY(work_id) REFERENCES works(id),
         FOREIGN KEY(language_code) REFERENCES languages(code)
@@ -249,7 +249,6 @@ Compiler: Mohammad Ali Azarshab
       'CREATE UNIQUE INDEX IF NOT EXISTS editions_catalog_id_idx ON editions(catalog_id)',
     );
   }
-
   Future<void> _ensureEditionColumns(DatabaseExecutor db) async {
     final info = await db.rawQuery('PRAGMA table_info(editions)');
     final existing = info.map((row) => row['name'] as String).toSet();
@@ -260,6 +259,7 @@ Compiler: Mohammad Ali Azarshab
       'author': 'TEXT',
       'editor': 'TEXT',
       'subjects': 'TEXT',
+      'hashtags': 'TEXT',
       'audiobook_asset_path': 'TEXT',
     };
 
@@ -456,7 +456,6 @@ Compiler: Mohammad Ali Azarshab
       final editionId = row['id'] as String;
       (memoirEditionIds[languageCode] ??= <String>[]).add(editionId);
     }
-
     await db.transaction((txn) async {
       final languageNames = <String, String>{};
       final workTitles = <String, String?>{};
@@ -499,8 +498,8 @@ Compiler: Mohammad Ali Azarshab
             id, work_id, language_code, title, translator, author, editor,
             publisher, publication_place, publication_year, page_count,
             source_page, pdf_asset_path, pdf_remote_id, cover_image_path,
-            summary_text, subjects
-          ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            summary_text, subjects, hashtags
+          ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             language_code = COALESCE(excluded.language_code, editions.language_code),
             title = COALESCE(excluded.title, editions.title),
@@ -516,7 +515,8 @@ Compiler: Mohammad Ali Azarshab
             pdf_remote_id = COALESCE(excluded.pdf_remote_id, editions.pdf_remote_id),
             cover_image_path = COALESCE(excluded.cover_image_path, editions.cover_image_path),
             summary_text = COALESCE(excluded.summary_text, editions.summary_text),
-            subjects = COALESCE(excluded.subjects, editions.subjects)
+            subjects = COALESCE(excluded.subjects, editions.subjects),
+            hashtags = COALESCE(excluded.hashtags, editions.hashtags)
         ''', [
           row['id'],
           row['workId'],
@@ -535,6 +535,7 @@ Compiler: Mohammad Ali Azarshab
           row['coverImagePath'],
           row['summaryText'],
           row['subjects'],
+          row['hashtags'],
         ]);
       }
 
@@ -678,11 +679,12 @@ Compiler: Mohammad Ali Azarshab
           e.catalog_id LIKE ? OR e.title LIKE ? OR
           w.persian_title LIKE ? OR e.author LIKE ? OR e.translator LIKE ? OR
           e.editor LIKE ? OR e.publisher LIKE ? OR e.publication_place LIKE ? OR
-          e.subjects LIKE ? OR l.name LIKE ? OR e.language_code LIKE ? OR
+          e.subjects LIKE ? OR e.hashtags LIKE ? OR l.name LIKE ? OR
+          e.language_code LIKE ? OR
           CAST(e.publication_year AS TEXT) LIKE ?
         )
       ''');
-      args.addAll(List<Object?>.filled(12, pattern));
+      args.addAll(List<Object?>.filled(13, pattern));
     }
 
     if (languageCode != null && languageCode.isNotEmpty) {
@@ -706,7 +708,6 @@ Compiler: Mohammad Ali Azarshab
 
     return rows.map(_mapBook).toList(growable: false);
   }
-
   Future<List<Book>> advancedSearch({
     String title = '',
     String authors = '',
@@ -746,7 +747,7 @@ Compiler: Mohammad Ali Azarshab
 
     addCondition('e.publisher', publisher);
     addCondition('e.publication_place', publicationPlace);
-    addCondition('e.subjects', subjects);
+    addCondition('e.subjects', subjects, alternateColumn: 'e.hashtags');
 
     final yearQuery = years.trim();
     if (yearQuery.isNotEmpty) {
@@ -868,6 +869,7 @@ Compiler: Mohammad Ali Azarshab
       coverImagePath: coverImagePath,
       summaryText: row['summary_text'] as String?,
       subjects: row['subjects'] as String?,
+      hashtags: row['hashtags'] as String?,
       audiobookAssetPath: row['audiobook_asset_path'] as String?,
       pdfSource: assetPath != null
           ? AssetPdfSource(assetPath)
