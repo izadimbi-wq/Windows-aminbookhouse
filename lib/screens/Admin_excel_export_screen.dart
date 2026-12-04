@@ -23,6 +23,31 @@ class _AdminExcelExportScreenState
   String? _message;
   int? _recordCount;
 
+  final TextEditingController _translatedTitleFilter =
+      TextEditingController();
+
+  final TextEditingController _persianTitleFilter =
+      TextEditingController();
+
+  final TextEditingController _subjectsFilter =
+      TextEditingController();
+
+  final TextEditingController _hashtagsFilter =
+      TextEditingController();
+
+  void _clearFilters() {
+    _translatedTitleFilter.clear();
+    _persianTitleFilter.clear();
+    _subjectsFilter.clear();
+    _hashtagsFilter.clear();
+
+    setState(() {
+      _error = null;
+      _message = null;
+      _recordCount = null;
+    });
+  }
+
   Future<void> _exportAllRecords() async {
     setState(() {
       _loading = true;
@@ -33,7 +58,29 @@ class _AdminExcelExportScreenState
 
     try {
       final db = await CatalogDatabase.instance.database;
+
       await _ensureExportColumns(db);
+
+      final conditions = <String>[];
+      final arguments = <Object?>[];
+
+      void addFilter(String column, String value) {
+        final cleaned = value.trim();
+
+        if (cleaned.isEmpty) return;
+
+        conditions.add('$column LIKE ?');
+        arguments.add('%$cleaned%');
+      }
+
+      addFilter('e.title', _translatedTitleFilter.text);
+      addFilter('w.persian_title', _persianTitleFilter.text);
+      addFilter('e.subjects', _subjectsFilter.text);
+      addFilter('e.hashtags', _hashtagsFilter.text);
+
+      final whereClause = conditions.isEmpty
+          ? ''
+          : 'WHERE ${conditions.join(' AND ')}';
 
       final rows = await db.rawQuery('''
         SELECT
@@ -63,10 +110,11 @@ class _AdminExcelExportScreenState
         FROM editions e
         LEFT JOIN works w ON w.id = e.work_id
         LEFT JOIN languages l ON l.code = e.language_code
+        $whereClause
         ORDER BY e.language_code COLLATE NOCASE,
                  e.catalog_id COLLATE NOCASE,
                  e.title COLLATE NOCASE
-      ''');
+      ''', arguments);
 
       if (rows.isEmpty) {
         throw StateError(
@@ -75,6 +123,7 @@ class _AdminExcelExportScreenState
       }
 
       final workbook = Excel.createExcel();
+
       final defaultSheet = workbook.getDefaultSheet();
 
       if (defaultSheet != null &&
@@ -84,7 +133,7 @@ class _AdminExcelExportScreenState
 
       final sheet = workbook['Bibliography'];
 
-      // Final Persian administrative Excel headers.
+      // Keep the existing 23-column Persian export structure.
       final headers = <String>[
         'شناسه رکورد',
         'شناسه کتاب',
@@ -131,8 +180,8 @@ class _AdminExcelExportScreenState
           _cell(row['isbn']),
           _cell(row['language_name']),
           _cell(row['language_code']),
-          _cell(row['subjects']),
-          _cell(row['hashtags']),
+          _cell(_normaliseSubjects(row['subjects'])),
+          _cell(_normaliseHashtags(row['hashtags'])),
           _cell(row['summary']),
           _cell(row['work_id']),
           _cell(row['pdf_asset_path']),
@@ -150,6 +199,7 @@ class _AdminExcelExportScreenState
       }
 
       final now = DateTime.now();
+
       final stamp = now.year.toString() +
           now.month.toString().padLeft(2, '0') +
           now.day.toString().padLeft(2, '0') +
@@ -216,9 +266,62 @@ class _AdminExcelExportScreenState
     }
   }
 
+  String _normaliseSubjects(Object? value) {
+    final raw = value?.toString() ?? '';
+
+    final seen = <String>{};
+    final result = <String>[];
+
+    for (final item in raw.split(RegExp(r'[,،;؛|\n]+'))) {
+      final cleaned = item.trim();
+
+      if (cleaned.isEmpty) continue;
+
+      if (seen.add(cleaned.toLowerCase())) {
+        result.add(cleaned);
+      }
+    }
+
+    return result.join(', ');
+  }
+
+  String _normaliseHashtags(Object? value) {
+    final raw = value?.toString() ?? '';
+
+    final seen = <String>{};
+    final result = <String>[];
+
+    for (final item in raw.split(RegExp(r'[\s,،;؛|]+'))) {
+      var cleaned = item.trim();
+
+      if (cleaned.startsWith('#')) {
+        cleaned = cleaned.substring(1);
+      }
+
+      if (cleaned.isEmpty) continue;
+
+      if (seen.add(cleaned.toLowerCase())) {
+        result.add('#$cleaned');
+      }
+    }
+
+    return result.join(' ');
+  }
+
   TextCellValue _cell(Object? value) {
     if (value == null) return TextCellValue('');
+
     return TextCellValue(value.toString());
+  }
+
+  @override
+  void dispose() {
+    _translatedTitleFilter.dispose();
+    _persianTitleFilter.dispose();
+    _subjectsFilter.dispose();
+    _hashtagsFilter.dispose();
+
+    super.dispose();
   }
 
   @override
@@ -231,10 +334,73 @@ class _AdminExcelExportScreenState
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Export the complete local bibliography to an editable Excel workbook.',
+            'Export the local bibliography to an editable Excel workbook. '
+            'Leave all filters empty to export every record.',
             style: Theme.of(context).textTheme.titleMedium,
           ),
+
           const SizedBox(height: 12),
+
+          const Text(
+            'Export filters',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          TextField(
+            controller: _translatedTitleFilter,
+            decoration: const InputDecoration(
+              labelText: 'Translated title',
+              border: OutlineInputBorder(),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          TextField(
+            controller: _persianTitleFilter,
+            decoration: const InputDecoration(
+              labelText: 'Persian title (عنوان فارسی)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          TextField(
+            controller: _subjectsFilter,
+            decoration: const InputDecoration(
+              labelText: 'Subjects',
+              hintText: 'Enter a subject or part of a subject',
+              border: OutlineInputBorder(),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          TextField(
+            controller: _hashtagsFilter,
+            decoration: const InputDecoration(
+              labelText: 'Hashtags',
+              hintText: 'Enter a hashtag, with or without #',
+              border: OutlineInputBorder(),
+            ),
+          ),
+
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _clearFilters,
+              icon: const Icon(Icons.clear),
+              label: const Text('Clear filters'),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
           const Card(
             child: Padding(
               padding: EdgeInsets.all(16),
@@ -248,7 +414,7 @@ class _AdminExcelExportScreenState
                     ),
                   ),
                   SizedBox(height: 8),
-                  Text('• All bibliography records'),
+                  Text('• Records matching the selected filters'),
                   Text('• Persian column headings'),
                   Text('• Book ID and internal Record ID'),
                   Text('• Subjects and Hashtags'),
@@ -258,7 +424,9 @@ class _AdminExcelExportScreenState
               ),
             ),
           ),
+
           const SizedBox(height: 12),
+
           const Card(
             child: Padding(
               padding: EdgeInsets.all(16),
@@ -270,7 +438,9 @@ class _AdminExcelExportScreenState
               ),
             ),
           ),
+
           const SizedBox(height: 20),
+
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
@@ -290,14 +460,16 @@ class _AdminExcelExportScreenState
               label: Text(
                 _loading
                     ? 'Preparing Excel...'
-                    : 'Export all records to Excel',
+                    : 'Export matching records to Excel',
               ),
             ),
           ),
+
           if (_loading) ...[
             const SizedBox(height: 16),
             const LinearProgressIndicator(),
           ],
+
           if (_message != null) ...[
             const SizedBox(height: 16),
             Text(
@@ -308,6 +480,7 @@ class _AdminExcelExportScreenState
               ),
             ),
           ],
+
           if (_recordCount != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -315,6 +488,7 @@ class _AdminExcelExportScreenState
                   _recordCount.toString(),
             ),
           ],
+
           if (_error != null) ...[
             const SizedBox(height: 16),
             Text(
