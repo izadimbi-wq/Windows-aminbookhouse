@@ -228,8 +228,12 @@ class _AdminDashboardScreenState
               }
 
               if (snapshot.hasError) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      'Could not read local database: ${snapshot.error}',
+  return Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Text(
+        'Could not read local database: ${snapshot.error}',
+      ),
+    ),
+  );
+}
