@@ -447,7 +447,7 @@ class AndroidReleaseService {
     for (var attempt = 0; attempt < 75; attempt++) {
       final response = await _api(
         'GET',
-        '/repos/$_owner/$_repository/actions/workflows/android_release.yml/runs',
+        '/repos/$_owner/$_repository/actions/workflows/main.yml/runs',
         token,
         query: {
           'head_sha': commitSha,
