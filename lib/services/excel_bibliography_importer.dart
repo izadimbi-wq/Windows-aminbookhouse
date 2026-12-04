@@ -93,8 +93,6 @@ class ExcelBibliographyImporter {
 
     final db = await CatalogDatabase.instance.database;
 
-    // These fields are part of the administrative Excel file.
-    // Older databases may not yet contain them.
     await _ensureOptionalColumns(db);
 
     final seenBookIds = <String>{};
@@ -168,6 +166,7 @@ class ExcelBibliographyImporter {
     final bookId = _value(record, 'bookId').toUpperCase();
     final title = _value(record, 'translatedTitle');
     final persianTitle = _value(record, 'persianTitle');
+
     final languageCode = _resolveLanguageCode(
       record,
       bookId,
@@ -175,7 +174,6 @@ class ExcelBibliographyImporter {
 
     final languageName = _value(record, 'language');
 
-    // Ensure that the language exists before inserting an edition.
     await txn.rawInsert(
       '''
       INSERT INTO languages(code, name)
@@ -209,7 +207,6 @@ class ExcelBibliographyImporter {
     late final String recordId;
 
     if (existing != null) {
-      // The internal Record ID of an existing book is immutable.
       recordId = existing['id'] as String;
     } else {
       recordId = incomingRecordId.isNotEmpty
@@ -250,7 +247,6 @@ class ExcelBibliographyImporter {
       );
     }
 
-    // Make sure the foreign-key target exists.
     final workRows = await txn.query(
       'works',
       columns: ['id'],
@@ -295,9 +291,15 @@ class ExcelBibliographyImporter {
       'work_id': workId,
     };
 
-    // Optional text fields.
     for (final entry in _textColumns.entries) {
-      final value = _value(record, entry.key);
+      var value = _value(record, entry.key);
+
+      if (entry.key == 'subjects') {
+        value = _normaliseSubjects(value);
+      } else if (entry.key == 'hashtags') {
+        value = _normaliseHashtags(value);
+      }
+
       final shouldClear =
           clearFields.contains(entry.key);
 
@@ -311,7 +313,6 @@ class ExcelBibliographyImporter {
       }
     }
 
-    // Numeric fields.
     _applyNumberField(
       values,
       existing,
@@ -339,7 +340,6 @@ class ExcelBibliographyImporter {
       'source_page',
     );
 
-    // Update an existing edition without changing its Record ID.
     if (existing != null) {
       await txn.update(
         'editions',
@@ -350,7 +350,6 @@ class ExcelBibliographyImporter {
       return;
     }
 
-    // Insert a new edition.
     await txn.insert(
       'editions',
       {
@@ -426,6 +425,41 @@ class ExcelBibliographyImporter {
         inputKey,
       );
     }
+  }
+
+  String _normaliseSubjects(String value) {
+    final seen = <String>{};
+    final result = <String>[];
+
+    for (final item in value.split(RegExp(r'[,،;؛|\n]+'))) {
+      final cleaned = item.trim();
+      if (cleaned.isEmpty) continue;
+
+      final key = cleaned.toLowerCase();
+      if (seen.add(key)) result.add(cleaned);
+    }
+
+    return result.join(', ');
+  }
+
+  String _normaliseHashtags(String value) {
+    final seen = <String>{};
+    final result = <String>[];
+
+    for (final item in value.split(RegExp(r'[\s,،;؛|\n]+'))) {
+      var cleaned = item.trim();
+
+      if (cleaned.startsWith('#')) {
+        cleaned = cleaned.substring(1);
+      }
+
+      if (cleaned.isEmpty) continue;
+
+      final key = cleaned.toLowerCase();
+      if (seen.add(key)) result.add('#$cleaned');
+    }
+
+    return result.join(' ');
   }
 
   int _parseInteger(String value, String field) {
@@ -525,6 +559,7 @@ class ExcelBibliographyImporter {
         DateTime.now().microsecondsSinceEpoch.toRadixString(16);
 
     final random = Random.secure();
+
     final randomPart = List.generate(
       4,
       (_) => random.nextInt(1 << 32)
