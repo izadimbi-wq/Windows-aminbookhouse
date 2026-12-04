@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+
 import '../data/catalog_database.dart';
 import '../services/admin_auth_service.dart';
 import 'catalog_screen.dart';
@@ -36,109 +38,122 @@ class _AdminDashboardScreenState
     );
   }
 
+  Future<void> _refreshStats() async {
+    setState(() {
+      _stats = _loadStats();
+    });
+
+    await _stats;
+  }
+
   Future<void> _changePassword() async {
     final current = TextEditingController();
     final next = TextEditingController();
     final confirm = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Change Administrator Password'),
-        content: Form(
-          key: formKey,
-          child: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: current,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Current password',
+    try {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Change Administrator Password'),
+          content: Form(
+            key: formKey,
+            child: SizedBox(
+              width: 380,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: current,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Current password',
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Enter current password.';
+                      }
+                      return null;
+                    },
                   ),
-                ),
-                TextFormField(
-                  controller: next,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'New password',
+                  TextFormField(
+                    controller: next,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'New password',
+                    ),
+                    validator: (value) {
+                      if (value == null || value.length < 10) {
+                        return 'At least 10 characters required.';
+                      }
+                      return null;
+                    },
                   ),
-                  validator: (value) {
-                    if (value == null || value.length < 10) {
-                      return 'At least 10 characters required.';
-                    }
-                    return null;
-                  },
-                ),
-                TextFormField(
-                  controller: confirm,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm new password',
+                  TextFormField(
+                    controller: confirm,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm new password',
+                    ),
+                    validator: (value) {
+                      if (value != next.text) {
+                        return 'Passwords do not match.';
+                      }
+                      return null;
+                    },
                   ),
-                  validator: (value) {
-                    if (value != next.text) {
-                      return 'Passwords do not match.';
-                    }
-                    return null;
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text('Update'),
+            ),
+          ],
+        ),
+      );
+
+      if (accepted != true || !mounted) return;
+
+      await AdminAuthService.changePassword(
+        current.text,
+        next.text,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password updated successfully.'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.toString().replaceFirst('Bad state: ', ''),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(
-                dialogContext,
-                formKey.currentState!.validate(),
-              );
-            },
-            child: const Text('Update'),
-          ),
-        ],
-      ),
-    );
-
-    if (accepted == true && mounted) {
-      try {
-        await AdminAuthService.changePassword(
-          current.text,
-          next.text,
-        );
-
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Password updated successfully.'),
-          ),
-        );
-      } catch (error) {
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error.toString().replaceFirst('Bad state: ', ''),
-            ),
-          ),
-        );
-      }
+      );
+    } finally {
+      current.dispose();
+      next.dispose();
+      confirm.dispose();
     }
-
-    current.dispose();
-    next.dispose();
-    confirm.dispose();
   }
 
   void _logout() {
@@ -152,7 +167,9 @@ class _AdminDashboardScreenState
       MaterialPageRoute<void>(
         builder: (_) => const CatalogScreen(),
       ),
-    );
+    ).then((_) {
+      if (mounted) _refreshStats();
+    });
   }
 
   void _openExcelImport() {
@@ -160,7 +177,9 @@ class _AdminDashboardScreenState
       MaterialPageRoute<void>(
         builder: (_) => const AdminExcelImportScreen(),
       ),
-    );
+    ).then((_) {
+      if (mounted) _refreshStats();
+    });
   }
 
   void _openExcelExport() {
@@ -171,7 +190,6 @@ class _AdminDashboardScreenState
     );
   }
 
-  // Open Android release and synchronization screen.
   void _openAndroidRelease() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -180,14 +198,109 @@ class _AdminDashboardScreenState
     );
   }
 
+  Widget _dashboardCard({
+    required IconData icon,
+    required String title,
+    required String description,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    final cardColor = color ?? theme.colorScheme.primary;
+
+    return Card(
+      elevation: 2,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: cardColor.withAlpha(25),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  icon,
+                  size: 29,
+                  color: cardColor,
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios, size: 17),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _statisticsCard(
+    String title,
+    String value,
+    IconData icon,
+  ) {
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                size: 30,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Administration Dashboard'),
         actions: [
+          IconButton(
+            tooltip: 'Refresh statistics',
+            onPressed: _refreshStats,
+            icon: const Icon(Icons.refresh),
+          ),
           IconButton(
             tooltip: 'Change password',
             onPressed: _changePassword,
@@ -212,13 +325,12 @@ class _AdminDashboardScreenState
           const Text(
             'Statistics are read from the database stored on this computer.',
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
           FutureBuilder<_DashboardStats>(
             future: _stats,
             builder: (context, snapshot) {
-              if (snapshot.connectionState !=
-                  ConnectionState.done) {
+              if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(30),
@@ -228,12 +340,135 @@ class _AdminDashboardScreenState
               }
 
               if (snapshot.hasError) {
-  return Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Text(
-        'Could not read local database: ${snapshot.error}',
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Could not read local database: ${snapshot.error}',
+                    ),
+                  ),
+                );
+              }
+
+              final stats = snapshot.data;
+
+              if (stats == null) {
+                return const Text('No statistics available.');
+              }
+
+              return Row(
+                children: [
+                  _statisticsCard(
+                    'Books',
+                    stats.books.toString(),
+                    Icons.menu_book,
+                  ),
+                  _statisticsCard(
+                    'Languages',
+                    stats.languages.toString(),
+                    Icons.language,
+                  ),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: 30),
+
+          Text(
+            'Catalog Management',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+
+          _dashboardCard(
+            icon: Icons.library_books,
+            title: 'Manage Book Records',
+            description: 'View, add, edit and delete book records.',
+            onTap: _openBookRecords,
+          ),
+
+          _dashboardCard(
+            icon: Icons.file_upload,
+            title: 'Import Excel',
+            description: 'Import and update catalog information from Excel.',
+            onTap: _openExcelImport,
+            color: Colors.green,
+          ),
+
+          _dashboardCard(
+            icon: Icons.file_download,
+            title: 'Export Excel',
+            description: 'Export catalog information to Excel.',
+            onTap: _openExcelExport,
+            color: Colors.orange,
+          ),
+
+          const SizedBox(height: 30),
+
+          Text(
+            'Android Publication',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+
+          _dashboardCard(
+            icon: Icons.phone_android,
+            title: 'Android Release and Synchronization',
+            description:
+                'Prepare updated catalog data for the Android repository and manage release information.',
+            onTap: _openAndroidRelease,
+            color: Colors.teal,
+          ),
+
+          const SizedBox(height: 24),
+
+          Card(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: const Padding(
+              padding: EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Publication Workflow',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '1. Import and validate the Excel catalog.',
+                  ),
+                  Text(
+                    '2. Update the Windows catalog database.',
+                  ),
+                  Text(
+                    '3. Prepare the Android synchronization package.',
+                  ),
+                  Text(
+                    '4. Publish the updated information to the Android repository.',
+                  ),
+                  Text(
+                    '5. Build the Android APK in the Aminbookhouse repository.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-    ),
+    );
+  }
+}
+
+class _DashboardStats {
+  const _DashboardStats(
+    this.books,
+    this.languages,
   );
+
+  final int books;
+  final int languages;
 }
