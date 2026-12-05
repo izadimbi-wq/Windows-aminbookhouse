@@ -47,6 +47,7 @@ class AndroidReleaseService {
   static const String _owner = 'izadimbi-wq';
   static const String _repository = 'Aminbookhouse';
   static const String _branch = 'main';
+
   static const String _snapshotPath =
       'assets/data/catalog_windows_sync.json';
 
@@ -88,6 +89,7 @@ class AndroidReleaseService {
 
     final name = repository['full_name'] as String? ??
         repositoryFullName;
+
     final branch =
         repository['default_branch'] as String? ?? 'unknown';
 
@@ -104,9 +106,14 @@ class AndroidReleaseService {
     required String token,
     required void Function(String message) onProgress,
   }) async {
+    if (token.trim().isEmpty) {
+      throw const FormatException('GitHub token is empty.');
+    }
+
     onProgress('Reading the Windows local database...');
 
     final snapshot = await _createSnapshot();
+
     final newRecords =
         (snapshot['records'] as List).cast<Map<String, dynamic>>();
 
@@ -154,6 +161,7 @@ class AndroidReleaseService {
     };
 
     final currentSha = remoteFile['sha'] as String?;
+
     if (currentSha != null && currentSha.isNotEmpty) {
       requestBody['sha'] = currentSha;
     }
@@ -168,6 +176,7 @@ class AndroidReleaseService {
     );
 
     final commit = updateResponse['commit'];
+
     if (commit is! Map || commit['sha'] == null) {
       throw StateError(
         'GitHub did not return the synchronization commit.',
@@ -194,6 +203,7 @@ class AndroidReleaseService {
     );
 
     final versionYaml = _decodeGitHubFile(versionFile);
+
     final versionMatch = RegExp(
       r'^version:\s*["'']?([^''"\s]+)',
       multiLine: true,
@@ -223,6 +233,7 @@ class AndroidReleaseService {
         .toList();
 
     Map? apkAsset;
+
     for (final asset in assets) {
       if (asset['name'] == 'Aminbookhouse.apk') {
         apkAsset = asset;
@@ -257,8 +268,39 @@ class AndroidReleaseService {
     );
   }
 
+  // Ensure optional columns exist before building the snapshot.
+  // The importer also creates these columns, but this service
+  // must be safe when synchronization is started independently.
+  Future<void> _ensureSnapshotColumns(
+    DatabaseExecutor db,
+  ) async {
+    final info = await db.rawQuery(
+      'PRAGMA table_info(editions)',
+    );
+
+    final existing = info
+        .map((row) => row['name'] as String)
+        .toSet();
+
+    const optionalColumns = <String, String>{
+      'isbn': 'TEXT',
+      'status': 'TEXT',
+    };
+
+    for (final entry in optionalColumns.entries) {
+      if (existing.contains(entry.key)) continue;
+
+      await db.execute(
+        'ALTER TABLE editions ADD COLUMN '
+        '${entry.key} ${entry.value}',
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> _createSnapshot() async {
     final Database db = await CatalogDatabase.instance.database;
+
+    await _ensureSnapshotColumns(db);
 
     final rows = await db.rawQuery('''
       SELECT
@@ -277,6 +319,8 @@ class AndroidReleaseService {
         e.publication_year AS publicationYear,
         e.page_count AS pageCount,
         e.source_page AS sourcePage,
+        e.isbn AS isbn,
+        e.status AS status,
         e.pdf_asset_path AS pdfAssetPath,
         e.pdf_remote_id AS pdfRemoteId,
         e.cover_image_path AS coverImagePath,
@@ -322,6 +366,11 @@ class AndroidReleaseService {
         'publicationYear': row['publicationYear'],
         'pageCount': row['pageCount'],
         'sourcePage': row['sourcePage'],
+
+        // Bibliographic fields that must be preserved.
+        'isbn': row['isbn'],
+        'status': row['status'],
+
         'pdfAssetPath': row['pdfAssetPath'],
         'pdfRemoteId': row['pdfRemoteId'],
         'coverImagePath': row['coverImagePath'],
@@ -343,15 +392,18 @@ class AndroidReleaseService {
     Map<String, dynamic> remoteFile,
   ) {
     final content = remoteFile['content'] as String?;
+
     if (content == null || content.trim().isEmpty) {
       return [];
     }
 
     final decodedText = _decodeGitHubFile(remoteFile);
+
     final decodedJson =
         jsonDecode(decodedText) as Map<String, dynamic>;
 
     final records = decodedJson['records'];
+
     if (records is! List) return [];
 
     return records
@@ -384,12 +436,18 @@ class AndroidReleaseService {
 
     for (final record in oldRecords) {
       final id = (record['catalogId'] ?? '').toString().trim();
-      if (id.isNotEmpty) oldById[id] = record;
+
+      if (id.isNotEmpty) {
+        oldById[id] = record;
+      }
     }
 
     for (final record in newRecords) {
       final id = (record['catalogId'] ?? '').toString().trim();
-      if (id.isNotEmpty) newById[id] = record;
+
+      if (id.isNotEmpty) {
+        newById[id] = record;
+      }
     }
 
     var added = 0;
@@ -408,7 +466,9 @@ class AndroidReleaseService {
     }
 
     for (final id in oldById.keys) {
-      if (!newById.containsKey(id)) deleted++;
+      if (!newById.containsKey(id)) {
+        deleted++;
+      }
     }
 
     return (
@@ -472,10 +532,12 @@ class AndroidReleaseService {
 
       if (matchingRun != null) {
         final status = matchingRun['status']?.toString() ?? '';
-        final runNumber = matchingRun['run_number']?.toString() ?? '';
+        final runNumber =
+            matchingRun['run_number']?.toString() ?? '';
 
         onProgress(
-          'Android build $runNumber: ${status.isEmpty ? "checking" : status}...',
+          'Android build $runNumber: '
+          '${status.isEmpty ? "checking" : status}...',
         );
 
         if (status == 'completed') {
@@ -531,14 +593,17 @@ class AndroidReleaseService {
         HttpHeaders.acceptHeader,
         'application/vnd.github+json',
       );
+
       request.headers.set(
         HttpHeaders.authorizationHeader,
         'Bearer ${token.trim()}',
       );
+
       request.headers.set(
         'X-GitHub-Api-Version',
         '2022-11-28',
       );
+
       request.headers.set(
         HttpHeaders.userAgentHeader,
         'Aminbookhouse-Windows-Admin',
