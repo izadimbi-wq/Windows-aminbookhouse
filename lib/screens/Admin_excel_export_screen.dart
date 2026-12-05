@@ -1,8 +1,6 @@
-
 import 'package:flutter/material.dart';
 
-import '../data/catalog_database.dart';
-import '../services/catalog_export_service.dart';
+import '../services/admin_bibliography_export_service.dart';
 
 class AdminExcelExportScreen extends StatefulWidget {
   const AdminExcelExportScreen({super.key});
@@ -12,8 +10,7 @@ class AdminExcelExportScreen extends StatefulWidget {
       _AdminExcelExportScreenState();
 }
 
-class _AdminExcelExportScreenState
-    extends State<AdminExcelExportScreen> {
+class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
   bool _loading = false;
   String? _message;
   String? _error;
@@ -28,23 +25,14 @@ class _AdminExcelExportScreenState
     });
 
     try {
-      final books = await CatalogDatabase.instance.getBooks();
-
-      if (books.isEmpty) {
-        throw StateError('There are no book records to export.');
-      }
-
-      await CatalogExportService.saveExcel(books);
-
+      await AdminBibliographyExportService.exportAll();
       if (!mounted) return;
-
       setState(() {
-        _message = 'Excel export completed: ${books.length} records.';
+        _message = 'خروجی کامل کتابشناسی با ۲۳ ستون فارسی تهیه شد.';
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
         _error = error.toString().replaceFirst('Bad state: ', '');
         _loading = false;
@@ -57,9 +45,7 @@ class _AdminExcelExportScreenState
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Export Excel'),
-      ),
+      appBar: AppBar(title: const Text('Export Excel')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
@@ -75,13 +61,12 @@ class _AdminExcelExportScreenState
                     const Icon(Icons.file_download_outlined, size: 42),
                     const SizedBox(height: 16),
                     Text(
-                      'Export complete bibliography',
+                      'خروجی کامل کتابشناسی',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Create an Excel workbook containing all records '
-                      'currently stored in the Windows catalog.',
+                      'تمام رکوردهای پایگاه داده با همان ۲۳ ستون فارسی فایل مرجع صادر می‌شوند. خروجی اکسل نتایج جست‌وجوی کاربران تغییری نمی‌کند.',
                     ),
                     const SizedBox(height: 20),
                     SizedBox(
@@ -92,29 +77,19 @@ class _AdminExcelExportScreenState
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                                child: CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.file_download),
-                        label: Text(
-                          _loading ? 'Exporting...' : 'Export all records',
-                        ),
+                        label: Text(_loading ? 'Exporting...' : 'Export all records'),
                       ),
                     ),
                     if (_message != null) ...[
                       const SizedBox(height: 16),
-                      Text(
-                        _message!,
-                        style: TextStyle(color: colors.primary),
-                      ),
+                      Text(_message!, style: TextStyle(color: colors.primary)),
                     ],
                     if (_error != null) ...[
                       const SizedBox(height: 16),
-                      Text(
-                        _error!,
-                        style: TextStyle(color: colors.error),
-                      ),
+                      Text(_error!, style: TextStyle(color: colors.error)),
                     ],
                   ],
                 ),
