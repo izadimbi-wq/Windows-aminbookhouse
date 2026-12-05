@@ -2,7 +2,7 @@
 name: aminbookhouse
 description: A multilingual digital bibliography of translated works.
 publish_to: 'none'
-version: 0.1.29+30
+version: 0.1.31+32
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
