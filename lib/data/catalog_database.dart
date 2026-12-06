@@ -714,7 +714,9 @@ Compiler: Mohammad Ali Azarshab
     String publisher = '',
     String publicationPlace = '',
     String years = '',
+    String keywords = '',
     String subjects = '',
+    
   }) async {
     final db = await database;
     final conditions = <String>[];
@@ -747,7 +749,8 @@ Compiler: Mohammad Ali Azarshab
 
     addCondition('e.publisher', publisher);
     addCondition('e.publication_place', publicationPlace);
-    addCondition('e.subjects', subjects, alternateColumn: 'e.hashtags');
+    addCondition('e.subjects', subjects); 
+    addCondition('e.hashtags', keywords);
 
     final yearQuery = years.trim();
     if (yearQuery.isNotEmpty) {
