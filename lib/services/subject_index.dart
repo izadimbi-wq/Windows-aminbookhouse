@@ -1,12 +1,7 @@
-
 import '../models/book.dart';
 
 class SubjectCategory {
-  const SubjectCategory({
-    required this.id,
-    required this.title,
-  });
-
+  const SubjectCategory({required this.id, required this.title});
   final String id;
   final String title;
 }
@@ -20,7 +15,6 @@ class SubjectDefinition {
     required this.tags,
     required this.keywords,
   });
-
   final String id;
   final String categoryId;
   final String categoryTitle;
@@ -29,329 +23,294 @@ class SubjectDefinition {
   final List<String> keywords;
 
   @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        other is SubjectDefinition && other.id == id;
-  }
-
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SubjectDefinition && other.id == id;
   @override
   int get hashCode => id.hashCode;
 }
 
 class SubjectIndex {
-  const SubjectIndex({
-    required this.categories,
-    required this.subjectsByCategory,
-  });
-
+  const SubjectIndex({required this.categories, required this.subjectsByCategory});
   final List<SubjectCategory> categories;
-  final Map<String, Map<SubjectDefinition, List<Book>>>
-      subjectsByCategory;
+  final Map<String, Map<SubjectDefinition, List<Book>>> subjectsByCategory;
 
-  List<SubjectDefinition> get allSubjects {
-    return subjectsByCategory.values
-        .expand((group) => group.keys)
-        .toList();
-  }
+  List<SubjectDefinition> get allSubjects =>
+      subjectsByCategory.values.expand((group) => group.keys).toList();
 
   List<String> get allHashtags {
     final result = <String>{};
-
-    for (final subjects in subjectsByCategory.values) {
-      for (final subject in subjects.keys) {
+    for (final group in subjectsByCategory.values) {
+      for (final subject in group.keys) {
         result.addAll(subject.tags);
       }
     }
-
     return result.toList()..sort();
   }
 
-  List<Book> booksForSubject(String subjectId) {
-    for (final subjects in subjectsByCategory.values) {
-      for (final entry in subjects.entries) {
-        if (entry.key.id == subjectId) {
-          return entry.value;
-        }
+  List<Book> booksForSubject(String id) {
+    for (final group in subjectsByCategory.values) {
+      for (final entry in group.entries) {
+        if (entry.key.id == id) return entry.value;
       }
     }
-
     return const [];
   }
 
   List<Book> booksForHashtag(String hashtag) {
-    final normalized = _normalize(
-      hashtag.replaceAll(RegExp(r'^#+'), ''),
+    final wanted = _normalize(
+      hashtag.replaceAll(RegExp(r'^#+'), '').replaceAll('_', ' '),
     );
-
     final result = <Book>[];
     final seen = <String>{};
-
-    for (final subjects in subjectsByCategory.values) {
-      for (final entry in subjects.entries) {
+    for (final group in subjectsByCategory.values) {
+      for (final entry in group.entries) {
         final matches = entry.key.tags.any(
           (tag) => _normalize(
             tag.replaceAll(RegExp(r'^#+'), '').replaceAll('_', ' '),
-          ) == normalized.replaceAll('_', ' '),
+          ) == wanted,
         );
-
         if (!matches) continue;
-
         for (final book in entry.value) {
-          if (seen.add(book.id)) {
-            result.add(book);
-          }
+          if (seen.add(book.id)) result.add(book);
         }
       }
     }
-
     return result;
   }
 }
 
-class _SubjectRule {
-  const _SubjectRule({
-    required this.categoryId,
-    required this.title,
-    required this.keywords,
-  });
-
-  final String categoryId;
-  final String title;
-  final List<String> keywords;
+class _CategoryRule {
+  const _CategoryRule(this.id, this.aliases);
+  final String id;
+  final List<String> aliases;
 }
 
+/// Approved canonical taxonomy: exactly 13 main categories plus Other.
 const List<SubjectCategory> subjectCategories = [
-  SubjectCategory(id: 'religion', title: 'Religion'),
-  SubjectCategory(id: 'history', title: 'History'),
-  SubjectCategory(id: 'politics', title: 'Politics'),
-  SubjectCategory(id: 'society', title: 'Society'),
-  SubjectCategory(id: 'culture', title: 'Culture'),
-  SubjectCategory(id: 'education', title: 'Education'),
+  SubjectCategory(id: 'principles_of_faith', title: 'Principles of Faith (Usul al-Din)'),
+  SubjectCategory(id: 'branches_of_religion', title: 'Branches of Religion (Furu al-Din)'),
+  SubjectCategory(id: 'quran_and_hadith', title: 'Quran and Hadith'),
+  SubjectCategory(id: 'philosophy_and_logic', title: 'Philosophy and Logic'),
+  SubjectCategory(id: 'politics_and_economics', title: 'Politics and Economics'),
+  SubjectCategory(id: 'culture_arts_music', title: 'Culture, Arts and Music'),
+  SubjectCategory(id: 'literature_memoirs', title: 'Poetry, Literature, Memoirs and Biography'),
+  SubjectCategory(id: 'books_and_reading', title: 'Books and Reading'),
+  SubjectCategory(id: 'family_and_society', title: 'Family and Society'),
+  SubjectCategory(id: 'islamic_education', title: 'Islamic Education and Upbringing'),
+  SubjectCategory(id: 'seminaries_universities', title: 'Religious Seminaries and Universities'),
+  SubjectCategory(id: 'science_and_technology', title: 'Science and Technology'),
+  SubjectCategory(id: 'law_and_human_rights', title: 'Law, Human Rights and International Relations'),
   SubjectCategory(id: 'other', title: 'Other'),
 ];
 
-String _normalize(String value) {
-  return value
-      .trim()
-      .replaceAll('ي', 'ی')
-      .replaceAll('ك', 'ک')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .toLowerCase();
-}
+String _normalize(String value) => value
+    .trim()
+    .replaceAll('ي', 'ی')
+    .replaceAll('ك', 'ک')
+    .replaceAll('ۀ', 'ه')
+    .replaceAll('ة', 'ه')
+    .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+    .replaceAll(RegExp(r'[\u200c\u200f\u202a-\u202e]'), ' ')
+    .replaceAll(RegExp(r'[_-]+'), ' ')
+    .replaceAll(RegExp(r'[.,:!?(){}"«»]'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .toLowerCase();
 
-String _cleanIndexValue(String value) {
-  return value
-      .replaceAll(RegExp(r'^#+'), '')
-      .replaceAll('_', ' ')
-      .trim();
-}
+String _clean(String value) =>
+    value.replaceAll(RegExp(r'^#+'), '').replaceAll('_', ' ').trim();
 
-List<String> _splitSubjects(String? raw) {
-  if (raw == null || raw.trim().isEmpty) {
-    return const [];
-  }
-
+List<String> _split(String? raw, {required bool spaces}) {
+  if (raw == null || raw.trim().isEmpty) return const [];
+  final parts = raw.split(
+    spaces
+        ? RegExp(r'[\s,،;؛|\n\r]+')
+        : RegExp(r'[,،;؛|\n\r]+'),
+  );
   final result = <String>[];
   final seen = <String>{};
-
-  for (final part in raw.split(RegExp(r'[,،;؛|\n]+'))) {
-    final value = _cleanIndexValue(part);
+  for (final part in parts) {
+    final value = _clean(part);
     final key = _normalize(value);
-
-    if (value.isNotEmpty && seen.add(key)) {
-      result.add(value);
-    }
+    if (value.isNotEmpty && seen.add(key)) result.add(value);
   }
-
   return result;
 }
 
-List<String> _splitHashtags(String? raw) {
-  if (raw == null || raw.trim().isEmpty) {
-    return const [];
-  }
-
-  final result = <String>[];
-  final seen = <String>{};
-
-  for (final part in raw.split(RegExp(r'[\s,،;؛|\n]+'))) {
-    final value = _cleanIndexValue(part);
-
-    if (value.isEmpty) continue;
-
-    final normalized = _normalize(value);
-    final tag = '#${normalized.replaceAll(' ', '_')}';
-
-    if (seen.add(normalized)) {
-      result.add(tag);
-    }
-  }
-
-  return result;
-}
-
-final List<_SubjectRule> _rules = [
-  _SubjectRule(
-    categoryId: 'religion',
-    title: 'Religion',
-    keywords: ['religion', 'islam', 'دین', 'اسلام'],
-  ),
-  _SubjectRule(
-    categoryId: 'history',
-    title: 'History',
-    keywords: ['history', 'تاریخ'],
-  ),
-  _SubjectRule(
-    categoryId: 'politics',
-    title: 'Politics',
-    keywords: ['politics', 'سیاست'],
-  ),
-  _SubjectRule(
-    categoryId: 'society',
-    title: 'Society',
-    keywords: ['society', 'جامعه'],
-  ),
-  _SubjectRule(
-    categoryId: 'culture',
-    title: 'Culture',
-    keywords: ['culture', 'فرهنگ'],
-  ),
-  _SubjectRule(
-    categoryId: 'education',
-    title: 'Education',
-    keywords: ['education', 'آموزش'],
-  ),
+const List<_CategoryRule> _rules = [
+  _CategoryRule('principles_of_faith', [
+    'principles of faith', 'usul al din', 'usuluddin', 'اصول دین',
+    'توحید', 'خداشناسی', 'عدل الهی', 'نبوت', 'امامت', 'معاد',
+    'عقاید', 'اعتقادات', 'tawhid', 'tauhid', 'divine unity',
+    'divine justice', 'prophethood', 'imamate', 'resurrection',
+  ]),
+  _CategoryRule('branches_of_religion', [
+    'branches of religion', 'furu al din', 'فروع دین', 'احکام', 'فقه',
+    'مسائل شرعی', 'نماز', 'روزه', 'حج', 'جهاد', 'خمس', 'زکات',
+    'وضو', 'غسل', 'تولی', 'تبری', 'امر به معروف', 'نهی از منکر',
+    'عبادات', 'فتاوا', 'استفتائات', 'islamic jurisprudence', 'fiqh',
+    'prayer', 'fasting', 'hajj', 'khums', 'zakat', 'wudu', 'ghusl',
+  ]),
+  _CategoryRule('quran_and_hadith', [
+    'quran', 'koran', 'hadith', 'tafsir', 'quranic', 'علوم قرآنی',
+    'قرآن', 'قرآنی', 'تفسیر', 'ترجمه قرآن', 'علوم قرآن', 'حدیث',
+    'احادیث', 'روایت', 'روایات', 'نهج البلاغه', 'صحیفه سجادیه',
+    'علم رجال', 'درایه', 'بلاغت',
+  ]),
+  _CategoryRule('philosophy_and_logic', [
+    'philosophy', 'philosophical', 'logic', 'منطق', 'فلسفه', 'فلسفی',
+    'فلسفه اسلامی', 'فلسفه دین', 'فلسفه اخلاق', 'فلسفه سیاسی',
+    'حکمت', 'عرفان نظری',
+  ]),
+  _CategoryRule('politics_and_economics', [
+    'politics', 'political', 'economics', 'economic', 'government',
+    'political science', 'سیاست', 'سیاسی', 'اندیشه سیاسی', 'حکومت',
+    'حکمرانی', 'نظام سیاسی', 'اقتصاد', 'اقتصادی', 'اقتصاد اسلامی',
+    'سیاست خارجی', 'انقلاب اسلامی', 'مقاومت', 'فلسطین', 'قدس',
+    'صهیونیسم',
+  ]),
+  _CategoryRule('culture_arts_music', [
+    'culture', 'arts', 'art', 'music', 'cinema', 'film', 'theatre',
+    'theater', 'performing arts', 'visual arts', 'sports', 'entertainment',
+    'فرهنگ', 'فرهنگی', 'هنر', 'هنری', 'موسیقی', 'سینما', 'فیلم',
+    'تئاتر', 'نمایش', 'هنرهای نمایشی', 'هنرهای تجسمی', 'نقاشی',
+    'نگارگری', 'خوشنویسی', 'عکاسی', 'صنایع دستی', 'ورزش', 'سرگرمی',
+  ]),
+  _CategoryRule('literature_memoirs', [
+    'poetry', 'poem', 'literature', 'memoir', 'memoirs', 'biography',
+    'autobiography', 'fiction', 'novel', 'short story', 'literary',
+    'شعر', 'شاعر', 'ادبیات', 'ادبیات فارسی', 'ادبیات عرب', 'داستان',
+    'رمان', 'قصه', 'خاطرات', 'زندگی نامه', 'زندگینامه', 'شرح حال',
+    'سیره', 'تراجم', 'نقد ادبی', 'دیوان',
+  ]),
+  _CategoryRule('books_and_reading', [
+    'books and reading', 'bibliography', 'libraries', 'reading',
+    'publishing', 'کتاب', 'کتابخوانی', 'کتاب شناسی', 'کتابشناسی',
+    'کتابخانه', 'کتابداری', 'نشر', 'انتشارات', 'مطالعه', 'فهرست نویسی',
+  ]),
+  _CategoryRule('family_and_society', [
+    'family', 'society', 'social', 'sociology', 'community',
+    'خانواده', 'اجتماع', 'اجتماعی', 'جامعه', 'جامعه شناسی',
+    'روابط اجتماعی', 'زن', 'زنان', 'کودک', 'کودکان', 'جوانان',
+    'سبک زندگی', 'آسیب اجتماعی', 'مسائل اجتماعی',
+  ]),
+  _CategoryRule('islamic_education', [
+    'islamic education', 'religious education', 'upbringing',
+    'islamic upbringing', 'تربیت اسلامی', 'آموزش اسلامی',
+    'تعلیم و تربیت', 'تعلیم', 'تربیت', 'اخلاق اسلامی', 'اخلاق',
+    'معارف اسلامی', 'تبلیغ دینی', 'آموزش دینی',
+  ]),
+  _CategoryRule('seminaries_universities', [
+    'seminary', 'seminaries', 'hawza', 'hawzah', 'university',
+    'universities', 'academic', 'higher education', 'حوزه علمیه',
+    'حوزه های علمیه', 'حوزوی', 'طلبه', 'طلاب', 'دانشگاه',
+    'دانشگاهی', 'دانشجو', 'علوم حوزوی', 'علوم دانشگاهی',
+  ]),
+  _CategoryRule('science_and_technology', [
+    'science', 'technology', 'natural sciences', 'mathematics', 'math',
+    'physics', 'chemistry', 'biology', 'medicine', 'health',
+    'computer science', 'information technology', 'engineering',
+    'environment', 'ecology', 'artificial intelligence',
+    'علوم طبیعی', 'علوم تجربی', 'ریاضیات', 'ریاضی', 'فیزیک', 'شیمی',
+    'زیست شناسی', 'پزشکی', 'سلامت', 'بهداشت', 'علوم رایانه',
+    'کامپیوتر', 'فناوری اطلاعات', 'مهندسی', 'فناوری', 'تکنولوژی',
+    'محیط زیست', 'بوم شناسی', 'هوش مصنوعی', 'نجوم', 'زمین شناسی',
+    'کشاورزی',
+  ]),
+  _CategoryRule('law_and_human_rights', [
+    'law', 'legal', 'human rights', 'international relations',
+    'international law', 'civil rights', 'political rights', 'diplomacy',
+    'criminal justice', 'حقوق', 'حقوقی', 'حقوق بشر', 'حقوق بین الملل',
+    'روابط بین الملل', 'دیپلماسی', 'عدالت کیفری', 'حقوق شهروندی',
+    'حقوق مدنی', 'حقوق سیاسی', 'سازمان ملل', 'صلح و منازعه',
+  ]),
 ];
 
-_SubjectRule? _categoryForSubject(String subject) {
+String _makeTag(String value) =>
+    '#${_normalize(value).replaceAll(' ', '_')}';
+
+String? _categoryForSubject(String subject) {
   final normalized = _normalize(subject);
-
+  if (normalized.isEmpty) return null;
+  String? bestId;
+  var bestLength = 0;
   for (final rule in _rules) {
-    if (_normalize(rule.title) == normalized ||
-        rule.keywords.any(
-          (keyword) => _normalize(keyword) == normalized,
-        )) {
-      return rule;
+    for (final alias in rule.aliases) {
+      final phrase = _normalize(alias);
+      if (phrase.isEmpty) continue;
+      final matches = normalized == phrase ||
+          (' $normalized ').contains(' $phrase ');
+      if (matches && phrase.length > bestLength) {
+        bestId = rule.id;
+        bestLength = phrase.length;
+      }
     }
   }
-
-  return null;
+  return bestId;
 }
 
-String _makeTag(String value) {
-  return '#${_normalize(value).replaceAll(' ', '_')}';
-}
-
-/// Builds the subject and keyword index exclusively from Excel fields.
-///
-/// Subjects are read only from book.subjects.
-/// Keywords are read only from book.hashtags.
-/// Book titles are never used to infer subjects.
 SubjectIndex classifyBooks(List<Book> books) {
-  final grouped =
-      <String, Map<SubjectDefinition, List<Book>>>{};
-
-  void addBook({
-    required Book book,
-    required String categoryId,
-    required String title,
-    required String idPrefix,
-    required List<String> tags,
-    required List<String> keywords,
-  }) {
-    final category = subjectCategories.firstWhere(
-      (item) => item.id == categoryId,
-      orElse: () => subjectCategories.last,
-    );
-
-    final normalizedTitle = _normalize(title);
-
-    if (normalizedTitle.isEmpty) return;
-
-    final definition = SubjectDefinition(
-      id: '$idPrefix:$categoryId:$normalizedTitle',
-      categoryId: categoryId,
-      categoryTitle: category.title,
-      title: title,
-      tags: List.unmodifiable(tags.toSet()),
-      keywords: List.unmodifiable(keywords.toSet()),
-    );
-
-    final categorySubjects = grouped.putIfAbsent(
-      categoryId,
-      () => <SubjectDefinition, List<Book>>{},
-    );
-
-    final subjectBooks = categorySubjects.putIfAbsent(
-      definition,
-      () => <Book>[],
-    );
-
-    if (!subjectBooks.any((item) => item.id == book.id)) {
-      subjectBooks.add(book);
-    }
-  }
+  final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
 
   for (final book in books) {
-    final explicitSubjects = _splitSubjects(book.subjects);
-    final explicitKeywords = _splitHashtags(book.hashtags);
+    final subjects = _split(book.subjects, spaces: false);
+    final importedKeywords = _split(book.hashtags, spaces: true);
 
-    // Subjects from Excel: each subject is indexed independently.
-    for (final subjectTitle in explicitSubjects) {
-      final matchedRule = _categoryForSubject(subjectTitle);
-
-      final categoryId = matchedRule?.categoryId ?? 'other';
-      final displayTitle = matchedRule?.title ?? subjectTitle;
-
-      addBook(
-        book: book,
+    for (final value in subjects) {
+      final categoryId = _categoryForSubject(value) ?? 'other';
+      final category =
+          subjectCategories.firstWhere((item) => item.id == categoryId);
+      final normalized = _normalize(value);
+      final definition = SubjectDefinition(
+        id: 'subject:$categoryId:$normalized',
         categoryId: categoryId,
-        title: displayTitle,
-        idPrefix: 'subject',
-        tags: [_makeTag(subjectTitle)],
-        keywords: [subjectTitle],
+        categoryTitle: category.title,
+        title: value,
+        tags: List.unmodifiable([_makeTag(value)]),
+        keywords: List.unmodifiable([value]),
       );
+      final group = grouped.putIfAbsent(
+        categoryId,
+        () => <SubjectDefinition, List<Book>>{},
+      );
+      final related = group.putIfAbsent(definition, () => <Book>[]);
+      if (!related.any((item) => item.id == book.id)) related.add(book);
     }
 
-    // Keywords from Excel: always indexed independently,
-    // whether or not the book has any subjects.
-    for (final keywordTag in explicitKeywords) {
-      final keywordTitle = keywordTag
-          .replaceFirst(RegExp(r'^#+'), '')
-          .replaceAll('_', ' ');
-
-      addBook(
-        book: book,
-        categoryId: 'other',
-        title: keywordTitle,
-        idPrefix: 'keyword',
-        tags: [keywordTag],
-        keywords: [keywordTitle],
+    // Preserve the existing independent keyword index; keywords do not
+    // determine or alter a book's bibliographic subject category.
+    for (final value in importedKeywords) {
+      final normalized = _normalize(value);
+      if (normalized.isEmpty) continue;
+      const categoryId = 'other';
+      final category = subjectCategories.last;
+      final definition = SubjectDefinition(
+        id: 'keyword:${book.id}:$normalized',
+        categoryId: categoryId,
+        categoryTitle: category.title,
+        title: value,
+        tags: List.unmodifiable([_makeTag(value)]),
+        keywords: List.unmodifiable([value]),
       );
+      final group = grouped.putIfAbsent(
+        categoryId,
+        () => <SubjectDefinition, List<Book>>{},
+      );
+      final related = group.putIfAbsent(definition, () => <Book>[]);
+      if (!related.any((item) => item.id == book.id)) related.add(book);
     }
   }
 
-  final orderedCategories =
-      <String, Map<SubjectDefinition, List<Book>>>{};
-
+  final ordered = <String, Map<SubjectDefinition, List<Book>>>{};
   for (final category in subjectCategories) {
-    final categorySubjects = grouped[category.id];
-
-    if (categorySubjects == null || categorySubjects.isEmpty) {
-      continue;
-    }
-
-    final sortedEntries = categorySubjects.entries.toList()
+    final group = grouped[category.id];
+    if (group == null || group.isEmpty) continue;
+    final entries = group.entries.toList()
       ..sort((a, b) => a.key.title.compareTo(b.key.title));
-
-    orderedCategories[category.id] = {
-      for (final entry in sortedEntries)
+    ordered[category.id] = {
+      for (final entry in entries)
         entry.key: List<Book>.unmodifiable(entry.value),
     };
   }
-
-  return SubjectIndex(
-    categories: subjectCategories,
-    subjectsByCategory: orderedCategories,
-  );
+  return SubjectIndex(categories: subjectCategories, subjectsByCategory: ordered);
 }
