@@ -6,9 +6,15 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: subjects-keywords-final-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  apply-fix:
+  apply-and-verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,26 +32,41 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Apply final Subjects and Keywords patch
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Apply Subjects and Keywords search patch
+        run: python scripts/apply_subject_keywords_phase1.py
+
+      - name: Apply source-of-truth subject index and tests
         run: python scripts/finalize_subject_keywords.py
 
-      - name: Format Dart files
-        run: dart format lib test
+      - name: Format changed Dart files
+        run: >-
+          dart format
+          lib/data/catalog_database.dart
+          lib/screens/advanced_search_screen.dart
+          lib/services/subject_index.dart
+          test/subject_index_test.dart
 
       - name: Analyze Flutter project
         run: flutter analyze --no-fatal-infos
 
-      - name: Run tests
+      - name: Run Flutter tests
         run: flutter test
 
       - name: Commit verified changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lib test
+          git add \
+            lib/data/catalog_database.dart \
+            lib/screens/advanced_search_screen.dart \
+            lib/services/subject_index.dart \
+            test/subject_index_test.dart
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Finalize Excel-based subjects and keywords"
-            git push origin main
+            git commit -m "Fix Subjects and Keywords indexing and search"
+            git push origin HEAD:main
           fi
