@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../data/catalog_database.dart';
 import '../models/book.dart';
 import '../services/subject_index.dart';
+import '../l10n/bibliographic_labels.dart';
 import 'book_detail_screen.dart';
 
 class SubjectsScreen extends StatefulWidget {
