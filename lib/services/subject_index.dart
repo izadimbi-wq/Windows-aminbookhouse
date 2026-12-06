@@ -1,3 +1,4 @@
+
 import '../models/book.dart';
 
 class SubjectCategory {
@@ -26,6 +27,15 @@ class SubjectDefinition {
   final String title;
   final List<String> tags;
   final List<String> keywords;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is SubjectDefinition && other.id == id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 class SubjectIndex {
@@ -64,24 +74,32 @@ class SubjectIndex {
         }
       }
     }
+
     return const [];
   }
 
   List<Book> booksForHashtag(String hashtag) {
-    final normalized = _normalize(hashtag);
+    final normalized = _normalize(
+      hashtag.replaceAll(RegExp(r'^#+'), ''),
+    );
+
     final result = <Book>[];
     final seen = <String>{};
 
     for (final subjects in subjectsByCategory.values) {
       for (final entry in subjects.entries) {
         final matches = entry.key.tags.any(
-          (tag) => _normalize(tag) == normalized,
+          (tag) => _normalize(
+            tag.replaceAll(RegExp(r'^#+'), '').replaceAll('_', ' '),
+          ) == normalized.replaceAll('_', ' '),
         );
 
         if (!matches) continue;
 
         for (final book in entry.value) {
-          if (seen.add(book.id)) result.add(book);
+          if (seen.add(book.id)) {
+            result.add(book);
+          }
         }
       }
     }
@@ -129,7 +147,9 @@ String _cleanIndexValue(String value) {
 }
 
 List<String> _splitSubjects(String? raw) {
-  if (raw == null || raw.trim().isEmpty) return const [];
+  if (raw == null || raw.trim().isEmpty) {
+    return const [];
+  }
 
   final result = <String>[];
   final seen = <String>{};
@@ -147,7 +167,9 @@ List<String> _splitSubjects(String? raw) {
 }
 
 List<String> _splitHashtags(String? raw) {
-  if (raw == null || raw.trim().isEmpty) return const [];
+  if (raw == null || raw.trim().isEmpty) {
+    return const [];
+  }
 
   final result = <String>[];
   final seen = <String>{};
@@ -157,9 +179,12 @@ List<String> _splitHashtags(String? raw) {
 
     if (value.isEmpty) continue;
 
-    final tag = '#${_normalize(value).replaceAll(' ', '_')}';
+    final normalized = _normalize(value);
+    final tag = '#${normalized.replaceAll(' ', '_')}';
 
-    if (seen.add(tag)) result.add(tag);
+    if (seen.add(normalized)) {
+      result.add(tag);
+    }
   }
 
   return result;
@@ -198,28 +223,30 @@ final List<_SubjectRule> _rules = [
   ),
 ];
 
-List<String> _makeTags(_SubjectRule rule) {
-  return rule.keywords
-      .map((word) => '#${_normalize(word).replaceAll(' ', '_')}')
-      .toList();
+_SubjectRule? _categoryForSubject(String subject) {
+  final normalized = _normalize(subject);
+
+  for (final rule in _rules) {
+    if (_normalize(rule.title) == normalized ||
+        rule.keywords.any(
+          (keyword) => _normalize(keyword) == normalized,
+        )) {
+      return rule;
+    }
+  }
+
+  return null;
 }
 
-List<_SubjectRule> _matchingRules(String title) {
-  final normalized = _normalize(title);
-
-  if (normalized.isEmpty) return const [];
-
-  return _rules.where((rule) {
-    return rule.keywords.any(
-      (keyword) => normalized.contains(_normalize(keyword)),
-    );
-  }).toList();
+String _makeTag(String value) {
+  return '#${_normalize(value).replaceAll(' ', '_')}';
 }
 
-/// Builds the subject and hashtag index from the current book records.
+/// Builds the subject and keyword index exclusively from Excel fields.
 ///
-/// Explicit Excel subjects and hashtags take priority.
-/// Legacy Persian-title rules are retained as a fallback.
+/// Subjects are read only from book.subjects.
+/// Keywords are read only from book.hashtags.
+/// Book titles are never used to infer subjects.
 SubjectIndex classifyBooks(List<Book> books) {
   final grouped =
       <String, Map<SubjectDefinition, List<Book>>>{};
@@ -228,6 +255,7 @@ SubjectIndex classifyBooks(List<Book> books) {
     required Book book,
     required String categoryId,
     required String title,
+    required String idPrefix,
     required List<String> tags,
     required List<String> keywords,
   }) {
@@ -241,12 +269,12 @@ SubjectIndex classifyBooks(List<Book> books) {
     if (normalizedTitle.isEmpty) return;
 
     final definition = SubjectDefinition(
-      id: '$categoryId:$normalizedTitle',
+      id: '$idPrefix:$categoryId:$normalizedTitle',
       categoryId: categoryId,
       categoryTitle: category.title,
       title: title,
       tags: List.unmodifiable(tags.toSet()),
-      keywords: List.unmodifiable(keywords),
+      keywords: List.unmodifiable(keywords.toSet()),
     );
 
     final categorySubjects = grouped.putIfAbsent(
@@ -266,67 +294,40 @@ SubjectIndex classifyBooks(List<Book> books) {
 
   for (final book in books) {
     final explicitSubjects = _splitSubjects(book.subjects);
-    final explicitTags = _splitHashtags(book.hashtags);
+    final explicitKeywords = _splitHashtags(book.hashtags);
 
-    if (explicitSubjects.isNotEmpty) {
-      for (final subjectTitle in explicitSubjects) {
-        final normalizedSubject = _normalize(subjectTitle);
+    // Subjects from Excel: each subject is indexed independently.
+    for (final subjectTitle in explicitSubjects) {
+      final matchedRule = _categoryForSubject(subjectTitle);
 
-        _SubjectRule? matchedRule;
+      final categoryId = matchedRule?.categoryId ?? 'other';
+      final displayTitle = matchedRule?.title ?? subjectTitle;
 
-        for (final rule in _rules) {
-          if (_normalize(rule.title) == normalizedSubject ||
-              rule.keywords.any(
-                (keyword) =>
-                    _normalize(keyword) == normalizedSubject,
-              )) {
-            matchedRule = rule;
-            break;
-          }
-        }
-
-        addBook(
-          book: book,
-          categoryId: matchedRule?.categoryId ?? 'other',
-          title: matchedRule?.title ?? subjectTitle,
-          tags: [
-            '#${normalizedSubject.replaceAll(' ', '_')}',
-            ...explicitTags,
-            if (matchedRule != null) ..._makeTags(matchedRule),
-          ],
-          keywords: matchedRule?.keywords ?? [subjectTitle],
-        );
-      }
-
-      continue;
-    }
-
-    final matchedRules =
-        _matchingRules(book.persianTitle ?? '');
-
-    for (final rule in matchedRules) {
       addBook(
         book: book,
-        categoryId: rule.categoryId,
-        title: rule.title,
-        tags: [
-          ..._makeTags(rule),
-          ...explicitTags,
-        ],
-        keywords: rule.keywords,
+        categoryId: categoryId,
+        title: displayTitle,
+        idPrefix: 'subject',
+        tags: [_makeTag(subjectTitle)],
+        keywords: [subjectTitle],
       );
     }
 
-    if (matchedRules.isEmpty) {
-      for (final tag in explicitTags) {
-        addBook(
-          book: book,
-          categoryId: 'other',
-          title: tag.substring(1).replaceAll('_', ' '),
-          tags: [tag],
-          keywords: [tag],
-        );
-      }
+    // Keywords from Excel: always indexed independently,
+    // whether or not the book has any subjects.
+    for (final keywordTag in explicitKeywords) {
+      final keywordTitle = keywordTag
+          .replaceFirst(RegExp(r'^#+'), '')
+          .replaceAll('_', ' ');
+
+      addBook(
+        book: book,
+        categoryId: 'other',
+        title: keywordTitle,
+        idPrefix: 'keyword',
+        tags: [keywordTag],
+        keywords: [keywordTitle],
+      );
     }
   }
 
@@ -336,8 +337,7 @@ SubjectIndex classifyBooks(List<Book> books) {
   for (final category in subjectCategories) {
     final categorySubjects = grouped[category.id];
 
-    if (categorySubjects == null ||
-        categorySubjects.isEmpty) {
+    if (categorySubjects == null || categorySubjects.isEmpty) {
       continue;
     }
 
