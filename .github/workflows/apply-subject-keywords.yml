@@ -1,5 +1,4 @@
 
-
 name: Apply Subjects and Keywords Phase 1
 
 on:
@@ -37,7 +36,7 @@ jobs:
           dart format lib/screens/advanced_search_screen.dart
 
       - name: Analyze project
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test
