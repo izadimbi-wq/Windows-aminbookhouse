@@ -1,4 +1,4 @@
-name: Apply Subjects and Keywords Final Fix
+name: Apply Subjects and Keywords Index Fix
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: subjects-keywords-final-${{ github.ref }}
+  group: subjects-keywords-index-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -21,11 +21,6 @@ jobs:
         with:
           ref: main
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -35,19 +30,11 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Apply Subjects and Keywords search patch
-        run: python scripts/apply_subject_keywords_phase1.py
-
-      - name: Apply source-of-truth subject index and tests
-        run: python scripts/finalize_subject_keywords.py
+      - name: Apply source-of-truth Subjects and Keywords index
+        run: python3 scripts/finalize_subject_keywords.py
 
       - name: Format changed Dart files
-        run: >-
-          dart format
-          lib/data/catalog_database.dart
-          lib/screens/advanced_search_screen.dart
-          lib/services/subject_index.dart
-          test/subject_index_test.dart
+        run: dart format lib/services/subject_index.dart test/subject_index_test.dart
 
       - name: Analyze Flutter project
         run: flutter analyze --no-fatal-infos
@@ -59,14 +46,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            lib/data/catalog_database.dart \
-            lib/screens/advanced_search_screen.dart \
-            lib/services/subject_index.dart \
-            test/subject_index_test.dart
+          git add lib/services/subject_index.dart test/subject_index_test.dart
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Fix Subjects and Keywords indexing and search"
+            git commit -m "Use Excel source fields for Subjects and Keywords index"
             git push origin HEAD:main
           fi
