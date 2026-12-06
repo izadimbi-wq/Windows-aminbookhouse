@@ -1,1 +1,51 @@
 
+
+name: Apply Subjects and Keywords Phase 1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Apply source patch
+        run: python scripts/apply_subject_keywords_phase1.py
+
+      - name: Format modified files
+        run: |
+          dart format lib/data/catalog_database.dart
+          dart format lib/screens/advanced_search_screen.dart
+
+      - name: Analyze project
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Commit verified changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib/data/catalog_database.dart lib/screens/advanced_search_screen.dart
+          git diff --cached --quiet || git commit -m "Fix independent Subjects and Keywords search"
+          git push origin HEAD:main
