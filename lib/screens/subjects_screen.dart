@@ -1,9 +1,9 @@
+
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
 import '../models/book.dart';
 import '../services/subject_index.dart';
-import '../l10n/bibliographic_labels.dart';
 import 'book_detail_screen.dart';
 
 class SubjectsScreen extends StatefulWidget {
@@ -29,9 +29,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     super.dispose();
   }
 
-  List<Book> _filteredBooks(
-    List<Book> books,
-  ) {
+  List<Book> _filteredBooks(List<Book> books) {
     final query = _search.trim().toLowerCase();
 
     if (query.isEmpty) return books;
@@ -45,6 +43,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
         book.translator ?? '',
         book.editor ?? '',
         book.subjects ?? '',
+        book.hashtags ?? '',
         book.catalogId ?? '',
       ].join(' ').toLowerCase();
 
@@ -52,9 +51,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     }).toList(growable: false);
   }
 
-  void _selectSubject(
-    SubjectDefinition subject,
-  ) {
+  void _selectSubject(SubjectDefinition subject) {
     setState(() {
       _selected = subject;
       _search = '';
@@ -77,8 +74,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
       return const {};
     }
 
-    return index.subjectsByCategory[
-            _selected!.categoryId] ??
+    return index.subjectsByCategory[_selected!.categoryId] ??
         const {};
   }
 
@@ -86,7 +82,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Subjects & Hashtags'),
+        title: const Text('Subjects & Keywords'),
         actions: [
           if (_selected != null)
             IconButton(
@@ -126,7 +122,6 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
           }
 
           return _buildSubjectBooks(
-            index,
             _selectedSubjectBooks(index),
           );
         },
@@ -140,8 +135,9 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'No subjects could be extracted from the Persian '
-            'book titles yet.',
+            'No subjects or keywords are available. '
+            'Please check the Subjects and Keywords '
+            'columns in the bibliography data.',
             textAlign: TextAlign.center,
           ),
         ),
@@ -152,8 +148,8 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'Browse books by their Persian bibliographic subjects. '
-          'Translated editions of the same work are grouped '
+          'Browse books by their bibliographic subjects '
+          'and keywords. Translated editions can be grouped '
           'under the same subject.',
         ),
         const SizedBox(height: 16),
@@ -236,9 +232,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                           children: [
                             Text('${subjectBooks.length}'),
                             const SizedBox(width: 8),
-                            const Icon(
-                              Icons.chevron_right,
-                            ),
+                            const Icon(Icons.chevron_right),
                           ],
                         ),
                         onTap: () {
@@ -257,7 +251,6 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   }
 
   Widget _buildSubjectBooks(
-    SubjectIndex index,
     Map<SubjectDefinition, List<Book>> categorySubjects,
   ) {
     final selectedBooks =
@@ -309,7 +302,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
             setState(() => _search = value);
           },
           decoration: InputDecoration(
-            hintText: 'Search related books',
+            hintText: 'Search related books, subjects or keywords',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _search.isEmpty
                 ? null
@@ -350,26 +343,23 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                 textDirection: direction,
                 child: Text(
                   book.title,
-                  textAlign:
-                      direction == TextDirection.rtl
-                          ? TextAlign.right
-                          : TextAlign.left,
+                  textAlign: direction == TextDirection.rtl
+                      ? TextAlign.right
+                      : TextAlign.left,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               subtitle: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Directionality(
                     textDirection: direction,
                     child: Text(
                       book.language ?? 'Unknown language',
-                      textAlign:
-                          direction == TextDirection.rtl
-                              ? TextAlign.right
-                              : TextAlign.left,
+                      textAlign: direction == TextDirection.rtl
+                          ? TextAlign.right
+                          : TextAlign.left,
                     ),
                   ),
                   if (book.catalogId != null &&
