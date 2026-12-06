@@ -1,60 +1,243 @@
+
 import 'dart:typed_data';
 
 import 'package:excel_community/excel_community.dart';
 import 'package:file_saver/file_saver.dart';
+import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../data/catalog_database.dart';
 
-/// Full administrative bibliography export.
-/// The public search-results export remains intentionally unchanged.
+/// Administrative bibliography export.
+///
+/// This service is intentionally separate from CatalogExportService.
+/// It uses the official import workbook as its export template.
 class AdminBibliographyExportService {
-  static const List<String> _headers = [
-    'شناسه رکورد',
-    'شناسه کتاب',
-    'عنوان در زبان ترجمه',
-    'عنوان فارسی',
-    'نویسنده / گردآورنده',
-    'مترجم',
-    'ویراستار',
-    'ناشر',
-    'محل نشر',
-    'سال انتشار',
-    'تعداد صفحات',
-    'شابک',
-    'زبان کتاب',
-    'کد زبان',
-    'موضوعات',
-    'هشتگ‌ها',
-    'خلاصه کتاب',
-    'شناسه اثر اصلی',
-    'مسیر فایل PDF',
-    'شناسه PDF آنلاین',
-    'مسیر تصویر جلد',
-    'وضعیت',
-    'صفحه منبع',
-  ];
+  static const String _templateAsset =
+      'Aminbookhouse_Bibliographical_Import.xlsx';
 
-  static String _text(Object? value) => value?.toString().trim() ?? '';
+  static const String _sheetName = 'Bibliography';
 
-  static Future<void> _ensureOptionalColumns(Database db) async {
-    final info = await db.rawQuery('PRAGMA table_info(editions)');
-    final existing = info.map((row) => row['name'] as String).toSet();
+  static const Map<String, List<String>> _headerAliases = {
+    'recordId': [
+      'Record ID',
+      'Record Id',
+      'شناسه رکورد',
+    ],
+    'bookId': [
+      'Book ID',
+      'Book id',
+      'BookID',
+      'شناسه کتاب',
+      'کد کتاب',
+    ],
+    'translatedTitle': [
+      'Title',
+      'Translated Title',
+      'Title in Translation Language',
+      'عنوان در زبان ترجمه',
+      'عنوان ترجمه',
+    ],
+    'persianTitle': [
+      'Persian Title',
+      'Farsi Title',
+      'عنوان فارسی',
+    ],
+    'author': [
+      'Author',
+      'Author / Compiler',
+      'Author / Collector',
+      'نویسنده',
+      'نویسنده گردآورنده',
+      'نویسنده / گردآورنده',
+    ],
+    'translator': [
+      'Translator',
+      'مترجم',
+    ],
+    'editor': [
+      'Editor',
+      'ویراستار',
+    ],
+    'publisher': [
+      'Publisher',
+      'ناشر',
+    ],
+    'publicationPlace': [
+      'Publication Place',
+      'Place of Publication',
+      'محل نشر',
+    ],
+    'publicationYear': [
+      'Publication Year',
+      'Year',
+      'سال انتشار',
+    ],
+    'pageCount': [
+      'Page Count',
+      'Pages',
+      'Number of Pages',
+      'تعداد صفحات',
+      'تعداد صفحه',
+    ],
+    'isbn': [
+      'ISBN',
+      'شابک',
+      'شابک (ISBN)',
+    ],
+    'language': [
+      'Language',
+      'Book Language',
+      'زبان کتاب',
+    ],
+    'languageCode': [
+      'Language Code',
+      'languageCode',
+      'کد زبان',
+    ],
+    'subjects': [
+      'Subjects',
+      'موضوعات',
+      'موضوع',
+    ],
+    'hashtags': [
+      'Hashtags',
+      'Hashtag',
+      'هشتگ ها',
+      'هشتگ‌ها',
+      'هشتگ',
+    ],
+    'summary': [
+      'Summary',
+      'Book Summary',
+      'Introduction',
+      'خلاصه کتاب',
+      'خلاصه',
+    ],
+    'workId': [
+      'Work ID',
+      'WorkId',
+      'workId',
+      'شناسه اثر اصلی',
+    ],
+    'pdfAssetPath': [
+      'PDF Asset Path',
+      'pdfAssetPath',
+      'مسیر فایل PDF',
+    ],
+    'pdfRemoteId': [
+      'PDF Remote ID',
+      'pdfRemoteId',
+      'شناسه PDF آنلاین',
+    ],
+    'coverImagePath': [
+      'Cover Image Path',
+      'coverImagePath',
+      'مسیر تصویر جلد',
+    ],
+    'status': [
+      'Status',
+      'status',
+      'وضعیت',
+    ],
+    'sourcePage': [
+      'Source Page',
+      'sourcePage',
+      'صفحه منبع',
+    ],
+    'clearFields': [
+      'Clear Fields',
+      'clearFields',
+    ],
+  };
+
+  static String _normalise(String value) {
+    return value
+        .trim()
+        .toLowerCase()
+        .replaceAll('ي', 'ی')
+        .replaceAll('ك', 'ک')
+        .replaceAll(
+          RegExp(r'[\s_\-./\\()،,:;؛؟]+'),
+          '',
+        );
+  }
+
+  static String _cellText(Data? cell) {
+    return cell?.value?.toString().trim() ?? '';
+  }
+
+  static String? _fieldForHeader(String header) {
+    final normalized = _normalise(header);
+
+    for (final entry in _headerAliases.entries) {
+      for (final alias in entry.value) {
+        if (_normalise(alias) == normalized) {
+          return entry.key;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  static Future<void> _ensureOptionalColumns(
+    Database db,
+  ) async {
+    final info = await db.rawQuery(
+      'PRAGMA table_info(editions)',
+    );
+
+    final existing = info
+        .map((row) => row['name'] as String)
+        .toSet();
+
     const optionalColumns = <String, String>{
       'isbn': 'TEXT',
       'status': 'TEXT',
     };
+
     for (final entry in optionalColumns.entries) {
       if (existing.contains(entry.key)) continue;
+
       await db.execute(
-        'ALTER TABLE editions ADD COLUMN ${entry.key} ${entry.value}',
+        'ALTER TABLE editions ADD COLUMN '
+        '${entry.key} ${entry.value}',
       );
     }
   }
 
-  static Future<void> exportAll() async {
+  static Future<int> exportAll({
+    String translatedTitle = '',
+    String persianTitle = '',
+    String subjects = '',
+    String hashtags = '',
+  }) async {
     final db = await CatalogDatabase.instance.database;
+
     await _ensureOptionalColumns(db);
+
+    final conditions = <String>[];
+    final arguments = <Object?>[];
+
+    void addFilter(String column, String value) {
+      final query = value.trim();
+      if (query.isEmpty) return;
+
+      conditions.add(
+        "LOWER(COALESCE($column, '')) LIKE ?",
+      );
+      arguments.add('%${query.toLowerCase()}%');
+    }
+
+    addFilter('e.title', translatedTitle);
+    addFilter('w.persian_title', persianTitle);
+    addFilter('e.subjects', subjects);
+    addFilter('e.hashtags', hashtags);
+
+    final whereClause = conditions.isEmpty
+        ? ''
+        : 'WHERE ${conditions.join(' AND ')}';
 
     final rows = await db.rawQuery('''
       SELECT
@@ -62,133 +245,230 @@ class AdminBibliographyExportService {
         e.catalog_id AS book_id,
         e.title AS translated_title,
         w.persian_title AS persian_title,
-        e.author,
-        e.translator,
-        e.editor,
-        e.publisher,
-        e.publication_place,
-        e.publication_year,
-        e.page_count,
-        e.isbn,
+        e.author AS author,
+        e.translator AS translator,
+        e.editor AS editor,
+        e.publisher AS publisher,
+        e.publication_place AS publication_place,
+        e.publication_year AS publication_year,
+        e.page_count AS page_count,
+        e.isbn AS isbn,
         l.name AS language_name,
-        e.language_code,
-        e.subjects,
-        e.hashtags,
-        e.summary_text,
-        e.work_id,
-        e.pdf_asset_path,
-        e.pdf_remote_id,
-        e.cover_image_path,
-        e.status,
-        e.source_page
+        e.language_code AS language_code,
+        e.subjects AS subjects,
+        e.hashtags AS hashtags,
+        e.summary_text AS summary_text,
+        e.work_id AS work_id,
+        e.pdf_asset_path AS pdf_asset_path,
+        e.pdf_remote_id AS pdf_remote_id,
+        e.cover_image_path AS cover_image_path,
+        e.status AS status,
+        e.source_page AS source_page
       FROM editions e
       LEFT JOIN works w ON w.id = e.work_id
       LEFT JOIN languages l ON l.code = e.language_code
-      ORDER BY e.language_code COLLATE NOCASE, e.catalog_id COLLATE NOCASE
-    ''');
+      $whereClause
+      ORDER BY
+        e.language_code COLLATE NOCASE,
+        e.catalog_id COLLATE NOCASE
+    ''', arguments);
 
     if (rows.isEmpty) {
-      throw StateError('هیچ رکوردی برای خروجی گرفتن وجود ندارد.');
+      throw StateError(
+        'هیچ رکوردی با فیلترهای انتخاب‌شده پیدا نشد.',
+      );
     }
 
-    final excel = Excel.createExcel();
-    excel.rename('Sheet1', 'کتابشناسی');
-    final sheet = excel['کتابشناسی'];
-    sheet.appendRow(_headers.map(TextCellValue.new).toList());
+    // Load the official workbook. The original workbook and its
+    // other worksheets are retained.
+    final templateData = await rootBundle.load(_templateAsset);
 
-    final headerStyle = CellStyle(
-      bold: true,
-      fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
-      backgroundColorHex: ExcelColor.fromHexString('#17324D'),
-      textWrapping: TextWrapping.WrapText,
-      verticalAlign: VerticalAlign.Center,
-      horizontalAlign: HorizontalAlign.Center,
-    );
-    final bodyStyle = CellStyle(
-      textWrapping: TextWrapping.WrapText,
-      verticalAlign: VerticalAlign.Center,
-      horizontalAlign: HorizontalAlign.Right,
+    final templateBytes = templateData.buffer.asUint8List(
+      templateData.offsetInBytes,
+      templateData.lengthInBytes,
     );
 
-    for (var column = 0; column < _headers.length; column++) {
-      sheet.cell(CellIndex.indexByColumnRow(
-        columnIndex: column,
-        rowIndex: 0,
-      )).cellStyle = headerStyle;
+    final excel = Excel.decodeBytes(templateBytes);
+
+    if (!excel.tables.containsKey(_sheetName)) {
+      throw StateError(
+        'برگه $_sheetName در قالب اصلی اکسل پیدا نشد.',
+      );
     }
-    sheet.setRowHeight(0, 38);
 
-    for (var index = 0; index < rows.length; index++) {
-      final row = rows[index];
-      final values = <Object?>[
-        row['record_id'],
-        row['book_id'],
-        row['translated_title'],
-        row['persian_title'],
-        row['author'],
-        row['translator'],
-        row['editor'],
-        row['publisher'],
-        row['publication_place'],
-        row['publication_year'],
-        row['page_count'],
-        row['isbn'],
-        row['language_name'],
-        row['language_code'],
-        row['subjects'],
-        row['hashtags'],
-        row['summary_text'],
-        row['work_id'],
-        row['pdf_asset_path'],
-        row['pdf_remote_id'],
-        row['cover_image_path'],
-        row['status'],
-        row['source_page'],
-      ];
+    final sheet = excel.tables[_sheetName]!;
 
-      sheet.appendRow(values.map((value) {
-        if (value is int) return IntCellValue(value);
-        if (value is double) return DoubleCellValue(value);
-        return TextCellValue(_text(value));
-      }).toList());
+    // Locate the actual header row instead of assuming row zero.
+    var headerIndex = -1;
+    final headerColumns = <String, int>{};
 
-      final rowIndex = index + 1;
-      sheet.setRowHeight(rowIndex, 32);
-      for (var column = 0; column < _headers.length; column++) {
-        sheet.cell(CellIndex.indexByColumnRow(
-          columnIndex: column,
-          rowIndex: rowIndex,
-        )).cellStyle = bodyStyle;
+    for (var rowIndex = 0;
+        rowIndex < sheet.rows.length;
+        rowIndex++) {
+      final candidate = <String, int>{};
+
+      final row = sheet.rows[rowIndex];
+
+      for (var columnIndex = 0;
+          columnIndex < row.length;
+          columnIndex++) {
+        final header = _cellText(row[columnIndex]);
+
+        if (header.isNotEmpty) {
+          candidate[header] = columnIndex;
+        }
+      }
+
+      final detected = <String, int>{};
+
+      for (final entry in candidate.entries) {
+        final field = _fieldForHeader(entry.key);
+        if (field != null) {
+          detected[field] = entry.value;
+        }
+      }
+
+      if (detected.containsKey('bookId') &&
+          detected.containsKey('translatedTitle')) {
+        headerIndex = rowIndex;
+        headerColumns.addAll(detected);
+        break;
       }
     }
 
-    const widths = <double>[
-      30, 18, 38, 32, 28, 25, 22, 25, 22, 16, 14, 22,
-      20, 13, 35, 35, 48, 34, 42, 24, 42, 18, 14,
-    ];
-    for (var column = 0; column < widths.length; column++) {
-      sheet.setColumnWidth(column, widths[column]);
+    if (headerIndex < 0) {
+      throw StateError(
+        'ردیف عنوان ستون‌ها در قالب اصلی اکسل معتبر نیست.',
+      );
     }
 
-    sheet.frozenRows = 1;
+    // Remove old data rows only. Keep the header and all other
+    // worksheets, styles, and workbook instructions.
+    while (sheet.maxRows > headerIndex + 1) {
+      sheet.removeRow(headerIndex + 1);
+    }
+
+    Object? valueFor(
+      Map<String, Object?> row,
+      String field,
+    ) {
+      switch (field) {
+        case 'recordId':
+          return row['record_id'];
+        case 'bookId':
+          return row['book_id'];
+        case 'translatedTitle':
+          return row['translated_title'];
+        case 'persianTitle':
+          return row['persian_title'];
+        case 'author':
+          return row['author'];
+        case 'translator':
+          return row['translator'];
+        case 'editor':
+          return row['editor'];
+        case 'publisher':
+          return row['publisher'];
+        case 'publicationPlace':
+          return row['publication_place'];
+        case 'publicationYear':
+          return row['publication_year'];
+        case 'pageCount':
+          return row['page_count'];
+        case 'isbn':
+          return row['isbn'];
+        case 'language':
+          return row['language_name'];
+        case 'languageCode':
+          return row['language_code'];
+        case 'subjects':
+          return row['subjects'];
+        case 'hashtags':
+          return row['hashtags'];
+        case 'summary':
+          return row['summary_text'];
+        case 'workId':
+          return row['work_id'];
+        case 'pdfAssetPath':
+          return row['pdf_asset_path'];
+        case 'pdfRemoteId':
+          return row['pdf_remote_id'];
+        case 'coverImagePath':
+          return row['cover_image_path'];
+        case 'status':
+          return row['status'];
+        case 'sourcePage':
+          return row['source_page'];
+        case 'clearFields':
+          // Exporting must never request clearing existing data.
+          return '';
+        default:
+          return '';
+      }
+    }
+
+    final orderedFields = List<String?>.filled(
+      headerColumns.values.reduce(
+            (a, b) => a > b ? a : b,
+          ) +
+          1,
+      null,
+    );
+
+    for (final entry in headerColumns.entries) {
+      orderedFields[entry.value] = entry.key;
+    }
+
+    for (final row in rows) {
+      final values = <CellValue>[];
+
+      for (final field in orderedFields) {
+        final value = field == null
+            ? ''
+            : valueFor(row, field);
+
+        if (value is int) {
+          values.add(IntCellValue(value));
+        } else if (value is double) {
+          values.add(DoubleCellValue(value));
+        } else {
+          values.add(
+            TextCellValue(value?.toString() ?? ''),
+          );
+        }
+      }
+
+      sheet.appendRow(values);
+    }
+
+    // Preserve the template's visual design; only refresh the
+    // native Excel filter range to include the exported records.
+    sheet.clearAutoFilter();
+
     sheet.setAutoFilter(
-      CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 0),
       CellIndex.indexByColumnRow(
-        columnIndex: _headers.length - 1,
-        rowIndex: rows.length,
+        columnIndex: 0,
+        rowIndex: headerIndex,
+      ),
+      CellIndex.indexByColumnRow(
+        columnIndex: orderedFields.length - 1,
+        rowIndex: headerIndex + rows.length,
       ),
     );
 
-    final bytes = excel.encode();
-    if (bytes == null) {
+    final encoded = excel.encode();
+
+    if (encoded == null) {
       throw StateError('ساخت فایل اکسل ناموفق بود.');
     }
 
     await FileSaver.instance.saveAs(
       name: 'Aminbookhouse_Bibliography_Export',
-      bytes: Uint8List.fromList(bytes),
+      bytes: Uint8List.fromList(encoded),
       fileExtension: 'xlsx',
       mimeType: MimeType.microsoftExcel,
     );
+
+    return rows.length;
   }
 }
