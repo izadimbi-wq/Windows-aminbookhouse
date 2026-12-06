@@ -1,4 +1,3 @@
-
 name: aminbookhouse
 description: A multilingual digital bibliography of translated works.
 publish_to: 'none'
@@ -37,6 +36,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - Aminbookhouse_Bibliographical_Import.xlsx
     - lib/Audiobook/06-KhooneDel-Bangali_64.mp3
     - assets/books/
     - assets/books/pdfs/
