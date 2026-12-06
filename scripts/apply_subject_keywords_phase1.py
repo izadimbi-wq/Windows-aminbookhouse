@@ -1,180 +1,277 @@
 #!/usr/bin/env python3
-"""Safe, assertion-based Phase 1 patch for Aminbookhouse.
+"""Apply the source-of-truth Subjects/Keywords index fix to either Aminbookhouse repo.
 
-Run from the root of EACH Flutter repository:
-    python scripts/apply_subject_keywords_phase1.py
-
-Only these two files are changed:
-  lib/data/catalog_database.dart
-  lib/screens/advanced_search_screen.dart
-
-The script aborts before writing if the expected source does not match.
-It does not change branding, icons, release workflows, covers, PDFs, IDs,
-seed files, database versions, or existing bibliographic fields.
+Run by GitHub Actions from the Flutter repository root. The patch is assertion-based:
+it changes the index implementation and its tests only, then exits on any unexpected
+source layout. No catalog data, IDs, covers, PDFs, branding, or release assets change.
 """
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path.cwd()
+INDEX = ROOT / "lib/services/subject_index.dart"
+TEST = ROOT / "test/subject_index_test.dart"
 
-def replace_once(text: str, old: str, new: str, label: str) -> str:
-    count = text.count(old)
-    if count != 1:
-        raise RuntimeError(f"{label}: expected 1 match, found {count}")
-    return text.replace(old, new, 1)
+DART_INDEX_SUFFIX = r"""
+List<String> _sourceValues(String? raw, {required bool hashtags}) {
+  if (raw == null || raw.trim().isEmpty) return const [];
 
-def replace_n(text: str, old: str, new: str, expected: int, label: str) -> str:
-    count = text.count(old)
-    if count != expected:
-        raise RuntimeError(f"{label}: expected {expected} matches, found {count}")
-    return text.replace(old, new)
+  final pieces = raw.split(
+    hashtags ? RegExp(r'[,،;؛|\s\n]+') : RegExp(r'[,،;؛|\n]+'),
+  );
+  final result = <String>[];
+  final seen = <String>{};
 
-def patch_database(text: str, android: bool) -> str:
-    if android:
-        text = replace_once(
-            text,
-            "e.subjects LIKE ? OR l.name LIKE ? OR e.language_code LIKE ? OR\n"
-            "          CAST(e.publication_year AS TEXT) LIKE ?",
-            "e.subjects LIKE ? OR e.hashtags LIKE ? OR l.name LIKE ? OR e.language_code LIKE ? OR\n"
-            "          CAST(e.publication_year AS TEXT) LIKE ?",
-            "Android simple search must include Keywords",
-        )
-        text = replace_once(
-            text,
-            "args.addAll(List<Object?>.filled(12, pattern));",
-            "args.addAll(List<Object?>.filled(13, pattern));",
-            "Android simple search placeholder count",
-        )
-        text = replace_once(
-            text,
-            "    String years = '',\n    String subjects = '',\n  }) async {",
-            "    String years = '',\n    String subjects = '',\n    String keywords = '',\n  }) async {",
-            "Android advancedSearch signature",
-        )
-        subject_block = """    if (subjectTerms.isNotEmpty) {
-      final subjectConditions = <String>[];
-      for (final term in subjectTerms) {
-        subjectConditions.add(
-          "instr(lower(coalesce(e.subjects, '')), lower(?)) > 0",
-        );
-        args.add(term);
-      }
-      conditions.add('(' + subjectConditions.join(' OR ') + ')');
+  for (final piece in pieces) {
+    var value = piece.trim();
+    if (value.isEmpty) continue;
+    if (hashtags) {
+      value = value.replaceFirst(RegExp(r'^#+'), '');
+      if (value.isEmpty) continue;
+      value = '#$value';
     }
-"""
-        keyword_block = subject_block + """
-    final keywordTerms = keywords
-        .split(RegExp(r'[,;|\\n]+'))
-        .map((term) => term.trim())
-        .where((term) => term.isNotEmpty)
-        .toList(growable: false);
+    final key = _normalize(value);
+    if (key.isNotEmpty && seen.add(key)) result.add(value);
+  }
+  return result;
+}
 
-    if (keywordTerms.isNotEmpty) {
-      final keywordConditions = <String>[];
-      for (final term in keywordTerms) {
-        keywordConditions.add(
-          "instr(lower(coalesce(e.hashtags, '')), lower(?)) > 0",
-        );
-        args.add(term);
-      }
-      conditions.add('(' + keywordConditions.join(' OR ') + ')');
+/// Builds the index exclusively from the Excel-backed bibliographic fields.
+/// Persian titles are deliberately never used to invent subjects or keywords.
+SubjectIndex classifyBooks(List<Book> books) {
+  final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
+
+  for (final book in books) {
+    final sourceSubjects = _sourceValues(book.subjects, hashtags: false);
+    final sourceKeywords = _sourceValues(book.hashtags, hashtags: true);
+
+    final entries = <String, String>{};
+    for (final subject in sourceSubjects) {
+      entries[_normalize(subject)] = subject;
     }
-"""
-        text = replace_once(
-            text, subject_block, keyword_block,
-            "Android independent Keywords SQL filter",
-        )
-        text = replace_once(
-            text,
-            "      subjects: row['subjects'] as String?,\n"
-            "      audiobookAssetPath:",
-            "      subjects: row['subjects'] as String?,\n"
-            "      hashtags: row['hashtags'] as String?,\n"
-            "      audiobookAssetPath:",
-            "Android Book mapping must preserve Keywords",
-        )
-    else:
-        text = replace_once(
-            text,
-            "    String years = '',\n    String subjects = '',\n  }) async {",
-            "    String years = '',\n    String subjects = '',\n    String keywords = '',\n  }) async {",
-            "Windows advancedSearch signature",
-        )
-        text = replace_once(
-            text,
-            "    addCondition('e.subjects', subjects, alternateColumn: 'e.hashtags');",
-            "    addCondition('e.subjects', subjects);\n"
-            "    addCondition('e.hashtags', keywords);",
-            "Windows independent Subjects and Keywords filters",
-        )
-    return text
 
-def patch_screen(text: str) -> str:
-    text = replace_once(
-        text,
-        "  final _subjects = TextEditingController();\n",
-        "  final _subjects = TextEditingController();\n"
-        "  final _keywords = TextEditingController();\n",
-        "Advanced Search Keywords controller",
-    )
-    text = replace_once(
-        text,
-        "publicationPlace: _place.text, years: _years.text, subjects: _subjects.text));",
-        "publicationPlace: _place.text, years: _years.text, subjects: _subjects.text,\n"
-        "    keywords: _keywords.text));",
-        "Advanced Search Keywords argument",
-    )
-    old_list = "[_title, _authors, _publisher, _place, _years, _subjects]"
-    new_list = "[_title, _authors, _publisher, _place, _years, _subjects, _keywords]"
-    text = replace_n(
-        text, old_list, new_list, 2,
-        "Advanced Search clear and dispose controller lists",
-    )
-    text = replace_once(
-        text,
-        "_field('Years', _years, hint: 'e.g. 2015 or 2010-2020'), _field('Subjects', _subjects),",
-        "_field('Years', _years, hint: 'e.g. 2015 or 2010-2020'),\n"
-        "        _field('Subjects', _subjects), _field('Keywords', _keywords),",
-        "Advanced Search Keywords input",
-    )
-    return text
+    // Keyword-only records remain discoverable in the index, without
+    // fabricating a bibliographic Subject value.
+    if (entries.isEmpty) {
+      for (final tag in sourceKeywords) {
+        final title = tag.substring(1);
+        entries[_normalize(title)] = title;
+      }
+    }
+
+    for (final sourceTitle in entries.values) {
+      _SubjectRule? matchedRule;
+      final normalized = _normalize(sourceTitle);
+      for (final rule in _rules) {
+        final candidates = <String>[rule.title, ...rule.keywords];
+        if (candidates.any((candidate) {
+          final normalizedCandidate = _normalize(candidate);
+          return normalized == normalizedCandidate ||
+              normalized.contains(normalizedCandidate);
+        })) {
+          matchedRule = rule;
+          break;
+        }
+      }
+
+      final categoryId = matchedRule?.categoryId ?? 'other';
+      final category = subjectCategories.firstWhere(
+        (item) => item.id == categoryId,
+        orElse: () => subjectCategories.last,
+      );
+      final definition = SubjectDefinition(
+        id: '$categoryId:$normalized',
+        categoryId: categoryId,
+        categoryTitle: category.title,
+        title: sourceTitle,
+        tags: List<String>.unmodifiable(sourceKeywords),
+        keywords: List<String>.unmodifiable([
+          sourceTitle,
+          ...sourceKeywords.map((tag) => tag.substring(1)),
+        ]),
+      );
+
+      final categorySubjects = grouped.putIfAbsent(
+        categoryId,
+        () => <SubjectDefinition, List<Book>>{},
+      );
+      final subjectBooks = categorySubjects.putIfAbsent(
+        definition,
+        () => <Book>[],
+      );
+      if (!subjectBooks.any((item) => item.id == book.id)) {
+        subjectBooks.add(book);
+      }
+    }
+  }
+
+  final orderedCategories = <String, Map<SubjectDefinition, List<Book>>>{};
+  for (final category in subjectCategories) {
+    final categorySubjects = grouped[category.id];
+    if (categorySubjects == null || categorySubjects.isEmpty) continue;
+
+    final sortedEntries = categorySubjects.entries.toList()
+      ..sort((a, b) => a.key.title.compareTo(b.key.title));
+
+    orderedCategories[category.id] = {
+      for (final entry in sortedEntries)
+        entry.key: List<Book>.unmodifiable(entry.value),
+    };
+  }
+
+  return SubjectIndex(
+    categories: subjectCategories,
+    subjectsByCategory: orderedCategories,
+  );
+}
+"""
+
+DART_TEST = r"""import 'package:flutter_test/flutter_test.dart';
+
+import 'package:aminbookhouse/models/book.dart';
+import 'package:aminbookhouse/services/subject_index.dart';
+
+void main() {
+  test('does not infer Subjects from Persian or translated titles', () {
+    const book = Book(
+      id: 'title-only',
+      title: 'A Book About Palestine',
+      languageCode: 'en',
+      persianTitle: 'فلسطین و مقاومت',
+    );
+
+    final index = classifyBooks(const [book]);
+    expect(index.subjectsByCategory, isEmpty);
+  });
+
+  test('preserves exact Excel Subject values and automatically categorizes', () {
+    const book = Book(
+      id: 'subject-source',
+      title: 'A Book',
+      subjects: 'سیاست و اقتصاد؛ حقوق بین‌الملل',
+    );
+
+    final index = classifyBooks(const [book]);
+    final allSubjects = index.subjectsByCategory.values
+        .expand((group) => group.keys)
+        .map((subject) => subject.title)
+        .toSet();
+
+    expect(allSubjects, containsAll(['سیاست و اقتصاد', 'حقوق بین‌الملل']));
+    expect(index.subjectsByCategory['politics'], isNotNull);
+  });
+
+  test('preserves source Keywords and makes them discoverable', () {
+    const book = Book(
+      id: 'keyword-source',
+      title: 'A Book',
+      hashtags: '#Palestine #Resistance',
+    );
+
+    final index = classifyBooks(const [book]);
+    final allSubjects = index.subjectsByCategory.values
+        .expand((group) => group.entries)
+        .toList();
+
+    expect(allSubjects, hasLength(2));
+    final tags = index.subjectsByCategory.values
+        .expand((group) => group.keys)
+        .expand((subject) => subject.tags)
+        .toSet();
+    expect(tags, containsAll(['#Palestine', '#Resistance']));
+    expect(
+      allSubjects.expand((entry) => entry.value).map((item) => item.id),
+      contains('keyword-source'),
+    );
+  });
+
+  test('supports multiple explicit Subjects for one book', () {
+    const book = Book(
+      id: 'multiple-subjects',
+      title: 'A Book',
+      subjects: 'سیاست، اقتصاد',
+    );
+
+    final index = classifyBooks(const [book]);
+    final titles = index.subjectsByCategory.values
+        .expand((group) => group.keys)
+        .map((subject) => subject.title)
+        .toSet();
+
+    expect(titles, containsAll(['سیاست', 'اقتصاد']));
+  });
+
+  test('keeps translated editions with the same Subject as separate records', () {
+    const arabic = Book(
+      id: 'ar-edition-1',
+      title: 'Arabic Edition',
+      languageCode: 'ar',
+      subjects: 'فلسطین و مقاومت',
+    );
+    const english = Book(
+      id: 'en-edition-1',
+      title: 'English Edition',
+      languageCode: 'en',
+      subjects: 'فلسطین و مقاومت',
+    );
+
+    final index = classifyBooks(const [arabic, english]);
+    final group = index.subjectsByCategory.values
+        .expand((category) => category.entries)
+        .firstWhere((entry) => entry.key.title == 'فلسطین و مقاومت');
+
+    expect(group.value, hasLength(2));
+    expect(
+      group.value.map((book) => book.id).toSet(),
+      containsAll(['ar-edition-1', 'en-edition-1']),
+    );
+  });
+
+  test('does not merge books with different internal record IDs', () {
+    const first = Book(
+      id: 'record-1',
+      title: 'First edition',
+      subjects: 'خانواده',
+    );
+    const second = Book(
+      id: 'record-2',
+      title: 'Second edition',
+      subjects: 'خانواده',
+    );
+
+    final index = classifyBooks(const [first, second]);
+    final group = index.subjectsByCategory.values
+        .expand((category) => category.entries)
+        .firstWhere((entry) => entry.key.title == 'خانواده');
+
+    expect(group.value.map((book) => book.id).toSet(),
+        containsAll(['record-1', 'record-2']));
+  });
+}
+"""
 
 def main() -> int:
-    if not (ROOT / "pubspec.yaml").is_file():
-        print("Run from the Flutter repository root: pubspec.yaml not found.", file=sys.stderr)
+    if not INDEX.is_file() or not TEST.is_file():
+        print("Required subject index or test file is missing; no changes made.",
+              file=sys.stderr)
         return 2
 
-    db_path = "lib/data/catalog_database.dart"
-    screen_path = "lib/screens/advanced_search_screen.dart"
-    db_file = ROOT / db_path
-    screen_file = ROOT / screen_path
-    if not db_file.is_file() or not screen_file.is_file():
-        print("Required source files are missing. No changes made.", file=sys.stderr)
-        return 2
-
-    db_original = db_file.read_text(encoding="utf-8")
-    screen_original = screen_file.read_text(encoding="utf-8")
-
-    # The Android simple-search SQL has 12 placeholders and does not include
-    # e.hashtags. The Windows version already includes it.
-    android = "e.subjects LIKE ? OR l.name LIKE ?" in db_original
-
-    try:
-        db_updated = patch_database(db_original, android)
-        screen_updated = patch_screen(screen_original)
-    except Exception as exc:
-        print(f"PATCH ABORTED — no files written: {exc}", file=sys.stderr)
+    original = INDEX.read_text(encoding="utf-8")
+    marker = "SubjectIndex classifyBooks(List<Book> books)"
+    if original.count(marker) != 1:
+        print("Expected exactly one classifyBooks implementation; no changes made.",
+              file=sys.stderr)
         return 1
 
-    # Both files are written only after every assertion has passed.
-    db_file.write_text(db_updated, encoding="utf-8", newline="\n")
-    screen_file.write_text(screen_updated, encoding="utf-8", newline="\n")
+    updated = original[:original.index(marker)] + DART_INDEX_SUFFIX.lstrip()
+    # Existing imports, category definitions, rule tables, and model types are retained.
+    INDEX.write_text(updated, encoding="utf-8", newline="\n")
+    TEST.write_text(DART_TEST, encoding="utf-8", newline="\n")
 
-    print("PATCH APPLIED:")
-    print(f"  {db_path}")
-    print(f"  {screen_path}")
-    print("Run: dart format lib/data/catalog_database.dart lib/screens/advanced_search_screen.dart")
-    print("Then run: flutter analyze && flutter test")
+    print("Updated:")
+    print("  lib/services/subject_index.dart")
+    print("  test/subject_index_test.dart")
     return 0
 
 if __name__ == "__main__":
