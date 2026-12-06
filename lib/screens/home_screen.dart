@@ -454,7 +454,7 @@ Future<void> _openAdmin(BuildContext context) async {
                           ),
                           CategoryTile(
                             icon: Icons.tag_rounded,
-                            title: 'Subjects & Hashtags',
+                            title: 'Subjects & Keywords',
                             onTap: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
