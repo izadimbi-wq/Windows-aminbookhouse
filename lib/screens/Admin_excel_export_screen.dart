@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../services/admin_bibliography_export_service.dart';
 
+/// Administrative Excel export screen.
+/// Keeps the existing export service and its four supported filters intact.
 class AdminExcelExportScreen extends StatefulWidget {
   const AdminExcelExportScreen({super.key});
 
@@ -10,16 +12,11 @@ class AdminExcelExportScreen extends StatefulWidget {
       _AdminExcelExportScreenState();
 }
 
-class _AdminExcelExportScreenState
-    extends State<AdminExcelExportScreen> {
-  final TextEditingController _translatedTitleController =
-      TextEditingController();
-  final TextEditingController _persianTitleController =
-      TextEditingController();
-  final TextEditingController _subjectsController =
-      TextEditingController();
-  final TextEditingController _hashtagsController =
-      TextEditingController();
+class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
+  final _translatedTitleController = TextEditingController();
+  final _persianTitleController = TextEditingController();
+  final _subjectsController = TextEditingController();
+  final _hashtagsController = TextEditingController();
 
   bool _loading = false;
   String? _message;
@@ -38,7 +35,6 @@ class _AdminExcelExportScreenState
     if (_loading) return;
 
     FocusScope.of(context).unfocus();
-
     setState(() {
       _loading = true;
       _message = null;
@@ -46,8 +42,7 @@ class _AdminExcelExportScreenState
     });
 
     try {
-      final count =
-          await AdminBibliographyExportService.exportAll(
+      final count = await AdminBibliographyExportService.exportAll(
         translatedTitle: _translatedTitleController.text,
         persianTitle: _persianTitleController.text,
         subjects: _subjectsController.text,
@@ -55,18 +50,14 @@ class _AdminExcelExportScreenState
       );
 
       if (!mounted) return;
-
       setState(() {
-        _message = 'Excel export completed: $count records.';
+        _message = 'فایل اکسل با موفقیت ساخته شد؛ تعداد رکوردها: $count';
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
-        _error = error
-            .toString()
-            .replaceFirst('Bad state: ', '');
+        _error = error.toString().replaceFirst('Bad state: ', '');
         _loading = false;
       });
     }
@@ -77,155 +68,281 @@ class _AdminExcelExportScreenState
     _persianTitleController.clear();
     _subjectsController.clear();
     _hashtagsController.clear();
-
     setState(() {
       _message = null;
       _error = null;
     });
   }
 
-  Widget _buildFilterField({
+  Widget _filterField({
     required String label,
     required String hint,
+    required String helper,
     required TextEditingController controller,
     required IconData icon,
   }) {
     return TextField(
       controller: controller,
+      textDirection: TextDirection.rtl,
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        helperText: helper,
         prefixIcon: Icon(icon),
-        border: const OutlineInputBorder(),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+      ),
+    );
+  }
+
+  Widget _statusMessage({
+    required String text,
+    required bool isError,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final color = isError ? colors.error : colors.primary;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            color: color,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SelectableText(
+              text,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(color: color, height: 1.6),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Export Excel'),
+        title: const Text('خروجی اکسل کتاب‌شناسی'),
+        centerTitle: false,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.file_download_outlined,
-                      size: 42,
+      body: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [
+                        colors.primaryContainer,
+                        colors.surfaceContainerHighest,
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Export bibliography',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Filter bibliography records and export them '
-                      'using the official Aminbookhouse Excel template.',
-                    ),
-                    const SizedBox(height: 24),
-
-                    _buildFilterField(
-                      label: 'Translated Title',
-                      hint: 'Search by translated title',
-                      controller: _translatedTitleController,
-                      icon: Icons.translate,
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildFilterField(
-                      label: 'Persian Title',
-                      hint: 'Search by Persian title',
-                      controller: _persianTitleController,
-                      icon: Icons.title,
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildFilterField(
-                      label: 'Subjects',
-                      hint: 'Search by subject',
-                      controller: _subjectsController,
-                      icon: Icons.category_outlined,
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildFilterField(
-                      label: 'Hashtags',
-                      hint: 'Search by hashtag',
-                      controller: _hashtagsController,
-                      icon: Icons.tag,
-                    ),
-                    const SizedBox(height: 20),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed:
-                            _loading ? null : _exportExcel,
-                        icon: _loading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.file_download),
-                        label: Text(
-                          _loading
-                              ? 'Exporting...'
-                              : 'Export Excel',
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: colors.surface.withOpacity(0.75),
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed:
-                            _loading ? null : _clearFilters,
-                        icon: const Icon(Icons.filter_alt_off),
-                        label: const Text('Clear Filters'),
-                      ),
-                    ),
-
-                    if (_message != null) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        _message!,
-                        style: TextStyle(
+                        child: Icon(
+                          Icons.table_view_rounded,
+                          size: 32,
                           color: colors.primary,
                         ),
                       ),
-                    ],
-
-                    if (_error != null) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        _error!,
-                        style: TextStyle(
-                          color: colors.error,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'استخراج اطلاعات کتاب‌شناسی',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'رکوردها را با فیلترهای زیر محدود کنید و فایل اکسل استاندارد را بسازید.',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 20),
+                Card(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.filter_alt_outlined,
+                                color: colors.primary),
+                            const SizedBox(width: 10),
+                            Text(
+                              'فیلترهای خروجی',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'می‌توانید یک یا چند فیلتر را هم‌زمان وارد کنید. خالی گذاشتن همه فیلترها، تمام رکوردها را صادر می‌کند.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            height: 1.6,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        _filterField(
+                          label: 'عنوان در زبان ترجمه',
+                          hint: 'مثلاً Cell No. 14',
+                          helper: 'جست‌وجو در عنوان ترجمه‌شده کتاب',
+                          controller: _translatedTitleController,
+                          icon: Icons.translate,
+                        ),
+                        const SizedBox(height: 18),
+                        _filterField(
+                          label: 'عنوان فارسی',
+                          hint: 'عنوان اصلی یا فارسی اثر',
+                          helper: 'جست‌وجو در عنوان فارسی اثر',
+                          controller: _persianTitleController,
+                          icon: Icons.title,
+                        ),
+                        const SizedBox(height: 18),
+                        _filterField(
+                          label: 'موضوعات',
+                          hint: 'موضوع موردنظر',
+                          helper: 'جست‌وجو در ستون موضوعات',
+                          controller: _subjectsController,
+                          icon: Icons.category_outlined,
+                        ),
+                        const SizedBox(height: 18),
+                        _filterField(
+                          label: 'کلیدواژه‌ها',
+                          hint: 'کلیدواژه یا هشتگ',
+                          helper: 'جست‌وجو در داده‌های کلیدواژه موجود',
+                          controller: _hashtagsController,
+                          icon: Icons.tag,
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: _loading ? null : _exportExcel,
+                                icon: _loading
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.file_download_outlined),
+                                label: Text(
+                                  _loading ? 'در حال ساخت فایل...' : 'دریافت فایل اکسل',
+                                ),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 16,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            OutlinedButton.icon(
+                              onPressed: _loading ? null : _clearFilters,
+                              icon: const Icon(Icons.filter_alt_off),
+                              label: const Text('پاک‌کردن'),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_message != null) ...[
+                          const SizedBox(height: 18),
+                          _statusMessage(text: _message!, isError: false),
+                        ],
+                        if (_error != null) ...[
+                          const SizedBox(height: 18),
+                          _statusMessage(text: _error!, isError: true),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  elevation: 0,
+                  color: colors.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'قالب رسمی Aminbookhouse_Bibliographical_Import.xlsx حفظ می‌شود. این خروجی مخصوص مدیریت کتاب‌شناسی است و با خروجی سه‌خطی جست‌وجوی عمومی تفاوت دارد.',
+                            style: TextStyle(height: 1.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
