@@ -149,47 +149,22 @@ class AndroidReleaseService {
       'records': newRecords,
     };
 
-    final encodedContent = base64.encode(
-      utf8.encode(
-        const JsonEncoder.withIndent('  ').convert(payload),
-      ),
+        onProgress('Publishing catalog and book attachments...');
+
+    final publication = await _publishSnapshotAndAttachments(
+      token: token,
+      records: newRecords,
+      payload: payload,
+      onProgress: onProgress,
     );
 
-    final requestBody = <String, dynamic>{
-      'message': 'Synchronize Windows bibliography to Android',
-      'content': encodedContent,
-      'branch': _branch,
-    };
-
-    final currentSha = remoteFile['sha'] as String?;
-
-    if (currentSha != null && currentSha.isNotEmpty) {
-      requestBody['sha'] = currentSha;
-    }
-
-    onProgress('Sending the catalog to the Android repository...');
-
-    final updateResponse = await _api(
-      'PUT',
-      '/repos/$_owner/$_repository/contents/$_snapshotPath',
-      token,
-      body: requestBody,
-    );
-
-    final commit = updateResponse['commit'];
-
-    if (commit is! Map || commit['sha'] == null) {
-      throw StateError(
-        'GitHub did not return the synchronization commit.',
-      );
-    }
-
-    final commitSha = commit['sha'].toString();
+    final commitSha = publication.commitSha;
 
     onProgress(
-      'Catalog uploaded. Waiting for the Android build...',
+      'Published ${publication.uploadedFiles} attachment(s); '
+      '${publication.unchangedFiles} unchanged. '
+      'Waiting for Android build...',
     );
-
     final workflowRun = await _waitForBuild(
       token: token,
       commitSha: commitSha,
