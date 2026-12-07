@@ -8,8 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/pdf_source.dart';
 
 /// In-app PDF reader.
-/// Android keeps the pinch-to-zoom viewer; Windows uses pdfx's
-/// Windows-compatible PdfView/PdfController implementation.
+/// Android uses PdfViewPinch; Windows uses the Windows-compatible PdfView.
 class PdfReaderScreen extends StatefulWidget {
   const PdfReaderScreen({
     required this.title,
@@ -50,42 +49,81 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   Future<void> _initializeReader() async {
+    var initialPage = 1;
+
+    // Reading progress is optional. A preferences failure must not block PDF.
     try {
       final preferences = await SharedPreferences.getInstance();
       final savedPage = preferences.getInt(_progressKey) ?? 1;
-      final initialPage = savedPage < 1 ? 1 : savedPage;
+      initialPage = savedPage < 1 ? 1 : savedPage;
+    } catch (_) {
+      initialPage = 1;
+    }
 
-      if (_isWindows) {
-        final controller = PdfController(
-          document: widget.source.open(),
-          initialPage: initialPage,
-        );
+    if (_isWindows) {
+      PdfDocument? openedDocument;
+
+      try {
+        // Wait for PDFium to open the document before creating the Windows
+        // viewer. This makes opening failures visible instead of leaving an
+        // empty viewer with only the page controls.
+        final document = await widget.source.open();
+        openedDocument = document;
+
         if (!mounted) {
-          controller.dispose();
+          await document.close();
           return;
         }
+
+        final controller = PdfController(
+          document: Future<PdfDocument>.value(document),
+          initialPage: initialPage,
+        );
+        openedDocument = null; // The controller now owns the document.
+
         setState(() {
           _windowsController = controller;
           _currentPage = initialPage;
           _sliderPage = initialPage;
           _isLoading = false;
         });
-      } else {
-        final controller = PdfControllerPinch(
-          document: widget.source.open(),
-          initialPage: initialPage,
-        );
-        if (!mounted) {
-          controller.dispose();
-          return;
+      } catch (error) {
+        final document = openedDocument;
+        if (document != null && !document.isClosed) {
+          try {
+            await document.close();
+          } catch (_) {
+            // Keep the original opening error.
+          }
         }
+
+        if (!mounted) return;
         setState(() {
-          _androidController = controller;
-          _currentPage = initialPage;
-          _sliderPage = initialPage;
+          _errorMessage = 'Unable to open this PDF file: $error';
           _isLoading = false;
         });
       }
+      return;
+    }
+
+    // Keep Android's existing PDF opening path unchanged.
+    try {
+      final controller = PdfControllerPinch(
+        document: widget.source.open(),
+        initialPage: initialPage,
+      );
+
+      if (!mounted) {
+        controller.dispose();
+        return;
+      }
+
+      setState(() {
+        _androidController = controller;
+        _currentPage = initialPage;
+        _sliderPage = initialPage;
+        _isLoading = false;
+      });
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -94,7 +132,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       });
     }
   }
-
   Future<void> _savePage(int page) async {
     if (page < 1) return;
     try {
@@ -116,14 +153,17 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
   void _onDocumentLoaded(int pagesCount) {
     if (!mounted) return;
+
     final controllerPage = _isWindows
         ? (_windowsController?.page ?? 1)
         : (_androidController?.page ?? 1);
+
     setState(() {
       _pageCount = pagesCount;
       _currentPage = controllerPage;
       _sliderPage = controllerPage;
     });
+
     if (pagesCount > 0 && controllerPage > pagesCount) {
       _goToPage(pagesCount);
     }
@@ -164,8 +204,10 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _zoomIn() async {
     final controller = _androidController;
     if (controller == null) return;
+
     final currentZoom = controller.zoomRatio;
     if (currentZoom >= _maxZoom) return;
+
     final nextZoom = (currentZoom * 1.25).clamp(_minZoom, _maxZoom);
     try {
       final matrix = controller.value.clone()
@@ -181,8 +223,10 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _zoomOut() async {
     final controller = _androidController;
     if (controller == null) return;
+
     final currentZoom = controller.zoomRatio;
     if (currentZoom <= _minZoom) return;
+
     final nextZoom = (currentZoom / 1.25).clamp(_minZoom, _maxZoom);
     try {
       final matrix = controller.value.clone()
@@ -198,11 +242,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _fitPage() async {
     final controller = _androidController;
     if (controller == null) return;
+
     try {
       final matrix = controller.calculatePageFitMatrix(
         pageNumber: controller.page,
       );
       if (matrix == null) return;
+
       await controller.goTo(
         destination: matrix,
         duration: const Duration(milliseconds: 200),
@@ -281,8 +327,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                     children: [
                       IconButton(
                         tooltip: 'Zoom out',
-                        onPressed: enabled &&
-                                controller.zoomRatio > _minZoom
+                        onPressed: enabled && controller.zoomRatio > _minZoom
                             ? _zoomOut
                             : null,
                         visualDensity: VisualDensity.compact,
@@ -299,8 +344,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                       ),
                       IconButton(
                         tooltip: 'Zoom in',
-                        onPressed: enabled &&
-                                controller.zoomRatio < _maxZoom
+                        onPressed: enabled && controller.zoomRatio < _maxZoom
                             ? _zoomIn
                             : null,
                         visualDensity: VisualDensity.compact,
@@ -460,6 +504,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back to book details',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back),
+        ),
         title: Text(
           widget.title,
           maxLines: 1,
