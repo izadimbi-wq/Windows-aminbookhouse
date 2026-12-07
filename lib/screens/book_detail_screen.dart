@@ -42,42 +42,48 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       'author': 'نویسنده',
       'editor': 'ویراستار',
       'bibliography': 'اطلاعات کتاب‌شناختی',
-      'subjects': 'موضوعات و برچسب‌ها',
+      'subjects': 'موضوعات',
+      'keywords': 'کلیدواژه‌ها',
       'readBook': 'مطالعه کتاب',
     },
     'ar': {
       'author': 'المؤلف',
       'editor': 'المحرر',
       'bibliography': 'المعلومات الببليوغرافية',
-      'subjects': 'الموضوعات والوسوم',
+      'subjects': 'الموضوعات',
+      'keywords': 'الكلمات المفتاحية',
       'readBook': 'اقرأ الكتاب',
     },
     'ur': {
       'author': 'مصنف',
       'editor': 'مدیر',
       'bibliography': 'کتابی معلومات',
-      'subjects': 'موضوعات اور ہیش ٹیگز',
+      'subjects': 'موضوعات',
+      'keywords': 'کلیدی الفاظ',
       'readBook': 'کتاب پڑھیں',
     },
     'ps': {
       'author': 'لیکوال',
       'editor': 'سمونګر',
       'bibliography': 'کتابتوني معلومات',
-      'subjects': 'موضوعات او نښانونه',
+      'subjects': 'موضوعات',
+      'keywords': 'کلیدي کلمې',
       'readBook': 'کتاب ولولئ',
     },
     'ku': {
       'author': 'Nivîskar',
       'editor': 'Edîtor',
       'bibliography': 'Agahiyên pirtûkê',
-      'subjects': 'Mijar û hashtag',
+      'subjects': 'Mijar',
+      'keywords': 'Peyvên sereke',
       'readBook': 'Pirtûkê bixwîne',
     },
     'ku-sor': {
       'author': 'نووسەر',
       'editor': 'دەستکار',
       'bibliography': 'زانیاری کتێب',
-      'subjects': 'بابەتەکان و هاشتاک',
+      'subjects': 'بابەتەکان',
+      'keywords': 'وشە سەرەکییەکان',
       'readBook': 'خوێندنەوەی کتێب',
     },
   };
@@ -498,9 +504,25 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     if (raw.isEmpty) return const [];
 
     return raw
-        .split(RegExp(r'[,;|\n\r]+'))
-        .map((value) => value.trim())
+        .split(RegExp(r'[,،;؛|\n\r]+'))
+        .map((value) => value.replaceFirst(RegExp(r'^#+'), '').trim())
         .where((value) => value.isNotEmpty)
+        .toSet()
+        .toList();
+  }
+
+  // Keywords remain stored in the existing database field.
+  // This method only changes how they are displayed.
+  List<String> _keywordList() {
+    final raw = book.hashtags?.trim() ?? '';
+
+    if (raw.isEmpty) return const [];
+
+    return raw
+        .split(RegExp(r'[\s,،;؛|\n\r]+'))
+        .map((value) => value.replaceFirst(RegExp(r'^#+'), '').trim())
+        .where((value) => value.isNotEmpty)
+        .toSet()
         .toList();
   }
 
@@ -518,7 +540,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
-  // Compact and consistent section heading for every language.
   Widget _sectionTitle(
     BuildContext context,
     String value,
@@ -577,6 +598,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
     final family = bookFontFamily(code);
     final subjects = _subjectList();
+    final keywords = _keywordList();
     final summary = book.summaryText?.trim();
 
     final bookId = book.catalogId?.trim().isNotEmpty == true
@@ -613,8 +635,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Align(
-                  alignment:
-                      AlignmentDirectional.centerStart,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(9),
                     child: SizedBox(
@@ -674,16 +695,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 Text(
                   book.title,
                   textDirection: direction,
-                  textAlign:
-                      rtl ? TextAlign.right : TextAlign.left,
-                  style: detailTheme
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(
-                        fontFamily: family,
-                        height: lineHeight,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  textAlign: rtl ? TextAlign.right : TextAlign.left,
+                  style: detailTheme.textTheme.headlineSmall?.copyWith(
+                    fontFamily: family,
+                    height: lineHeight,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
 
                 if (book.persianTitle?.trim().isNotEmpty == true)
@@ -706,8 +723,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.language?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label:
-                        bibliographicLabel('language', code),
+                    label: bibliographicLabel('language', code),
                     value: _displayLanguage(),
                     languageCode: code,
                     rtl: rtl,
@@ -724,8 +740,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.translator?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label:
-                        bibliographicLabel('translator', code),
+                    label: bibliographicLabel('translator', code),
                     value: book.translator!,
                     rtl: rtl,
                   ),
@@ -741,8 +756,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.publicationPlace?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label:
-                        bibliographicLabel('place', code),
+                    label: bibliographicLabel('place', code),
                     value: book.publicationPlace!,
                     publicationPlace: book.publicationPlace,
                     rtl: rtl,
@@ -751,8 +765,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.publisher?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label:
-                        bibliographicLabel('publisher', code),
+                    label: bibliographicLabel('publisher', code),
                     value: book.publisher!,
                     rtl: rtl,
                   ),
@@ -760,19 +773,18 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.publicationYear != null)
                   _linkedRow(
                     context,
-                    label:
-                        bibliographicLabel('year', code),
+                    label: bibliographicLabel('year', code),
                     value: '${book.publicationYear}',
                   ),
 
                 if (book.pageCount != null)
                   _linkedRow(
                     context,
-                    label:
-                        bibliographicLabel('pages', code),
+                    label: bibliographicLabel('pages', code),
                     value: '${book.pageCount}',
                   ),
 
+                // Subjects: displayed without hashtag symbols.
                 if (subjects.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   _sectionTitle(
@@ -785,20 +797,38 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     spacing: 8,
                     runSpacing: 9,
                     children: subjects.map((subject) {
-                      final tag = subject.startsWith('#')
-                          ? subject
-                          : '#$subject';
-
                       return ActionChip(
                         label: Text(
-                          tag,
+                          subject,
                           textDirection: direction,
-                          style: TextStyle(
-                            fontFamily: family,
-                          ),
+                          style: TextStyle(fontFamily: family),
                         ),
-                        onPressed: () =>
-                            _openSearch(context, subject),
+                        onPressed: () => _openSearch(context, subject),
+                      );
+                    }).toList(),
+                  ),
+                ],
+
+                // Keywords: separate from subjects.
+                if (keywords.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  _sectionTitle(
+                    context,
+                    _label('keywords'),
+                    family,
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 9,
+                    children: keywords.map((keyword) {
+                      return ActionChip(
+                        label: Text(
+                          keyword,
+                          textDirection: direction,
+                          style: TextStyle(fontFamily: family),
+                        ),
+                        onPressed: () => _openSearch(context, keyword),
                       );
                     }).toList(),
                   ),
@@ -815,16 +845,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   SelectableText(
                     summary,
                     textDirection: direction,
-                    textAlign: rtl
-                        ? TextAlign.right
-                        : TextAlign.left,
-                    style: detailTheme
-                        .textTheme
-                        .bodyLarge
-                        ?.copyWith(
-                          fontFamily: family,
-                          height: lineHeight,
-                        ),
+                    textAlign: rtl ? TextAlign.right : TextAlign.left,
+                    style: detailTheme.textTheme.bodyLarge?.copyWith(
+                      fontFamily: family,
+                      height: lineHeight,
+                    ),
                   ),
                 ],
 
