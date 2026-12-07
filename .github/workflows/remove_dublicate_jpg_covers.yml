@@ -1,0 +1,132 @@
+
+name: Remove Verified Duplicate JPG Covers
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DELETE-VERIFIED-JPG to confirm"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.event.inputs.confirm == 'DELETE-VERIFIED-JPG'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify and remove duplicate JPG covers
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m pip install pillow
+
+          python <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          books = Path("assets/books")
+          catalog = Path("assets/data/catalog_seed.json")
+
+          if not books.is_dir() or not catalog.is_file():
+              raise SystemExit("ERROR: Required directory or catalog missing")
+
+          files = list(books.iterdir())
+          pngs = [p for p in files if p.is_file() and p.suffix.lower() == ".png"]
+          jpgs = [p for p in files if p.is_file() and p.suffix.lower() in (".jpg", ".jpeg")]
+
+          if len(pngs) != 565 or len(jpgs) != 565:
+              raise SystemExit(
+                  f"STOP: Expected 565 PNG and 565 JPG; found {len(pngs)} PNG, {len(jpgs)} JPG"
+              )
+
+          png_stems = {p.stem.casefold() for p in pngs}
+          if any(p.stem.casefold() not in png_stems for p in jpgs):
+              raise SystemExit("STOP: A JPG has no matching PNG")
+
+          data = json.loads(catalog.read_text(encoding="utf-8"))
+          records = data.get("records", [])
+
+          if not records:
+              raise SystemExit("STOP: Catalog records are missing")
+
+          refs = [
+              str(record.get("coverImagePath", ""))
+              for record in records
+              if record.get("coverImagePath")
+          ]
+
+          jpg_refs = [
+              ref for ref in refs
+              if re.search(r"\.(jpg|jpeg)$", ref, re.I)
+          ]
+
+          if jpg_refs:
+              raise SystemExit(
+                  "STOP: Catalog still references JPG files: " + str(jpg_refs[:10])
+              )
+
+          png_refs = {
+              Path(ref.replace("\\", "/")).name.casefold()
+              for ref in refs
+              if ref.lower().endswith(".png")
+          }
+
+          if len(png_refs) != 565:
+              raise SystemExit(
+                  f"STOP: Expected 565 distinct PNG catalog references; found {len(png_refs)}"
+              )
+
+          missing_refs = [
+              name for name in png_refs
+              if not (books / name).is_file()
+          ]
+
+          if missing_refs:
+              raise SystemExit("STOP: Missing referenced PNG: " + str(missing_refs[:10]))
+
+          print("All safety checks passed.")
+          print("PNG covers retained:", len(pngs))
+          print("JPG covers eligible for deletion:", len(jpgs))
+
+          # Delete only the verified JPG/JPEG files.
+          for jpg in jpgs:
+              jpg.unlink()
+
+          print("Deleted JPG/JPEG:", len(jpgs))
+          print("PNG files were not modified.")
+          PY
+
+      - name: Verify final cover inventory
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          books = Path("assets/books")
+          png = list(books.glob("*.png"))
+          jpg = list(books.glob("*.jpg")) + list(books.glob("*.jpeg"))
+
+          print("Remaining PNG:", len(png))
+          print("Remaining JPG/JPEG:", len(jpg))
+
+          assert len(png) == 565
+          assert len(jpg) == 0
+          PY
+
+      - name: Commit cleanup
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u assets/books
+          git commit -m "Remove verified duplicate JPG book covers"
+          git push
