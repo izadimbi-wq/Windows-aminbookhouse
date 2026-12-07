@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-import 'package:flutter/services.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -149,22 +148,50 @@ class AndroidReleaseService {
       'records': newRecords,
     };
 
-        onProgress('Publishing catalog and book attachments...');
+    // Publish only the Windows catalog snapshot.
+    // Existing Android attachments are not deleted or modified.
+    onProgress('Publishing catalog to the Android repository...');
 
-    final publication = await _publishSnapshotAndAttachments(
-      token: token,
-      records: newRecords,
-      payload: payload,
-      onProgress: onProgress,
+    final encodedContent = base64.encode(
+      utf8.encode(
+        const JsonEncoder.withIndent('  ').convert(payload),
+      ),
     );
 
-    final commitSha = publication.commitSha;
+    final requestBody = <String, dynamic>{
+      'message': 'Synchronize Windows bibliography to Android',
+      'content': encodedContent,
+      'branch': _branch,
+    };
+
+    final currentSha = remoteFile['sha'] as String?;
+
+    if (currentSha != null && currentSha.isNotEmpty) {
+      requestBody['sha'] = currentSha;
+    }
+
+    final updateResponse = await _api(
+      'PUT',
+      '/repos/$_owner/$_repository/contents/$_snapshotPath',
+      token,
+      body: requestBody,
+    );
+
+    final commit = updateResponse['commit'];
+
+    if (commit is! Map || commit['sha'] == null) {
+      throw StateError(
+        'GitHub did not return the synchronization commit.',
+      );
+    }
+
+    final commitSha = commit['sha'].toString();
 
     onProgress(
-      'Published ${publication.uploadedFiles} attachment(s); '
-      '${publication.unchangedFiles} unchanged. '
+      'Catalog published. Existing Android attachments are preserved. '
       'Waiting for Android build...',
     );
+
     final workflowRun = await _waitForBuild(
       token: token,
       commitSha: commitSha,
@@ -342,11 +369,8 @@ class AndroidReleaseService {
         'publicationYear': row['publicationYear'],
         'pageCount': row['pageCount'],
         'sourcePage': row['sourcePage'],
-
-        // Bibliographic fields that must be preserved.
         'isbn': row['isbn'],
         'status': row['status'],
-
         'pdfAssetPath': row['pdfAssetPath'],
         'pdfRemoteId': row['pdfRemoteId'],
         'coverImagePath': row['coverImagePath'],
