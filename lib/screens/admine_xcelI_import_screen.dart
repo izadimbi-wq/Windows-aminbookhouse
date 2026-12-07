@@ -1,4 +1,3 @@
-
 import 'package:excel_community/excel_community.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -13,8 +12,7 @@ class AdminExcelImportScreen extends StatefulWidget {
       _AdminExcelImportScreenState();
 }
 
-class _AdminExcelImportScreenState
-    extends State<AdminExcelImportScreen> {
+class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
   bool _loading = false;
   bool _importing = false;
 
@@ -63,6 +61,7 @@ class _AdminExcelImportScreenState
     'subjects': ['Subjects', 'موضوعات', 'موضوع'],
     'hashtags': [
       'Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ',
+      'Keywords', 'Keyword', 'کلیدواژه‌ها', 'کلیدواژه ها',
     ],
     'summary': [
       'Summary', 'Book Summary', 'Introduction',
@@ -105,9 +104,7 @@ class _AdminExcelImportScreenState
       );
 
       if (result == null || result.files.isEmpty) {
-        if (mounted) {
-          setState(() => _loading = false);
-        }
+        if (mounted) setState(() => _loading = false);
         return;
       }
 
@@ -115,22 +112,18 @@ class _AdminExcelImportScreenState
       final bytes = file.bytes;
 
       if (bytes == null || bytes.isEmpty) {
-        throw StateError(
-          'The selected file could not be read.',
-        );
+        throw StateError('فایل انتخاب‌شده قابل خواندن نیست.');
       }
 
       final workbook = Excel.decodeBytes(bytes);
 
       if (workbook.tables.isEmpty) {
-        throw StateError(
-          'The workbook contains no readable worksheet.',
-        );
+        throw StateError('فایل اکسل هیچ برگه قابل خواندنی ندارد.');
       }
 
+      // Prefer the agreed import sheet. Fall back only if it is absent.
       final sheet = workbook.tables['Bibliography'] ??
           workbook.tables.values.first;
-
       final allRows = sheet.rows;
 
       var headerIndex = -1;
@@ -140,17 +133,11 @@ class _AdminExcelImportScreenState
         final candidate = <String, int>{};
 
         for (var c = 0; c < allRows[i].length; c++) {
-          final value = _normalise(
-            _cell(allRows[i][c]),
-          );
-
-          if (value.isNotEmpty) {
-            candidate[value] = c;
-          }
+          final value = _normalise(_cell(allRows[i][c]));
+          if (value.isNotEmpty) candidate[value] = c;
         }
 
         final detected = _detectHeaders(candidate);
-
         if (detected.containsKey('bookId')) {
           headerIndex = i;
           headers.addAll(detected);
@@ -160,13 +147,13 @@ class _AdminExcelImportScreenState
 
       if (headerIndex < 0) {
         throw StateError(
-          'Could not find a header row containing Book ID.',
+          'ردیف سرستون‌ها پیدا نشد؛ ستون شناسه کتاب (Book ID) الزامی است.',
         );
       }
 
       if (!headers.containsKey('translatedTitle')) {
         throw StateError(
-          'The Excel file must contain the translated title column.',
+          'ستون عنوان در زبان ترجمه در فایل اکسل وجود ندارد.',
         );
       }
 
@@ -176,34 +163,24 @@ class _AdminExcelImportScreenState
       for (var i = headerIndex + 1; i < allRows.length; i++) {
         final raw = allRows[i];
 
-        if (raw.every(
-          (cell) => _cell(cell).trim().isEmpty,
-        )) {
+        if (raw.every((cell) => _cell(cell).trim().isEmpty)) {
           continue;
         }
 
         String field(String key) {
           final column = headers[key];
-
-          if (column == null || column >= raw.length) {
-            return '';
-          }
-
+          if (column == null || column >= raw.length) return '';
           return _cell(raw[column]).trim();
         }
 
         final bookId = field('bookId').toUpperCase();
         final translatedTitle = field('translatedTitle');
         final languageCode = field('languageCode').toLowerCase();
-
         final problems = <String>[];
 
-        if (bookId.isEmpty) {
-          problems.add('Missing Book ID');
-        }
-
+        if (bookId.isEmpty) problems.add('شناسه کتاب وارد نشده است.');
         if (translatedTitle.isEmpty) {
-          problems.add('Missing translated title');
+          problems.add('عنوان در زبان ترجمه وارد نشده است.');
         }
 
         final idMatch =
@@ -211,7 +188,7 @@ class _AdminExcelImportScreenState
 
         if (bookId.isNotEmpty && idMatch == null) {
           problems.add(
-            'Invalid Book ID format. Expected UR0001 style.',
+            'قالب شناسه کتاب معتبر نیست؛ نمونه صحیح UR0001 است.',
           );
         }
 
@@ -249,34 +226,34 @@ class _AdminExcelImportScreenState
           final expectedCode = prefixes[idMatch.group(1)];
 
           if (expectedCode == null) {
-            problems.add('Unsupported Book ID language prefix');
+            problems.add('پیشوند زبان در شناسه کتاب پشتیبانی نمی‌شود.');
           } else if (languageCode.isNotEmpty &&
               languageCode != expectedCode) {
             problems.add(
-              'Book ID prefix does not match languageCode',
+              'پیشوند شناسه کتاب با کد زبان واردشده مطابقت ندارد.',
             );
           }
         }
 
         if (bookId.isNotEmpty && !seen.add(bookId)) {
-          problems.add('Duplicate Book ID in this file');
+          problems.add('این شناسه کتاب در همین فایل تکراری است.');
         }
 
         final fields = <String, String>{
-          'Translated title': translatedTitle,
-          'Persian title': field('persianTitle'),
-          'Author / Compiler': field('author'),
-          'Translator': field('translator'),
-          'Editor': field('editor'),
-          'Publication place': field('publicationPlace'),
-          'Publisher': field('publisher'),
-          'Publication year': field('publicationYear'),
-          'Page count': field('pageCount'),
-          'ISBN': field('isbn'),
-          'Book language': field('language'),
-          'Subjects': field('subjects'),
-          'Hashtags': field('hashtags'),
-          'Summary': field('summary'),
+          'عنوان ترجمه': translatedTitle,
+          'عنوان فارسی': field('persianTitle'),
+          'نویسنده / گردآورنده': field('author'),
+          'مترجم': field('translator'),
+          'ویراستار': field('editor'),
+          'محل نشر': field('publicationPlace'),
+          'ناشر': field('publisher'),
+          'سال انتشار': field('publicationYear'),
+          'تعداد صفحات': field('pageCount'),
+          'شابک': field('isbn'),
+          'زبان کتاب': field('language'),
+          'موضوعات': field('subjects'),
+          'کلیدواژه‌ها': field('hashtags'),
+          'خلاصه کتاب': field('summary'),
         };
 
         final technicalFields = <String, String>{
@@ -303,7 +280,6 @@ class _AdminExcelImportScreenState
       }
 
       if (!mounted) return;
-
       setState(() {
         _fileName = file.name;
         _rows = parsed;
@@ -311,11 +287,8 @@ class _AdminExcelImportScreenState
       });
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
-        _error = error
-            .toString()
-            .replaceFirst('Bad state: ', '');
+        _error = error.toString().replaceFirst('Bad state: ', '');
         _loading = false;
       });
     }
@@ -327,34 +300,32 @@ class _AdminExcelImportScreenState
         .toList(growable: false);
 
     if (validRows.isEmpty) {
-      setState(() {
-        _message = 'There are no valid rows to import.';
-      });
+      setState(() => _message = 'هیچ ردیف معتبری برای ورود وجود ندارد.');
       return;
     }
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirm Excel import'),
-        content: Text(
-          'Import ${validRows.length} valid row(s) into the local '
-          'catalog database?\n\n'
-          'Existing records will be updated by Book ID. '
-          'Blank cells will preserve existing values.',
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تأیید ورود اطلاعات'),
+          content: Text(
+            'تعداد ${validRows.length} رکورد معتبر به پایگاه داده محلی وارد یا به‌روزرسانی می‌شود.\n\n'
+            'تطبیق رکوردها فقط با شناسه کتاب (Book ID) انجام می‌شود. '
+            'خانه‌های خالی اطلاعات قبلی را تغییر نمی‌دهند.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('تأیید و شروع ورود'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, true),
-            child: const Text('Import'),
-          ),
-        ],
       ),
     );
 
@@ -370,72 +341,48 @@ class _AdminExcelImportScreenState
       final records = validRows.map((row) {
         return <String, String>{
           'bookId': row.bookId,
-          'translatedTitle':
-              row.fields['Translated title'] ?? '',
-          'persianTitle':
-              row.fields['Persian title'] ?? '',
-          'author':
-              row.fields['Author / Compiler'] ?? '',
-          'translator':
-              row.fields['Translator'] ?? '',
-          'editor':
-              row.fields['Editor'] ?? '',
-          'publicationPlace':
-              row.fields['Publication place'] ?? '',
-          'publisher':
-              row.fields['Publisher'] ?? '',
-          'publicationYear':
-              row.fields['Publication year'] ?? '',
-          'pageCount':
-              row.fields['Page count'] ?? '',
-          'isbn':
-              row.fields['ISBN'] ?? '',
-          'language':
-              row.fields['Book language'] ?? '',
-          'subjects':
-              row.fields['Subjects'] ?? '',
-          'hashtags':
-              row.fields['Hashtags'] ?? '',
-          'summary':
-              row.fields['Summary'] ?? '',
+          'translatedTitle': row.fields['عنوان ترجمه'] ?? '',
+          'persianTitle': row.fields['عنوان فارسی'] ?? '',
+          'author': row.fields['نویسنده / گردآورنده'] ?? '',
+          'translator': row.fields['مترجم'] ?? '',
+          'editor': row.fields['ویراستار'] ?? '',
+          'publicationPlace': row.fields['محل نشر'] ?? '',
+          'publisher': row.fields['ناشر'] ?? '',
+          'publicationYear': row.fields['سال انتشار'] ?? '',
+          'pageCount': row.fields['تعداد صفحات'] ?? '',
+          'isbn': row.fields['شابک'] ?? '',
+          'language': row.fields['زبان کتاب'] ?? '',
+          'subjects': row.fields['موضوعات'] ?? '',
+          'hashtags': row.fields['کلیدواژه‌ها'] ?? '',
+          'summary': row.fields['خلاصه کتاب'] ?? '',
           ...row.technicalFields,
         };
       }).toList(growable: false);
 
-      final count = await ExcelBibliographyImporter
-          .instance
-          .importRows(records);
+      final count = await ExcelBibliographyImporter.instance.importRows(
+        records,
+      );
 
       if (!mounted) return;
-
       setState(() {
         _importing = false;
-        _message =
-            'Successfully imported or updated $count record(s).';
+        _message = '$count رکورد با موفقیت وارد یا به‌روزرسانی شد.';
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Successfully saved $count record(s).',
-          ),
-        ),
+        SnackBar(content: Text('ذخیره $count رکورد با موفقیت انجام شد.')),
       );
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
         _importing = false;
-        _error = error
-            .toString()
-            .replaceFirst('Bad state: ', '');
+        _error = error.toString().replaceFirst('Bad state: ', '');
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Import failed: $_error'),
-          backgroundColor:
-              Theme.of(context).colorScheme.error,
+          content: Text('ورود اطلاعات ناموفق بود: $_error'),
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -449,19 +396,16 @@ class _AdminExcelImportScreenState
     for (final entry in _aliases.entries) {
       for (final alias in entry.value) {
         final normalized = _normalise(alias);
-
         if (candidate.containsKey(normalized)) {
           result[entry.key] = candidate[normalized]!;
           break;
         }
       }
     }
-
     return result;
   }
 
-  static String _cell(dynamic cell) =>
-      cell?.value?.toString() ?? '';
+  static String _cell(dynamic cell) => cell?.value?.toString() ?? '';
 
   static String _normalise(String value) {
     return value
@@ -469,10 +413,7 @@ class _AdminExcelImportScreenState
         .toLowerCase()
         .replaceAll('ي', 'ی')
         .replaceAll('ك', 'ک')
-        .replaceAll(
-          RegExp(r'[\s_\-./\\()،,:;؛؟]+'),
-          '',
-        );
+        .replaceAll(RegExp(r'[\s_\-./\\()،,:;؛؟]+'), '');
   }
 
   int get _validCount =>
@@ -481,118 +422,379 @@ class _AdminExcelImportScreenState
   int get _invalidCount =>
       _rows.where((row) => row.problems.isNotEmpty).length;
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Excel Import'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const Text(
-            'Select the bibliography Excel file, review its rows, '
-            'and then save valid records into the local database.',
-          ),
-          const SizedBox(height: 18),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed:
-                  (_loading || _importing) ? null : _selectFile,
-              icon: const Icon(Icons.file_open),
-              label: const Text('Select Excel File (.xlsx)'),
-            ),
-          ),
-          if (_loading || _importing) ...[
-            const SizedBox(height: 20),
-            const LinearProgressIndicator(),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _error!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ],
-          if (_message != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _message!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          if (_fileName != null) ...[
-            const SizedBox(height: 18),
-            Text(
-              'File: $_fileName',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _CountChip(label: 'Rows', count: _rows.length),
-                _CountChip(label: 'Valid', count: _validCount),
-                _CountChip(label: 'Invalid', count: _invalidCount),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Confirmation button is now above the preview.
-            if (_validCount > 0) ...[
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed:
-                      _importing ? null : _importRows,
-                  icon: _importing
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Icon(Icons.save_alt),
-                  label: Text(
-                    _importing
-                        ? 'Importing...'
-                        : 'Import valid rows to database',
+  Widget _statCard({
+    required String label,
+    required int count,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withOpacity(0.22)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    count.toString(),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
-                ),
+                  Text(label, style: Theme.of(context).textTheme.bodySmall),
+                ],
               ),
-            ],
-
-            if (_rows.isEmpty)
-              const Text(
-                'No bibliography rows were found below the header.',
-              )
-            else
-              ..._rows.map(
-                (row) => _ImportRowCard(row: row),
-              ),
+            ),
           ],
-          const SizedBox(height: 24),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Safety: Book ID values are preserved. '
-                'Existing internal record IDs are not changed. '
-                'All rows are saved in one database transaction. '
-                'If an error occurs, the transaction is rolled back.',
-              ),
+        ),
+      ),
+    );
+  }
+
+  Widget _notice(String text, {required bool isError}) {
+    final colors = Theme.of(context).colorScheme;
+    final color = isError ? colors.error : colors.primary;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            color: color,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SelectableText(
+              text,
+              style: TextStyle(color: color, height: 1.6),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ورود اطلاعات از اکسل'),
+        centerTitle: false,
+      ),
+      body: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1050),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [
+                        colors.primaryContainer,
+                        colors.surfaceContainerHighest,
+                      ],
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: colors.surface.withOpacity(0.75),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          Icons.drive_folder_upload_outlined,
+                          size: 32,
+                          color: colors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'ورود گروهی کتاب‌شناسی',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'فایل اکسل را انتخاب کنید، ردیف‌ها را بررسی کنید و سپس اطلاعات معتبر را ثبت کنید.',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Card(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.description_outlined,
+                                color: colors.primary),
+                            const SizedBox(width: 10),
+                            Text(
+                              'انتخاب فایل منبع',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'فایل استاندارد با پسوند XLSX را انتخاب کنید. برگه Bibliography در اولویت خواندن قرار دارد.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            height: 1.6,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: (_loading || _importing)
+                                    ? null
+                                    : _selectFile,
+                                icon: _loading
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.folder_open),
+                                label: Text(
+                                  _loading
+                                      ? 'در حال خواندن فایل...'
+                                      : 'انتخاب فایل Excel',
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_fileName != null) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.table_view_outlined),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _fileName!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const Icon(Icons.check_circle,
+                                    color: Colors.green),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (_loading || _importing) ...[
+                  const SizedBox(height: 14),
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 6),
+                  Text(
+                    _loading
+                        ? 'در حال بررسی ساختار فایل...'
+                        : 'در حال ثبت اطلاعات در پایگاه داده...',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 14),
+                  _notice(_error!, isError: true),
+                ],
+                if (_message != null) ...[
+                  const SizedBox(height: 14),
+                  _notice(_message!, isError: false),
+                ],
+                if (_fileName != null) ...[
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'گزارش بررسی فایل',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${_rows.length} ردیف',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      _statCard(
+                        label: 'کل ردیف‌ها',
+                        count: _rows.length,
+                        icon: Icons.list_alt,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      _statCard(
+                        label: 'معتبر',
+                        count: _validCount,
+                        icon: Icons.check_circle_outline,
+                        color: Colors.green,
+                      ),
+                      const SizedBox(width: 10),
+                      _statCard(
+                        label: 'دارای خطا',
+                        count: _invalidCount,
+                        icon: Icons.warning_amber_rounded,
+                        color: colors.error,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  if (_validCount > 0)
+                    FilledButton.icon(
+                      onPressed: _importing ? null : _importRows,
+                      icon: _importing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.save_alt),
+                      label: Text(
+                        _importing
+                            ? 'در حال ثبت...'
+                            : 'ثبت $_validCount ردیف معتبر در پایگاه داده',
+                      ),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                    ),
+                  if (_invalidCount > 0) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'ردیف‌های دارای خطا ثبت نمی‌شوند. جزئیات هر ردیف را باز کنید.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  if (_rows.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(18),
+                        child: Text(
+                          'پس از ردیف سرستون‌ها، رکوردی برای ورود پیدا نشد.',
+                        ),
+                      ),
+                    )
+                  else
+                    ..._rows.map((row) => _ImportRowCard(row: row)),
+                ],
+                const SizedBox(height: 16),
+                Card(
+                  elevation: 0,
+                  color: colors.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.shield_outlined),
+                            SizedBox(width: 9),
+                            Text(
+                              'قواعد ایمنی ورود اطلاعات',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 10),
+                        Text(
+                          '• تطبیق رکوردها فقط بر اساس Book ID انجام می‌شود.\n'
+                          '• شناسه رکوردهای موجود تغییر نمی‌کند.\n'
+                          '• خانه‌های خالی اطلاعات قبلی را پاک نمی‌کنند.\n'
+                          '• ردیف‌های دارای خطا وارد نمی‌شوند.\n'
+                          '• عملیات ثبت در یک تراکنش انجام می‌شود؛ در صورت خطای ثبت، تغییرات تراکنش بازگردانده می‌شود.',
+                          style: TextStyle(height: 1.8),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -614,23 +816,6 @@ class _ImportRow {
   final List<String> problems;
 }
 
-class _CountChip extends StatelessWidget {
-  const _CountChip({
-    required this.label,
-    required this.count,
-  });
-
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Chip(
-      label: Text('$label: $count'),
-    );
-  }
-}
-
 class _ImportRowCard extends StatelessWidget {
   const _ImportRowCard({required this.row});
 
@@ -639,29 +824,52 @@ class _ImportRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final valid = row.problems.isEmpty;
-
-    final color = valid
-        ? Colors.green
-        : Theme.of(context).colorScheme.error;
-
-    final title = row.fields['Translated title'] ?? '';
+    final colors = Theme.of(context).colorScheme;
+    final statusColor = valid ? Colors.green : colors.error;
+    final title = row.fields['عنوان ترجمه'] ?? '';
 
     return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 9),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: statusColor.withOpacity(0.28),
+        ),
+      ),
       child: ExpansionTile(
         leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.12),
-          child: Text(row.excelRow.toString()),
+          backgroundColor: statusColor.withOpacity(0.12),
+          child: Text(
+            row.excelRow.toString(),
+            style: TextStyle(
+              color: statusColor,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
         title: Text(
-          title.isEmpty ? '(Untitled row)' : title,
+          title.isEmpty ? 'بدون عنوان' : title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text('Book ID: ${row.bookId}'),
-        trailing: Text(
-          valid ? 'VALID' : 'INVALID',
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
+        subtitle: Text('شناسه کتاب: ${row.bookId.isEmpty ? "—" : row.bookId}'),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              valid ? Icons.check_circle : Icons.error_outline,
+              color: statusColor,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              valid ? 'معتبر' : 'نیازمند اصلاح',
+              style: TextStyle(
+                color: statusColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
         children: [
           Padding(
@@ -675,7 +883,7 @@ class _ImportRowCard extends StatelessWidget {
                   }
 
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -695,17 +903,55 @@ class _ImportRowCard extends StatelessWidget {
                     ),
                   );
                 }),
-                ...row.problems.map(
-                  (problem) => Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      problem,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                if (row.problems.isNotEmpty) ...[
+                  const Divider(height: 22),
+                  ...row.problems.map(
+                    (problem) => Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            size: 18,
+                            color: colors.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              problem,
+                              style: TextStyle(
+                                color: colors.error,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
+                ],
+                if (row.technicalFields.values.any(
+                  (value) => value.isNotEmpty,
+                )) ...[
+                  const Divider(height: 22),
+                  const Text(
+                    'اطلاعات فنی و پیوست‌ها',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 7),
+                  ...row.technicalFields.entries
+                      .where((entry) => entry.value.isNotEmpty)
+                      .map(
+                        (entry) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: SelectableText(
+                            '${entry.key}: ${entry.value}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ),
+                ],
               ],
             ),
           ),
