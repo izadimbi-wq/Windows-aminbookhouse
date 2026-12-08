@@ -88,6 +88,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
       throw const FormatException('ابتدا فایل DOCX را انتخاب کنید.');
     }
     if (selected.bytes != null) return selected.bytes!;
+
     final path = selected.path;
     if (path == null || path.isEmpty) {
       throw const FormatException('مسیر فایل انتخاب‌شده معتبر نیست.');
@@ -97,6 +98,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
 
   Future<void> _convertAndSave() async {
     if (_isWorking) return;
+
     final title = _titleController.text.trim();
     if (_selectedFile == null) {
       _showError('ابتدا فایل Word را انتخاب کنید.');
@@ -130,7 +132,6 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
         name: suggestedName,
         bytes: epubBytes,
         fileExtension: 'epub',
-        mimeType: 'application/epub+zip',
       );
 
       if (!mounted) return;
@@ -188,8 +189,11 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.menu_book_outlined,
-                                size: 32, color: theme.colorScheme.primary),
+                            Icon(
+                              Icons.menu_book_outlined,
+                              size: 32,
+                              color: theme.colorScheme.primary,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -198,7 +202,10 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                               ),
                             ),
                             Chip(
-                              avatar: const Icon(Icons.offline_bolt, size: 18),
+                              avatar: const Icon(
+                                Icons.offline_bolt,
+                                size: 18,
+                              ),
                               label: const Text('کاملاً آفلاین'),
                             ),
                           ],
@@ -211,9 +218,11 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                         OutlinedButton.icon(
                           onPressed: _isWorking ? null : _pickDocx,
                           icon: const Icon(Icons.upload_file),
-                          label: Text(_selectedFile == null
-                              ? 'انتخاب فایل Word (DOCX)'
-                              : 'انتخاب فایل دیگر'),
+                          label: Text(
+                            _selectedFile == null
+                                ? 'انتخاب فایل Word (DOCX)'
+                                : 'انتخاب فایل دیگر',
+                          ),
                         ),
                         if (_selectedFile != null) ...[
                           const SizedBox(height: 10),
@@ -268,10 +277,14 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                             border: OutlineInputBorder(),
                           ),
                           items: _languages.entries
-                              .map((entry) => DropdownMenuItem<String>(
-                                    value: entry.key,
-                                    child: Text('${entry.value} (${entry.key})'),
-                                  ))
+                              .map(
+                                (entry) => DropdownMenuItem<String>(
+                                  value: entry.key,
+                                  child: Text(
+                                    '${entry.value} (${entry.key})',
+                                  ),
+                                ),
+                              )
                               .toList(),
                           onChanged: _isWorking
                               ? null
@@ -280,7 +293,11 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                                   setState(() {
                                     _language = value;
                                     _rightToLeft = const {
-                                      'fa', 'ar', 'ur', 'ps', 'ku'
+                                      'fa',
+                                      'ar',
+                                      'ur',
+                                      'ps',
+                                      'ku',
                                     }.contains(value);
                                   });
                                 },
@@ -289,11 +306,14 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('چینش راست‌به‌چپ (RTL)'),
-                          subtitle: const Text('برای فارسی، عربی، اردو و زبان‌های راست‌چین'),
+                          subtitle: const Text(
+                            'برای فارسی، عربی، اردو و زبان‌های راست‌چین',
+                          ),
                           value: _rightToLeft,
                           onChanged: _isWorking
                               ? null
-                              : (value) => setState(() => _rightToLeft = value),
+                              : (value) =>
+                                  setState(() => _rightToLeft = value),
                         ),
                         const SizedBox(height: 16),
                         FilledButton.icon(
@@ -302,10 +322,16 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : const Icon(Icons.auto_awesome),
-                          label: Text(_isWorking ? 'در حال تبدیل…' : 'تبدیل و ذخیره EPUB'),
+                          label: Text(
+                            _isWorking
+                                ? 'در حال تبدیل…'
+                                : 'تبدیل و ذخیره EPUB',
+                          ),
                         ),
                         const SizedBox(height: 16),
                         Container(
@@ -320,7 +346,9 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(
-                                _hasError ? Icons.error_outline : Icons.info_outline,
+                                _hasError
+                                    ? Icons.error_outline
+                                    : Icons.info_outline,
                                 color: _hasError
                                     ? theme.colorScheme.onErrorContainer
                                     : theme.colorScheme.onSurfaceVariant,
