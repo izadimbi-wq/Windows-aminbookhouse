@@ -1,4 +1,418 @@
-  static Map<String, int> _detectHeaders(
+import 'package:excel_community/excel_community.dart' hide Border;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../services/excel_bibliography_importer.dart';
+
+class AdminExcelImportScreen extends StatefulWidget {
+  const AdminExcelImportScreen({super.key});
+
+  @override
+  State<AdminExcelImportScreen> createState() =>
+      _AdminExcelImportScreenState();
+}
+
+class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
+  bool _loading = false;
+  bool _importing = false;
+
+  String? _fileName;
+  String? _error;
+  String? _message;
+
+  List<_ImportRow> _rows = [];
+
+  // Pagination
+  int _pageSize = 50;
+  int _currentPage = 0;
+
+  int get _pageCount =>
+      _rows.isEmpty ? 1 : (_rows.length / _pageSize).ceil();
+
+  int get _pageStart => _currentPage * _pageSize;
+
+  int get _pageEnd =>
+      (_pageStart + _pageSize).clamp(0, _rows.length);
+
+  List<_ImportRow> get _visibleRows =>
+      _rows.sublist(_pageStart, _pageEnd);
+
+  static const Map<String, List<String>> _aliases = {
+    'recordId': [
+      'Record ID', 'Record Id', 'شناسه رکورد',
+    ],
+    'bookId': [
+      'Book ID', 'Book id', 'BookID',
+      'شناسه کتاب', 'کد کتاب',
+    ],
+    'translatedTitle': [
+      'Title', 'Translated Title',
+      'Title in Translation Language',
+      'عنوان در زبان ترجمه', 'عنوان ترجمه',
+    ],
+    'persianTitle': [
+      'Persian Title', 'Farsi Title', 'عنوان فارسی',
+    ],
+    'author': [
+      'Author', 'Author / Compiler',
+      'Author / Collector', 'نویسنده',
+      'نویسنده گردآورنده', 'نویسنده / گردآورنده',
+    ],
+    'translator': ['Translator', 'مترجم'],
+    'editor': ['Editor', 'ویراستار'],
+    'publicationPlace': [
+      'Publication Place', 'Place of Publication', 'محل نشر',
+    ],
+    'publisher': ['Publisher', 'ناشر'],
+    'publicationYear': [
+      'Publication Year', 'Year', 'سال انتشار',
+    ],
+    'pageCount': [
+      'Page Count', 'Pages', 'Number of Pages',
+      'تعداد صفحات', 'تعداد صفحه',
+    ],
+    'isbn': ['ISBN', 'شابک', 'شابک (ISBN)'],
+    'language': ['Language', 'Book Language', 'زبان کتاب'],
+    'subjects': ['Subjects', 'موضوعات', 'موضوع'],
+    'hashtags': [
+      'Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ',
+      'Keywords', 'Keyword', 'کلیدواژه‌ها', 'کلیدواژه ها',
+    ],
+    'summary': [
+      'Summary', 'Book Summary', 'Introduction',
+      'خلاصه کتاب', 'خلاصه',
+    ],
+    'workId': [
+      'workId', 'WorkId', 'Work ID', 'شناسه اثر اصلی',
+    ],
+    'languageCode': [
+      'languageCode', 'Language Code', 'کد زبان',
+    ],
+    'pdfAssetPath': [
+      'pdfAssetPath', 'PDF Asset Path', 'مسیر فایل PDF',
+    ],
+    'pdfRemoteId': [
+      'pdfRemoteId', 'PDF Remote ID', 'شناسه PDF آنلاین',
+    ],
+    'coverImagePath': [
+      'coverImagePath', 'Cover Image Path', 'مسیر تصویر جلد',
+    ],
+    'status': ['status', 'وضعیت'],
+    'sourcePage': ['sourcePage', 'Source Page', 'صفحه منبع'],
+    'clearFields': ['clearFields', 'Clear Fields'],
+  };
+
+  Future<void> _selectFile() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _message = null;
+      _rows = [];
+      _fileName = null;
+      _currentPage = 0;
+    });
+
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['xlsx'],
+        withData: true,
+      );
+
+      if (result == null || result.files.isEmpty) {
+        if (mounted) {
+          setState(() => _loading = false);
+        }
+        return;
+      }
+
+      final file = result.files.single;
+      final bytes = file.bytes;
+
+      if (bytes == null || bytes.isEmpty) {
+        throw StateError('فایل انتخاب‌شده قابل خواندن نیست.');
+      }
+
+      final workbook = Excel.decodeBytes(bytes);
+
+      if (workbook.tables.isEmpty) {
+        throw StateError('فایل اکسل هیچ برگه قابل خواندنی ندارد.');
+      }
+
+      final sheet = workbook.tables['Bibliography'] ??
+          workbook.tables.values.first;
+
+      final allRows = sheet.rows;
+
+      var headerIndex = -1;
+      final headers = <String, int>{};
+
+      for (var i = 0; i < allRows.length; i++) {
+        final candidate = <String, int>{};
+
+        for (var c = 0; c < allRows[i].length; c++) {
+          final value = _normalise(_cell(allRows[i][c]));
+
+          if (value.isNotEmpty) {
+            candidate[value] = c;
+          }
+        }
+
+        final detected = _detectHeaders(candidate);
+
+        if (detected.containsKey('bookId')) {
+          headerIndex = i;
+          headers.addAll(detected);
+          break;
+        }
+      }
+
+      if (headerIndex < 0) {
+        throw StateError(
+          'ردیف سرستون‌ها پیدا نشد؛ ستون شناسه کتاب (Book ID) الزامی است.',
+        );
+      }
+
+      if (!headers.containsKey('translatedTitle')) {
+        throw StateError(
+          'ستون عنوان در زبان ترجمه در فایل اکسل وجود ندارد.',
+        );
+      }
+
+      final seen = <String>{};
+      final parsed = <_ImportRow>[];
+
+      for (var i = headerIndex + 1; i < allRows.length; i++) {
+        final raw = allRows[i];
+
+        if (raw.every((cell) => _cell(cell).trim().isEmpty)) {
+          continue;
+        }
+
+        String field(String key) {
+          final column = headers[key];
+
+          if (column == null || column >= raw.length) {
+            return '';
+          }
+
+          return _cell(raw[column]).trim();
+        }
+
+        final bookId = field('bookId').toUpperCase();
+        final translatedTitle = field('translatedTitle');
+        final languageCode = field('languageCode').toLowerCase();
+
+        final problems = <String>[];
+
+        if (bookId.isEmpty) {
+          problems.add('شناسه کتاب وارد نشده است.');
+        }
+
+        if (translatedTitle.isEmpty) {
+          problems.add('عنوان در زبان ترجمه وارد نشده است.');
+        }
+
+        final idMatch =
+            RegExp(r'^([A-Z]{2})(\d{4})$').firstMatch(bookId);
+
+        if (bookId.isNotEmpty && idMatch == null) {
+          problems.add(
+            'قالب شناسه کتاب معتبر نیست؛ نمونه صحیح UR0001 است.',
+          );
+        }
+
+        if (idMatch != null) {
+          const prefixes = {
+            'AR': 'ar', 'EN': 'en', 'FA': 'fa',
+            'UR': 'ur', 'TR': 'tr', 'KK': 'kk',
+            'HA': 'ha', 'SW': 'sw', 'PS': 'ps',
+            'KU': 'ku', 'KS': 'ku-sor', 'SQ': 'sq',
+            'DE': 'de', 'ES': 'es', 'IT': 'it',
+            'SV': 'sv', 'MS': 'ms', 'BN': 'bn',
+            'BS': 'bs', 'AZ': 'az', 'TH': 'th',
+            'ZH': 'zh', 'RU': 'ru', 'FR': 'fr',
+            'HI': 'hi', 'PT': 'pt', 'EL': 'el',
+          };
+
+          final expectedCode = prefixes[idMatch.group(1)];
+
+          if (expectedCode == null) {
+            problems.add(
+              'پیشوند زبان در شناسه کتاب پشتیبانی نمی‌شود.',
+            );
+          } else if (languageCode.isNotEmpty &&
+              languageCode != expectedCode) {
+            problems.add(
+              'پیشوند شناسه کتاب با کد زبان واردشده مطابقت ندارد.',
+            );
+          }
+        }
+
+        if (bookId.isNotEmpty && !seen.add(bookId)) {
+          problems.add('این شناسه کتاب در همین فایل تکراری است.');
+        }
+
+        final fields = <String, String>{
+          'عنوان ترجمه': translatedTitle,
+          'عنوان فارسی': field('persianTitle'),
+          'نویسنده / گردآورنده': field('author'),
+          'مترجم': field('translator'),
+          'ویراستار': field('editor'),
+          'محل نشر': field('publicationPlace'),
+          'ناشر': field('publisher'),
+          'سال انتشار': field('publicationYear'),
+          'تعداد صفحات': field('pageCount'),
+          'شابک': field('isbn'),
+          'زبان کتاب': field('language'),
+          'موضوعات': field('subjects'),
+          'کلیدواژه‌ها': field('hashtags'),
+          'خلاصه کتاب': field('summary'),
+        };
+
+        final technicalFields = <String, String>{
+          'recordId': field('recordId'),
+          'workId': field('workId'),
+          'languageCode': field('languageCode'),
+          'pdfAssetPath': field('pdfAssetPath'),
+          'pdfRemoteId': field('pdfRemoteId'),
+          'coverImagePath': field('coverImagePath'),
+          'status': field('status'),
+          'sourcePage': field('sourcePage'),
+          'clearFields': field('clearFields'),
+        };
+
+        parsed.add(
+          _ImportRow(
+            excelRow: i + 1,
+            bookId: bookId,
+            fields: fields,
+            technicalFields: technicalFields,
+            problems: problems,
+          ),
+        );
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _fileName = file.name;
+        _rows = parsed;
+        _currentPage = 0;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = error.toString().replaceFirst('Bad state: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _importRows() async {
+    final validRows = _rows
+        .where((row) => row.problems.isEmpty)
+        .toList(growable: false);
+
+    if (validRows.isEmpty) {
+      setState(() {
+        _message = 'هیچ ردیف معتبری برای ورود وجود ندارد.';
+      });
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تأیید ورود اطلاعات'),
+          content: Text(
+            'تعداد ${validRows.length} رکورد معتبر به پایگاه داده محلی وارد یا به‌روزرسانی می‌شود.\n\n'
+            'تطبیق رکوردها فقط با شناسه کتاب (Book ID) انجام می‌شود. '
+            'خانه‌های خالی اطلاعات قبلی را تغییر نمی‌دهند.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, false),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, true),
+              child: const Text('تأیید و شروع ورود'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _importing = true;
+      _error = null;
+      _message = null;
+    });
+
+    try {
+      final records = validRows.map((row) {
+        return <String, String>{
+          'bookId': row.bookId,
+          'translatedTitle': row.fields['عنوان ترجمه'] ?? '',
+          'persianTitle': row.fields['عنوان فارسی'] ?? '',
+          'author': row.fields['نویسنده / گردآورنده'] ?? '',
+          'translator': row.fields['مترجم'] ?? '',
+          'editor': row.fields['ویراستار'] ?? '',
+          'publicationPlace': row.fields['محل نشر'] ?? '',
+          'publisher': row.fields['ناشر'] ?? '',
+          'publicationYear': row.fields['سال انتشار'] ?? '',
+          'pageCount': row.fields['تعداد صفحات'] ?? '',
+          'isbn': row.fields['شابک'] ?? '',
+          'language': row.fields['زبان کتاب'] ?? '',
+          'subjects': row.fields['موضوعات'] ?? '',
+          'hashtags': row.fields['کلیدواژه‌ها'] ?? '',
+          'summary': row.fields['خلاصه کتاب'] ?? '',
+          ...row.technicalFields,
+        };
+      }).toList(growable: false);
+
+      final count =
+          await ExcelBibliographyImporter.instance.importRows(records);
+
+      if (!mounted) return;
+
+      setState(() {
+        _importing = false;
+        _message =
+            '$count رکورد با موفقیت وارد یا به‌روزرسانی شد.';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('ذخیره $count رکورد با موفقیت انجام شد.'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _importing = false;
+        _error = error.toString().replaceFirst('Bad state: ', '');
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('ورود اطلاعات ناموفق بود: $_error'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+static Map<String, int> _detectHeaders(
     Map<String, int> candidate,
   ) {
     final result = <String, int>{};
