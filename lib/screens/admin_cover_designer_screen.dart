@@ -172,11 +172,11 @@ class _AdminCoverDesignerScreenState
       final pdfBytes = await document.save();
 
       await FileSaver.instance.saveFile(
-        name: 'aminbookhouse_cover',
-        bytes: pdfBytes,
-        ext: 'pdf',
-        mimeType: MimeType.pdf,
-      );
+  name: 'aminbookhouse_cover',
+  bytes: pdfBytes,
+  fileExtension: 'pdf',
+  mimeType: MimeType.pdf,
+);
 
       _showMessage('خروجی PDF آماده شد.');
     } catch (e) {
