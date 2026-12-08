@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../services/admin_bibliography_export_service.dart';
 
 /// Administrative Excel export screen.
-/// Keeps the existing export service and its four supported filters intact.
 class AdminExcelExportScreen extends StatefulWidget {
   const AdminExcelExportScreen({super.key});
 
@@ -17,6 +16,10 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
   final _persianTitleController = TextEditingController();
   final _subjectsController = TextEditingController();
   final _hashtagsController = TextEditingController();
+  final _bookIdController = TextEditingController();
+  final _languageController = TextEditingController();
+  final _authorController = TextEditingController();
+  final _publisherController = TextEditingController();
 
   bool _loading = false;
   String? _message;
@@ -28,6 +31,10 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
     _persianTitleController.dispose();
     _subjectsController.dispose();
     _hashtagsController.dispose();
+    _bookIdController.dispose();
+    _languageController.dispose();
+    _authorController.dispose();
+    _publisherController.dispose();
     super.dispose();
   }
 
@@ -47,6 +54,10 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
         persianTitle: _persianTitleController.text,
         subjects: _subjectsController.text,
         hashtags: _hashtagsController.text,
+        bookId: _bookIdController.text,
+        language: _languageController.text,
+        author: _authorController.text,
+        publisher: _publisherController.text,
       );
 
       if (!mounted) return;
@@ -68,6 +79,10 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
     _persianTitleController.clear();
     _subjectsController.clear();
     _hashtagsController.clear();
+    _bookIdController.clear();
+    _languageController.clear();
+    _authorController.clear();
+    _publisherController.clear();
     setState(() {
       _message = null;
       _error = null;
@@ -228,7 +243,7 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'می‌توانید یک یا چند فیلتر را هم‌زمان وارد کنید. خالی گذاشتن همه فیلترها، تمام رکوردها را صادر می‌کند.',
+                          'می‌توانید یک یا چند فیلتر را هم‌زمان وارد کنید. فیلترها به‌صورت ترکیبی اعمال می‌شوند. خالی گذاشتن همه فیلترها، تمام رکوردها را صادر می‌کند.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             height: 1.6,
@@ -266,6 +281,45 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
                           controller: _hashtagsController,
                           icon: Icons.tag,
                         ),
+                        const Divider(height: 32),
+                        Text(
+                          'فیلترهای تکمیلی',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _filterField(
+                          label: 'شناسه کتاب (Book ID)',
+                          hint: 'مثلاً UR0001',
+                          helper: 'جست‌وجو بر اساس شناسه کتاب',
+                          controller: _bookIdController,
+                          icon: Icons.qr_code,
+                        ),
+                        const SizedBox(height: 18),
+                        _filterField(
+                          label: 'زبان کتاب یا کد زبان',
+                          hint: 'مثلاً English یا en',
+                          helper: 'جست‌وجو در نام زبان و کد زبان',
+                          controller: _languageController,
+                          icon: Icons.language,
+                        ),
+                        const SizedBox(height: 18),
+                        _filterField(
+                          label: 'نویسنده یا گردآورنده',
+                          hint: 'نام نویسنده',
+                          helper: 'جست‌وجو در نام نویسنده یا گردآورنده',
+                          controller: _authorController,
+                          icon: Icons.person_outline,
+                        ),
+                        const SizedBox(height: 18),
+                        _filterField(
+                          label: 'ناشر',
+                          hint: 'نام ناشر',
+                          helper: 'جست‌وجو در نام ناشر',
+                          controller: _publisherController,
+                          icon: Icons.business_outlined,
+                        ),
                         const SizedBox(height: 24),
                         Row(
                           children: [
@@ -282,7 +336,9 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
                                       )
                                     : const Icon(Icons.file_download_outlined),
                                 label: Text(
-                                  _loading ? 'در حال ساخت فایل...' : 'دریافت فایل اکسل',
+                                  _loading
+                                      ? 'در حال ساخت فایل...'
+                                      : 'دریافت فایل اکسل',
                                 ),
                                 style: FilledButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
