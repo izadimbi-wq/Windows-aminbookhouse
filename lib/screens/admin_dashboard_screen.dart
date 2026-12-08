@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -7,6 +6,7 @@ import 'catalog_screen.dart';
 import 'admine_xcelI_import_screen.dart';
 import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
+import 'admin_book_mockup_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -194,6 +194,14 @@ class _AdminDashboardScreenState
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const AndroidReleaseScreen(),
+      ),
+    );
+  }
+
+  void _openBookMockup() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminBookMockupScreen(),
       ),
     );
   }
@@ -386,6 +394,15 @@ class _AdminDashboardScreenState
             title: 'Manage Book Records',
             description: 'View, add, edit and delete book records.',
             onTap: _openBookRecords,
+          ),
+
+          _dashboardCard(
+            icon: Icons.auto_awesome,
+            title: 'Book Cover Mockup',
+            description:
+                'Create a transparent PNG mockup with one standing book and three stacked books; configure spine direction and thickness.',
+            onTap: _openBookMockup,
+            color: Colors.deepPurple,
           ),
 
           _dashboardCard(
