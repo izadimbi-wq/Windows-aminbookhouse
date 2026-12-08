@@ -1,393 +1,3 @@
-import 'package:excel_community/excel_community.dart' hide Border;
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
-
-import '../services/excel_bibliography_importer.dart';
-
-class AdminExcelImportScreen extends StatefulWidget {
-  const AdminExcelImportScreen({super.key});
-
-  @override
-  State<AdminExcelImportScreen> createState() =>
-      _AdminExcelImportScreenState();
-}
-
-class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
-  bool _loading = false;
-  bool _importing = false;
-
-  String? _fileName;
-  String? _error;
-  String? _message;
-
-  List<_ImportRow> _rows = [];
-
-  static const Map<String, List<String>> _aliases = {
-    'recordId': [
-      'Record ID', 'Record Id', 'شناسه رکورد',
-    ],
-    'bookId': [
-      'Book ID', 'Book id', 'BookID',
-      'شناسه کتاب', 'کد کتاب',
-    ],
-    'translatedTitle': [
-      'Title', 'Translated Title',
-      'Title in Translation Language',
-      'عنوان در زبان ترجمه', 'عنوان ترجمه',
-    ],
-    'persianTitle': [
-      'Persian Title', 'Farsi Title', 'عنوان فارسی',
-    ],
-    'author': [
-      'Author', 'Author / Compiler',
-      'Author / Collector', 'نویسنده',
-      'نویسنده گردآورنده', 'نویسنده / گردآورنده',
-    ],
-    'translator': ['Translator', 'مترجم'],
-    'editor': ['Editor', 'ویراستار'],
-    'publicationPlace': [
-      'Publication Place', 'Place of Publication', 'محل نشر',
-    ],
-    'publisher': ['Publisher', 'ناشر'],
-    'publicationYear': [
-      'Publication Year', 'Year', 'سال انتشار',
-    ],
-    'pageCount': [
-      'Page Count', 'Pages', 'Number of Pages',
-      'تعداد صفحات', 'تعداد صفحه',
-    ],
-    'isbn': ['ISBN', 'شابک', 'شابک (ISBN)'],
-    'language': ['Language', 'Book Language', 'زبان کتاب'],
-    'subjects': ['Subjects', 'موضوعات', 'موضوع'],
-    'hashtags': [
-      'Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ',
-      'Keywords', 'Keyword', 'کلیدواژه‌ها', 'کلیدواژه ها',
-    ],
-    'summary': [
-      'Summary', 'Book Summary', 'Introduction',
-      'خلاصه کتاب', 'خلاصه',
-    ],
-    'workId': [
-      'workId', 'WorkId', 'Work ID', 'شناسه اثر اصلی',
-    ],
-    'languageCode': [
-      'languageCode', 'Language Code', 'کد زبان',
-    ],
-    'pdfAssetPath': [
-      'pdfAssetPath', 'PDF Asset Path', 'مسیر فایل PDF',
-    ],
-    'pdfRemoteId': [
-      'pdfRemoteId', 'PDF Remote ID', 'شناسه PDF آنلاین',
-    ],
-    'coverImagePath': [
-      'coverImagePath', 'Cover Image Path', 'مسیر تصویر جلد',
-    ],
-    'status': ['status', 'وضعیت'],
-    'sourcePage': ['sourcePage', 'Source Page', 'صفحه منبع'],
-    'clearFields': ['clearFields', 'Clear Fields'],
-  };
-
-  Future<void> _selectFile() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-      _message = null;
-      _rows = [];
-      _fileName = null;
-    });
-
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['xlsx'],
-        withData: true,
-      );
-
-      if (result == null || result.files.isEmpty) {
-        if (mounted) setState(() => _loading = false);
-        return;
-      }
-
-      final file = result.files.single;
-      final bytes = file.bytes;
-
-      if (bytes == null || bytes.isEmpty) {
-        throw StateError('فایل انتخاب‌شده قابل خواندن نیست.');
-      }
-
-      final workbook = Excel.decodeBytes(bytes);
-
-      if (workbook.tables.isEmpty) {
-        throw StateError('فایل اکسل هیچ برگه قابل خواندنی ندارد.');
-      }
-
-      // Prefer the agreed import sheet. Fall back only if it is absent.
-      final sheet = workbook.tables['Bibliography'] ??
-          workbook.tables.values.first;
-      final allRows = sheet.rows;
-
-      var headerIndex = -1;
-      final headers = <String, int>{};
-
-      for (var i = 0; i < allRows.length; i++) {
-        final candidate = <String, int>{};
-
-        for (var c = 0; c < allRows[i].length; c++) {
-          final value = _normalise(_cell(allRows[i][c]));
-          if (value.isNotEmpty) candidate[value] = c;
-        }
-
-        final detected = _detectHeaders(candidate);
-        if (detected.containsKey('bookId')) {
-          headerIndex = i;
-          headers.addAll(detected);
-          break;
-        }
-      }
-
-      if (headerIndex < 0) {
-        throw StateError(
-          'ردیف سرستون‌ها پیدا نشد؛ ستون شناسه کتاب (Book ID) الزامی است.',
-        );
-      }
-
-      if (!headers.containsKey('translatedTitle')) {
-        throw StateError(
-          'ستون عنوان در زبان ترجمه در فایل اکسل وجود ندارد.',
-        );
-      }
-
-      final seen = <String>{};
-      final parsed = <_ImportRow>[];
-
-      for (var i = headerIndex + 1; i < allRows.length; i++) {
-        final raw = allRows[i];
-
-        if (raw.every((cell) => _cell(cell).trim().isEmpty)) {
-          continue;
-        }
-
-        String field(String key) {
-          final column = headers[key];
-          if (column == null || column >= raw.length) return '';
-          return _cell(raw[column]).trim();
-        }
-
-        final bookId = field('bookId').toUpperCase();
-        final translatedTitle = field('translatedTitle');
-        final languageCode = field('languageCode').toLowerCase();
-        final problems = <String>[];
-
-        if (bookId.isEmpty) problems.add('شناسه کتاب وارد نشده است.');
-        if (translatedTitle.isEmpty) {
-          problems.add('عنوان در زبان ترجمه وارد نشده است.');
-        }
-
-        final idMatch =
-            RegExp(r'^([A-Z]{2})(\d{4})$').firstMatch(bookId);
-
-        if (bookId.isNotEmpty && idMatch == null) {
-          problems.add(
-            'قالب شناسه کتاب معتبر نیست؛ نمونه صحیح UR0001 است.',
-          );
-        }
-
-        if (idMatch != null) {
-          const prefixes = {
-            'AR': 'ar',
-            'EN': 'en',
-            'FA': 'fa',
-            'UR': 'ur',
-            'TR': 'tr',
-            'KK': 'kk',
-            'HA': 'ha',
-            'SW': 'sw',
-            'PS': 'ps',
-            'KU': 'ku',
-            'KS': 'ku-sor',
-            'SQ': 'sq',
-            'DE': 'de',
-            'ES': 'es',
-            'IT': 'it',
-            'SV': 'sv',
-            'MS': 'ms',
-            'BN': 'bn',
-            'BS': 'bs',
-            'AZ': 'az',
-            'TH': 'th',
-            'ZH': 'zh',
-            'RU': 'ru',
-            'FR': 'fr',
-            'HI': 'hi',
-            'PT': 'pt',
-            'EL': 'el',
-          };
-
-          final expectedCode = prefixes[idMatch.group(1)];
-
-          if (expectedCode == null) {
-            problems.add('پیشوند زبان در شناسه کتاب پشتیبانی نمی‌شود.');
-          } else if (languageCode.isNotEmpty &&
-              languageCode != expectedCode) {
-            problems.add(
-              'پیشوند شناسه کتاب با کد زبان واردشده مطابقت ندارد.',
-            );
-          }
-        }
-
-        if (bookId.isNotEmpty && !seen.add(bookId)) {
-          problems.add('این شناسه کتاب در همین فایل تکراری است.');
-        }
-
-        final fields = <String, String>{
-          'عنوان ترجمه': translatedTitle,
-          'عنوان فارسی': field('persianTitle'),
-          'نویسنده / گردآورنده': field('author'),
-          'مترجم': field('translator'),
-          'ویراستار': field('editor'),
-          'محل نشر': field('publicationPlace'),
-          'ناشر': field('publisher'),
-          'سال انتشار': field('publicationYear'),
-          'تعداد صفحات': field('pageCount'),
-          'شابک': field('isbn'),
-          'زبان کتاب': field('language'),
-          'موضوعات': field('subjects'),
-          'کلیدواژه‌ها': field('hashtags'),
-          'خلاصه کتاب': field('summary'),
-        };
-
-        final technicalFields = <String, String>{
-          'recordId': field('recordId'),
-          'workId': field('workId'),
-          'languageCode': field('languageCode'),
-          'pdfAssetPath': field('pdfAssetPath'),
-          'pdfRemoteId': field('pdfRemoteId'),
-          'coverImagePath': field('coverImagePath'),
-          'status': field('status'),
-          'sourcePage': field('sourcePage'),
-          'clearFields': field('clearFields'),
-        };
-
-        parsed.add(
-          _ImportRow(
-            excelRow: i + 1,
-            bookId: bookId,
-            fields: fields,
-            technicalFields: technicalFields,
-            problems: problems,
-          ),
-        );
-      }
-
-      if (!mounted) return;
-      setState(() {
-        _fileName = file.name;
-        _rows = parsed;
-        _loading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _error = error.toString().replaceFirst('Bad state: ', '');
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _importRows() async {
-    final validRows = _rows
-        .where((row) => row.problems.isEmpty)
-        .toList(growable: false);
-
-    if (validRows.isEmpty) {
-      setState(() => _message = 'هیچ ردیف معتبری برای ورود وجود ندارد.');
-      return;
-    }
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('تأیید ورود اطلاعات'),
-          content: Text(
-            'تعداد ${validRows.length} رکورد معتبر به پایگاه داده محلی وارد یا به‌روزرسانی می‌شود.\n\n'
-            'تطبیق رکوردها فقط با شناسه کتاب (Book ID) انجام می‌شود. '
-            'خانه‌های خالی اطلاعات قبلی را تغییر نمی‌دهند.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('انصراف'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('تأیید و شروع ورود'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    setState(() {
-      _importing = true;
-      _error = null;
-      _message = null;
-    });
-
-    try {
-      final records = validRows.map((row) {
-        return <String, String>{
-          'bookId': row.bookId,
-          'translatedTitle': row.fields['عنوان ترجمه'] ?? '',
-          'persianTitle': row.fields['عنوان فارسی'] ?? '',
-          'author': row.fields['نویسنده / گردآورنده'] ?? '',
-          'translator': row.fields['مترجم'] ?? '',
-          'editor': row.fields['ویراستار'] ?? '',
-          'publicationPlace': row.fields['محل نشر'] ?? '',
-          'publisher': row.fields['ناشر'] ?? '',
-          'publicationYear': row.fields['سال انتشار'] ?? '',
-          'pageCount': row.fields['تعداد صفحات'] ?? '',
-          'isbn': row.fields['شابک'] ?? '',
-          'language': row.fields['زبان کتاب'] ?? '',
-          'subjects': row.fields['موضوعات'] ?? '',
-          'hashtags': row.fields['کلیدواژه‌ها'] ?? '',
-          'summary': row.fields['خلاصه کتاب'] ?? '',
-          ...row.technicalFields,
-        };
-      }).toList(growable: false);
-
-      final count = await ExcelBibliographyImporter.instance.importRows(
-        records,
-      );
-
-      if (!mounted) return;
-      setState(() {
-        _importing = false;
-        _message = '$count رکورد با موفقیت وارد یا به‌روزرسانی شد.';
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ذخیره $count رکورد با موفقیت انجام شد.')),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _importing = false;
-        _error = error.toString().replaceFirst('Bad state: ', '');
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('ورود اطلاعات ناموفق بود: $_error'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-    }
-  }
-
   static Map<String, int> _detectHeaders(
     Map<String, int> candidate,
   ) {
@@ -396,16 +6,19 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
     for (final entry in _aliases.entries) {
       for (final alias in entry.value) {
         final normalized = _normalise(alias);
+
         if (candidate.containsKey(normalized)) {
           result[entry.key] = candidate[normalized]!;
           break;
         }
       }
     }
+
     return result;
   }
 
-  static String _cell(dynamic cell) => cell?.value?.toString() ?? '';
+  static String _cell(dynamic cell) =>
+      cell?.value?.toString() ?? '';
 
   static String _normalise(String value) {
     return value
@@ -422,6 +35,119 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
   int get _invalidCount =>
       _rows.where((row) => row.problems.isNotEmpty).length;
 
+  void _goToPage(int page) {
+    setState(() {
+      _currentPage = page.clamp(0, _pageCount - 1);
+    });
+  }
+
+  Widget _paginationControls() {
+    final colors = Theme.of(context).colorScheme;
+
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('رکورد در هر صفحه:'),
+                    const SizedBox(width: 8),
+                    DropdownButton<int>(
+                      value: _pageSize,
+                      items: const [
+                        DropdownMenuItem(
+                          value: 50,
+                          child: Text('۵۰'),
+                        ),
+                        DropdownMenuItem(
+                          value: 100,
+                          child: Text('۱۰۰'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+
+                        setState(() {
+                          _pageSize = value;
+                          _currentPage = 0;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+                Text(
+                  'نمایش ${_rows.isEmpty ? 0 : _pageStart + 1} تا '
+                  '$_pageEnd از ${_rows.length} رکورد',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'صفحه اول',
+                  onPressed: _currentPage == 0
+                      ? null
+                      : () => _goToPage(0),
+                  icon: const Icon(Icons.first_page),
+                ),
+                IconButton(
+                  tooltip: 'صفحه قبل',
+                  onPressed: _currentPage == 0
+                      ? null
+                      : () => _goToPage(_currentPage - 1),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'صفحه ${_currentPage + 1} از $_pageCount',
+                    style: TextStyle(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'صفحه بعد',
+                  onPressed: _currentPage >= _pageCount - 1
+                      ? null
+                      : () => _goToPage(_currentPage + 1),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+                IconButton(
+                  tooltip: 'صفحه آخر',
+                  onPressed: _currentPage >= _pageCount - 1
+                      ? null
+                      : () => _goToPage(_pageCount - 1),
+                  icon: const Icon(Icons.last_page),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _statCard({
     required String label,
     required int count,
@@ -430,7 +156,10 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
   }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 14,
+        ),
         decoration: BoxDecoration(
           color: color.withOpacity(0.08),
           borderRadius: BorderRadius.circular(14),
@@ -451,7 +180,10 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                   ),
-                  Text(label, style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),
@@ -464,6 +196,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
   Widget _notice(String text, {required bool isError}) {
     final colors = Theme.of(context).colorScheme;
     final color = isError ? colors.error : colors.primary;
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -475,7 +208,9 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            isError ? Icons.error_outline : Icons.check_circle_outline,
+            isError
+                ? Icons.error_outline
+                : Icons.check_circle_outline,
             color: color,
           ),
           const SizedBox(width: 10),
@@ -571,8 +306,10 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.description_outlined,
-                                color: colors.primary),
+                            Icon(
+                              Icons.description_outlined,
+                              color: colors.primary,
+                            ),
                             const SizedBox(width: 10),
                             Text(
                               'انتخاب فایل منبع',
@@ -591,35 +328,29 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: (_loading || _importing)
-                                    ? null
-                                    : _selectFile,
-                                icon: _loading
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.folder_open),
-                                label: Text(
-                                  _loading
-                                      ? 'در حال خواندن فایل...'
-                                      : 'انتخاب فایل Excel',
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 15,
+                        OutlinedButton.icon(
+                          onPressed: (_loading || _importing)
+                              ? null
+                              : _selectFile,
+                          icon: _loading
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
                                   ),
-                                ),
-                              ),
+                                )
+                              : const Icon(Icons.folder_open),
+                          label: Text(
+                            _loading
+                                ? 'در حال خواندن فایل...'
+                                : 'انتخاب فایل Excel',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 15,
                             ),
-                          ],
+                          ),
                         ),
                         if (_fileName != null) ...[
                           const SizedBox(height: 14),
@@ -640,8 +371,10 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                const Icon(Icons.check_circle,
-                                    color: Colors.green),
+                                const Icon(
+                                  Icons.check_circle,
+                                  color: Colors.green,
+                                ),
                               ],
                             ),
                           ),
@@ -753,8 +486,15 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
                         ),
                       ),
                     )
-                  else
-                    ..._rows.map((row) => _ImportRowCard(row: row)),
+                  else ...[
+                    _paginationControls(),
+                    const SizedBox(height: 8),
+                    ..._visibleRows.map(
+                      (row) => _ImportRowCard(row: row),
+                    ),
+                    const SizedBox(height: 8),
+                    _paginationControls(),
+                  ],
                 ],
                 const SizedBox(height: 16),
                 Card(
@@ -774,7 +514,9 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
                             SizedBox(width: 9),
                             Text(
                               'قواعد ایمنی ورود اطلاعات',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -853,7 +595,9 @@ class _ImportRowCard extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text('شناسه کتاب: ${row.bookId.isEmpty ? "—" : row.bookId}'),
+        subtitle: Text(
+          'شناسه کتاب: ${row.bookId.isEmpty ? "—" : row.bookId}',
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
