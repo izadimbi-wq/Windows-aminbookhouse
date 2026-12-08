@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/pdf_source.dart';
 
 /// In-app PDF reader.
-/// Android uses PdfViewPinch; Windows uses the Windows-compatible PdfView.
+/// Android keeps PdfViewPinch. Windows uses PdfView with an explicit renderer.
 class PdfReaderScreen extends StatefulWidget {
   const PdfReaderScreen({
     required this.title,
@@ -51,7 +51,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _initializeReader() async {
     var initialPage = 1;
 
-    // Reading progress is optional. A preferences failure must not block PDF.
     try {
       final preferences = await SharedPreferences.getInstance();
       final savedPage = preferences.getInt(_progressKey) ?? 1;
@@ -62,11 +61,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
     if (_isWindows) {
       PdfDocument? openedDocument;
-
       try {
-        // Wait for PDFium to open the document before creating the Windows
-        // viewer. This makes opening failures visible instead of leaving an
-        // empty viewer with only the page controls.
         final document = await widget.source.open();
         openedDocument = document;
 
@@ -75,38 +70,40 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           return;
         }
 
+        final safeInitialPage = initialPage > document.pagesCount
+            ? document.pagesCount
+            : initialPage;
         final controller = PdfController(
           document: Future<PdfDocument>.value(document),
-          initialPage: initialPage,
+          initialPage: safeInitialPage < 1 ? 1 : safeInitialPage,
         );
-        openedDocument = null; // The controller now owns the document.
+        openedDocument = null;
 
         setState(() {
           _windowsController = controller;
-          _currentPage = initialPage;
-          _sliderPage = initialPage;
+          _currentPage = safeInitialPage < 1 ? 1 : safeInitialPage;
+          _sliderPage = _currentPage;
           _isLoading = false;
         });
-      } catch (error) {
+      } catch (error, stackTrace) {
+        debugPrint('Windows PDF open error: $error\n$stackTrace');
         final document = openedDocument;
         if (document != null && !document.isClosed) {
           try {
             await document.close();
-          } catch (_) {
-            // Keep the original opening error.
-          }
+          } catch (_) {}
         }
 
         if (!mounted) return;
         setState(() {
-          _errorMessage = 'Unable to open this PDF file: $error';
+          _errorMessage = 'Unable to open this PDF file:\n$error';
           _isLoading = false;
         });
       }
       return;
     }
 
-    // Keep Android's existing PDF opening path unchanged.
+    // Android opening path remains unchanged.
     try {
       final controller = PdfControllerPinch(
         document: widget.source.open(),
@@ -127,19 +124,18 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Unable to open this PDF file: $error';
+        _errorMessage = 'Unable to open this PDF file:\n$error';
         _isLoading = false;
       });
     }
   }
+
   Future<void> _savePage(int page) async {
     if (page < 1) return;
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setInt(_progressKey, page);
-    } catch (_) {
-      // PDF reading remains available if saving progress fails.
-    }
+    } catch (_) {}
   }
 
   void _onPageChanged(int page) {
@@ -153,7 +149,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
   void _onDocumentLoaded(int pagesCount) {
     if (!mounted) return;
-
     final controllerPage = _isWindows
         ? (_windowsController?.page ?? 1)
         : (_androidController?.page ?? 1);
@@ -182,8 +177,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
         );
-      } catch (_) {
-        // Ignore temporary navigation errors.
+      } catch (error) {
+        debugPrint('Windows PDF page navigation error: $error');
       }
       return;
     }
@@ -196,18 +191,14 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeInOut,
       );
-    } catch (_) {
-      // Ignore temporary navigation errors.
-    }
+    } catch (_) {}
   }
 
   Future<void> _zoomIn() async {
     final controller = _androidController;
     if (controller == null) return;
-
     final currentZoom = controller.zoomRatio;
     if (currentZoom >= _maxZoom) return;
-
     final nextZoom = (currentZoom * 1.25).clamp(_minZoom, _maxZoom);
     try {
       final matrix = controller.value.clone()
@@ -223,10 +214,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _zoomOut() async {
     final controller = _androidController;
     if (controller == null) return;
-
     final currentZoom = controller.zoomRatio;
     if (currentZoom <= _minZoom) return;
-
     final nextZoom = (currentZoom / 1.25).clamp(_minZoom, _maxZoom);
     try {
       final matrix = controller.value.clone()
@@ -242,13 +231,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _fitPage() async {
     final controller = _androidController;
     if (controller == null) return;
-
     try {
       final matrix = controller.calculatePageFitMatrix(
         pageNumber: controller.page,
       );
       if (matrix == null) return;
-
       await controller.goTo(
         destination: matrix,
         duration: const Duration(milliseconds: 200),
@@ -439,7 +426,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       unawaited(_savePage(windowsController.page));
       windowsController.dispose();
     }
-
     super.dispose();
   }
 
@@ -465,16 +451,21 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       reader = PdfView(
         controller: windowsController,
         scrollDirection: Axis.vertical,
-        backgroundDecoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainer,
+        backgroundDecoration: const BoxDecoration(color: Color(0xFFE9E9E9)),
+        // Explicit page rasterization: avoids relying on the package's
+        // implicit page-size renderer on Windows.
+        renderer: (page) => page.render(
+          width: page.width * 2,
+          height: page.height * 2,
         ),
         onDocumentLoaded: (document) =>
             _onDocumentLoaded(document.pagesCount),
         onPageChanged: _onPageChanged,
         onDocumentError: (error) {
+          debugPrint('Windows PDF document error: $error');
           if (!mounted) return;
           setState(() {
-            _errorMessage = 'Unable to open this PDF file: $error';
+            _errorMessage = 'Unable to render this PDF file:\n$error';
           });
         },
       );
@@ -494,7 +485,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         onDocumentError: (error) {
           if (!mounted) return;
           setState(() {
-            _errorMessage = 'Unable to open this PDF file: $error';
+            _errorMessage = 'Unable to open this PDF file:\n$error';
           });
         },
       );
