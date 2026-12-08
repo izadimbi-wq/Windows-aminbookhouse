@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -7,6 +8,7 @@ import 'admine_xcelI_import_screen.dart';
 import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_screen.dart';
+import 'admin_epub_workshop_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -202,6 +204,14 @@ class _AdminDashboardScreenState
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const AdminBookMockupScreen(),
+      ),
+    );
+  }
+
+  void _openEpubWorkshop() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminEpubWorkshopScreen(),
       ),
     );
   }
@@ -419,6 +429,23 @@ class _AdminDashboardScreenState
             description: 'Export catalog information to Excel.',
             onTap: _openExcelExport,
             color: Colors.orange,
+          ),
+
+          const SizedBox(height: 30),
+
+          Text(
+            'Book Production Workshops',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+
+          _dashboardCard(
+            icon: Icons.menu_book_rounded,
+            title: 'EPUB Conversion Workshop',
+            description:
+                'Convert DOCX book documents to EPUB locally on this computer.',
+            onTap: _openEpubWorkshop,
+            color: Colors.indigo,
           ),
 
           const SizedBox(height: 30),
