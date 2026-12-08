@@ -23,14 +23,24 @@ class _AdminBookMockupScreenState
   String _fileName = 'book_mockup';
 
   bool _rtl = true;
-  double _thickness = 0.16;
+  bool _realistic = true;
   bool _busy = false;
+
+  double _thickness = 0.16;
+  int _scene = 2;
+  int _background = 0;
+
   String? _message;
 
   Future<void> _pickCover() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
+      allowedExtensions: const [
+        'png',
+        'jpg',
+        'jpeg',
+        'webp',
+      ],
       withData: true,
     );
 
@@ -39,11 +49,9 @@ class _AdminBookMockupScreenState
     final file = result.files.single;
 
     if (file.bytes == null) {
-      if (mounted) {
-        setState(() {
-          _message = 'خواندن تصویر انتخاب‌شده ناموفق بود.';
-        });
-      }
+      setState(() {
+        _message = 'خواندن تصویر انتخاب‌شده ناموفق بود.';
+      });
       return;
     }
 
@@ -53,6 +61,234 @@ class _AdminBookMockupScreenState
           file.name.replaceAll(RegExp(r'\.[^.]+$'), '');
       _message = null;
     });
+  }
+
+  Color get _backgroundColor {
+    switch (_background) {
+      case 1:
+        return const Color(0xFFE8E0D4);
+      case 2:
+        return const Color(0xFF263445);
+      case 3:
+        return Colors.white;
+      default:
+        return Colors.transparent;
+    }
+  }
+
+  Widget _bookFace({
+    required double width,
+    required double height,
+  }) {
+    final spineWidth = 18 + (_thickness * 38);
+
+    final spine = Container(
+      width: spineWidth,
+      height: height,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: _realistic
+              ? const [
+                  Color(0xFF171717),
+                  Color(0xFF777777),
+                  Color(0xFF202020),
+                ]
+              : const [
+                  Color(0xFF555555),
+                  Color(0xFF777777),
+                ],
+        ),
+      ),
+    );
+
+    final cover = ClipRRect(
+      borderRadius: BorderRadius.circular(
+        _realistic ? 3 : 0,
+      ),
+      child: Image.memory(
+        _coverBytes!,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+      ),
+    );
+
+    return Row(
+      textDirection:
+          _rtl ? TextDirection.rtl : TextDirection.ltr,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_rtl) spine,
+        cover,
+        if (!_rtl) spine,
+      ],
+    );
+  }
+
+  Widget _standingBook() {
+    return Transform(
+      alignment:
+          _rtl ? Alignment.centerRight : Alignment.centerLeft,
+      transform: Matrix4.identity()
+        ..setEntry(
+          3,
+          2,
+          _realistic ? 0.0015 : 0.0005,
+        )
+        ..rotateY(_rtl ? -0.10 : 0.10)
+        ..rotateZ(_realistic ? -0.025 : 0),
+      child: Container(
+        decoration: BoxDecoration(
+          boxShadow: _realistic
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.30),
+                    blurRadius: 20,
+                    offset: const Offset(10, 14),
+                  ),
+                ]
+              : null,
+        ),
+        child: _bookFace(
+          width: 178,
+          height: 255,
+        ),
+      ),
+    );
+  }
+
+  Widget _stackedBooks() {
+    return SizedBox(
+      width: 245,
+      height: 190,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: List.generate(
+          3,
+          (index) => Positioned(
+            bottom: index * 42.0,
+            child: Transform.rotate(
+              angle: _realistic
+                  ? (index.isEven ? -0.025 : 0.018)
+                  : 0,
+              child: Container(
+                decoration: BoxDecoration(
+                  boxShadow: _realistic
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.22),
+                            blurRadius: 10,
+                            offset: const Offset(5, 7),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: _bookFace(
+                  width: 215,
+                  height: 92,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _mockupCanvas() {
+    final color = _backgroundColor;
+
+    return RepaintBoundary(
+      key: _previewKey,
+      child: Container(
+        width: 650,
+        height: 470,
+        decoration: BoxDecoration(
+          color: _background == 0 ? null : color,
+          gradient: _realistic && _background != 0
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    color,
+                    Color.lerp(
+                      color,
+                      Colors.black,
+                      0.12,
+                    )!,
+                  ],
+                )
+              : null,
+        ),
+        child: Stack(
+          children: [
+            if (_realistic && _background != 0)
+              Positioned(
+                left: 55,
+                right: 55,
+                bottom: 25,
+                child: Container(
+                  height: 2,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.16),
+                        blurRadius: 18,
+                        spreadRadius: 5,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            if (_scene == 1 || _scene == 2)
+              Positioned(
+                left: 20,
+                bottom: 28,
+                child: Transform.scale(
+                  scale: _realistic ? 0.92 : 0.88,
+                  alignment: Alignment.bottomLeft,
+                  child: _stackedBooks(),
+                ),
+              ),
+
+            if (_scene == 0 || _scene == 2)
+              Positioned(
+                right: 68,
+                bottom: 40,
+                child: _standingBook(),
+              ),
+
+            if (!_realistic)
+              Positioned(
+                left: 18,
+                top: 18,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.88),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    'BOOK MOCKUP',
+                    style: TextStyle(
+                      color: Colors.black87,
+                      fontSize: 10,
+                      letterSpacing: 1.4,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _savePng() async {
@@ -116,158 +352,15 @@ class _AdminBookMockupScreenState
     }
   }
 
-  Widget _bookFace({
-    required double width,
-    required double height,
-  }) {
-    final spineWidth = 18 + (_thickness * 38);
-
-    final spine = Container(
-      width: spineWidth,
-      height: height,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Color(0xFF171717),
-            Color(0xFF666666),
-            Color(0xFF202020),
-          ],
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.bold,
         ),
-      ),
-    );
-
-    final cover = Image.memory(
-      _coverBytes!,
-      width: width,
-      height: height,
-      fit: BoxFit.cover,
-      filterQuality: FilterQuality.high,
-    );
-
-    return Row(
-      textDirection:
-          _rtl ? TextDirection.rtl : TextDirection.ltr,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_rtl) spine,
-        ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: cover,
-        ),
-        if (!_rtl) spine,
-      ],
-    );
-  }
-
-  Widget _standingBook() {
-    return Transform(
-      alignment:
-          _rtl ? Alignment.centerRight : Alignment.centerLeft,
-      transform: Matrix4.identity()
-        ..setEntry(3, 2, 0.0012)
-        ..rotateY(_rtl ? -0.10 : 0.10)
-        ..rotateZ(-0.025),
-      child: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.28),
-              blurRadius: 18,
-              offset: const Offset(10, 13),
-            ),
-          ],
-        ),
-        child: _bookFace(
-          width: 178,
-          height: 255,
-        ),
-      ),
-    );
-  }
-
-  Widget _stackedBooks() {
-    return SizedBox(
-      width: 245,
-      height: 190,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: List.generate(
-          3,
-          (index) => Positioned(
-            bottom: index * 42.0,
-            child: Transform.rotate(
-              angle: index.isEven ? -0.025 : 0.018,
-              child: Container(
-                decoration: BoxDecoration(
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.20),
-                      blurRadius: 9,
-                      offset: const Offset(5, 6),
-                    ),
-                  ],
-                ),
-                child: _bookFace(
-                  width: 215,
-                  height: 92,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _mockupCanvas() {
-    return RepaintBoundary(
-      key: _previewKey,
-      child: SizedBox(
-        width: 650,
-        height: 470,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 20,
-              bottom: 28,
-              child: Transform.scale(
-                scale: 0.88,
-                alignment: Alignment.bottomLeft,
-                child: _stackedBooks(),
-              ),
-            ),
-            Positioned(
-              right: 68,
-              bottom: 40,
-              child: _standingBook(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _emptyPreview(Color borderColor) {
-    return Container(
-      width: 650,
-      height: 470,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.menu_book_outlined,
-            size: 64,
-          ),
-          SizedBox(height: 10),
-          Text(
-            'پس از بارگذاری جلد، پیش‌نمایش ساخته می‌شود',
-          ),
-        ],
       ),
     );
   }
@@ -299,14 +392,7 @@ class _AdminBookMockupScreenState
                       crossAxisAlignment:
                           CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          '۱. انتخاب تصویر جلد',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
+                        _sectionTitle('۱. انتخاب تصویر جلد'),
                         Wrap(
                           spacing: 12,
                           runSpacing: 8,
@@ -331,15 +417,70 @@ class _AdminBookMockupScreenState
                             ),
                           ],
                         ),
+
                         const Divider(height: 28),
-                        const Text(
-                          '۲. تنظیمات عطف',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                          ),
+
+                        _sectionTitle('۲. انتخاب سبک موکاپ'),
+
+                        SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment<bool>(
+                              value: true,
+                              label: Text('واقع‌گرایانه'),
+                              icon: Icon(Icons.view_in_ar),
+                            ),
+                            ButtonSegment<bool>(
+                              value: false,
+                              label: Text('ساده و سبک'),
+                              icon: Icon(Icons.layers_outlined),
+                            ),
+                          ],
+                          selected: <bool>{_realistic},
+                          onSelectionChanged: (value) {
+                            setState(() {
+                              _realistic = value.first;
+                            });
+                          },
                         ),
-                        const SizedBox(height: 8),
+
+                        const SizedBox(height: 18),
+
+                        _sectionTitle('۳. چیدمان کتاب'),
+
+                        DropdownButtonFormField<int>(
+                          value: _scene,
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 0,
+                              child: Text('یک کتاب ایستاده'),
+                            ),
+                            DropdownMenuItem(
+                              value: 1,
+                              child: Text('کتاب‌های روی‌هم'),
+                            ),
+                            DropdownMenuItem(
+                              value: 2,
+                              child: Text(
+                                'ترکیبی؛ ایستاده و روی‌هم',
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _scene = value;
+                              });
+                            }
+                          },
+                        ),
+
+                        const Divider(height: 28),
+
+                        _sectionTitle('۴. تنظیمات عطف'),
+
                         SegmentedButton<bool>(
                           segments: const [
                             ButtonSegment<bool>(
@@ -364,6 +505,7 @@ class _AdminBookMockupScreenState
                             });
                           },
                         ),
+
                         Row(
                           children: [
                             const Text('ضخامت عطف'),
@@ -384,11 +526,49 @@ class _AdminBookMockupScreenState
                             ),
                           ],
                         ),
+
+                        const Divider(height: 28),
+
+                        _sectionTitle('۵. پس‌زمینه خروجی'),
+
+                        DropdownButtonFormField<int>(
+                          value: _background,
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 0,
+                              child: Text('شفاف'),
+                            ),
+                            DropdownMenuItem(
+                              value: 1,
+                              child: Text('کرم استودیویی'),
+                            ),
+                            DropdownMenuItem(
+                              value: 2,
+                              child: Text('سرمه‌ای تیره'),
+                            ),
+                            DropdownMenuItem(
+                              value: 3,
+                              child: Text('سفید'),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _background = value;
+                              });
+                            }
+                          },
+                        ),
                       ],
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 18),
+
                 Card(
                   elevation: 0,
                   color: colors.surfaceContainerHighest
@@ -397,25 +577,43 @@ class _AdminBookMockupScreenState
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        const Text(
-                          '۳. پیش‌نمایش موکاپ',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+                        _sectionTitle('۶. پیش‌نمایش موکاپ'),
+
                         Center(
                           child: FittedBox(
                             fit: BoxFit.contain,
                             child: _coverBytes == null
-                                ? _emptyPreview(
-                                    colors.outlineVariant,
+                                ? Container(
+                                    width: 650,
+                                    height: 470,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: colors.outlineVariant,
+                                      ),
+                                      borderRadius:
+                                          BorderRadius.circular(14),
+                                    ),
+                                    child: const Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.menu_book_outlined,
+                                          size: 64,
+                                        ),
+                                        SizedBox(height: 10),
+                                        Text(
+                                          'پس از بارگذاری جلد، پیش‌نمایش ساخته می‌شود',
+                                        ),
+                                      ],
+                                    ),
                                   )
                                 : _mockupCanvas(),
                           ),
                         ),
+
                         const SizedBox(height: 12),
+
                         FilledButton.icon(
                           onPressed:
                               _coverBytes == null || _busy
@@ -434,9 +632,10 @@ class _AdminBookMockupScreenState
                           label: Text(
                             _busy
                                 ? 'در حال ساخت PNG...'
-                                : 'ذخیره خروجی PNG شفاف',
+                                : 'ذخیره خروجی PNG',
                           ),
                         ),
+
                         if (_message != null) ...[
                           const SizedBox(height: 12),
                           SelectableText(
@@ -448,10 +647,11 @@ class _AdminBookMockupScreenState
                     ),
                   ),
                 ),
+
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: Text(
-                    'خروجی PNG از پیش‌نمایش موکاپ با پس‌زمینه شفاف ساخته می‌شود. برای نتیجه بهتر، تصویر جلد باکیفیت و نسبت عمودی مناسب انتخاب کنید.',
+                    'انتخاب سبک، چیدمان و پس‌زمینه در خروجی PNG اعمال می‌شود. برای پس‌زمینه شفاف، گزینه شفاف را انتخاب کنید.',
                     textAlign: TextAlign.center,
                   ),
                 ),
