@@ -27,6 +27,11 @@ dependencies:
   url_launcher: ^6.3.2
   flutter_secure_storage: ^9.2.4
 
+  # EPUB / DOCX processing foundation. These packages are pure Dart
+  # and support Windows; they do not change the existing catalog or sync flow.
+  archive: ^4.7.1
+  xml: ^6.6.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
