@@ -220,7 +220,7 @@ class _AdminDashboardScreenState
   void _openCoverDesigner() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => const AdminCoverDesignerScreen(),
+        builder: (_) => AdminCoverDesignerScreen(),
       ),
     );
   }
