@@ -9,6 +9,7 @@ import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
+import 'admin_cover_designer_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -212,6 +213,14 @@ class _AdminDashboardScreenState
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const AdminEpubWorkshopScreen(),
+      ),
+    );
+  }
+
+  void _openCoverDesigner() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminCoverDesignerScreen(),
       ),
     );
   }
@@ -446,6 +455,15 @@ class _AdminDashboardScreenState
                 'Convert DOCX book documents to EPUB locally on this computer.',
             onTap: _openEpubWorkshop,
             color: Colors.indigo,
+          ),
+
+          _dashboardCard(
+            icon: Icons.design_services,
+            title: 'Book Cover Design Workshop',
+            description:
+                'Design book front covers, back covers and spines, then export PNG or PDF.',
+            onTap: _openCoverDesigner,
+            color: Colors.pink,
           ),
 
           const SizedBox(height: 30),
