@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 import 'package:excel_community/excel_community.dart';
@@ -19,18 +18,8 @@ class AdminBibliographyExportService {
   static const String _sheetName = 'Bibliography';
 
   static const Map<String, List<String>> _headerAliases = {
-    'recordId': [
-      'Record ID',
-      'Record Id',
-      'شناسه رکورد',
-    ],
-    'bookId': [
-      'Book ID',
-      'Book id',
-      'BookID',
-      'شناسه کتاب',
-      'کد کتاب',
-    ],
+    'recordId': ['Record ID', 'Record Id', 'شناسه رکورد'],
+    'bookId': ['Book ID', 'Book id', 'BookID', 'شناسه کتاب', 'کد کتاب'],
     'translatedTitle': [
       'Title',
       'Translated Title',
@@ -38,11 +27,7 @@ class AdminBibliographyExportService {
       'عنوان در زبان ترجمه',
       'عنوان ترجمه',
     ],
-    'persianTitle': [
-      'Persian Title',
-      'Farsi Title',
-      'عنوان فارسی',
-    ],
+    'persianTitle': ['Persian Title', 'Farsi Title', 'عنوان فارسی'],
     'author': [
       'Author',
       'Author / Compiler',
@@ -51,28 +36,15 @@ class AdminBibliographyExportService {
       'نویسنده گردآورنده',
       'نویسنده / گردآورنده',
     ],
-    'translator': [
-      'Translator',
-      'مترجم',
-    ],
-    'editor': [
-      'Editor',
-      'ویراستار',
-    ],
-    'publisher': [
-      'Publisher',
-      'ناشر',
-    ],
+    'translator': ['Translator', 'مترجم'],
+    'editor': ['Editor', 'ویراستار'],
+    'publisher': ['Publisher', 'ناشر'],
     'publicationPlace': [
       'Publication Place',
       'Place of Publication',
       'محل نشر',
     ],
-    'publicationYear': [
-      'Publication Year',
-      'Year',
-      'سال انتشار',
-    ],
+    'publicationYear': ['Publication Year', 'Year', 'سال انتشار'],
     'pageCount': [
       'Page Count',
       'Pages',
@@ -80,32 +52,20 @@ class AdminBibliographyExportService {
       'تعداد صفحات',
       'تعداد صفحه',
     ],
-    'isbn': [
-      'ISBN',
-      'شابک',
-      'شابک (ISBN)',
-    ],
-    'language': [
-      'Language',
-      'Book Language',
-      'زبان کتاب',
-    ],
-    'languageCode': [
-      'Language Code',
-      'languageCode',
-      'کد زبان',
-    ],
-    'subjects': [
-      'Subjects',
-      'موضوعات',
-      'موضوع',
-    ],
+    'isbn': ['ISBN', 'شابک', 'شابک (ISBN)'],
+    'language': ['Language', 'Book Language', 'زبان کتاب'],
+    'languageCode': ['Language Code', 'languageCode', 'کد زبان'],
+    'subjects': ['Subjects', 'موضوعات', 'موضوع'],
     'hashtags': [
       'Hashtags',
       'Hashtag',
       'هشتگ ها',
       'هشتگ‌ها',
       'هشتگ',
+      'Keywords',
+      'Keyword',
+      'کلیدواژه‌ها',
+      'کلیدواژه ها',
     ],
     'summary': [
       'Summary',
@@ -114,41 +74,17 @@ class AdminBibliographyExportService {
       'خلاصه کتاب',
       'خلاصه',
     ],
-    'workId': [
-      'Work ID',
-      'WorkId',
-      'workId',
-      'شناسه اثر اصلی',
-    ],
-    'pdfAssetPath': [
-      'PDF Asset Path',
-      'pdfAssetPath',
-      'مسیر فایل PDF',
-    ],
-    'pdfRemoteId': [
-      'PDF Remote ID',
-      'pdfRemoteId',
-      'شناسه PDF آنلاین',
-    ],
+    'workId': ['Work ID', 'WorkId', 'workId', 'شناسه اثر اصلی'],
+    'pdfAssetPath': ['PDF Asset Path', 'pdfAssetPath', 'مسیر فایل PDF'],
+    'pdfRemoteId': ['PDF Remote ID', 'pdfRemoteId', 'شناسه PDF آنلاین'],
     'coverImagePath': [
       'Cover Image Path',
       'coverImagePath',
       'مسیر تصویر جلد',
     ],
-    'status': [
-      'Status',
-      'status',
-      'وضعیت',
-    ],
-    'sourcePage': [
-      'Source Page',
-      'sourcePage',
-      'صفحه منبع',
-    ],
-    'clearFields': [
-      'Clear Fields',
-      'clearFields',
-    ],
+    'status': ['Status', 'status', 'وضعیت'],
+    'sourcePage': ['Source Page', 'sourcePage', 'صفحه منبع'],
+    'clearFields': ['Clear Fields', 'clearFields'],
   };
 
   static String _normalise(String value) {
@@ -157,10 +93,7 @@ class AdminBibliographyExportService {
         .toLowerCase()
         .replaceAll('ي', 'ی')
         .replaceAll('ك', 'ک')
-        .replaceAll(
-          RegExp(r'[\s_\-./\\()،,:;؛؟]+'),
-          '',
-        );
+        .replaceAll(RegExp(r'[\s_\-./\\()،,:;؛؟]+'), '');
   }
 
   static String _cellText(Data? cell) {
@@ -181,16 +114,10 @@ class AdminBibliographyExportService {
     return null;
   }
 
-  static Future<void> _ensureOptionalColumns(
-    Database db,
-  ) async {
-    final info = await db.rawQuery(
-      'PRAGMA table_info(editions)',
-    );
+  static Future<void> _ensureOptionalColumns(Database db) async {
+    final info = await db.rawQuery('PRAGMA table_info(editions)');
 
-    final existing = info
-        .map((row) => row['name'] as String)
-        .toSet();
+    final existing = info.map((row) => row['name'] as String).toSet();
 
     const optionalColumns = <String, String>{
       'isbn': 'TEXT',
@@ -201,17 +128,28 @@ class AdminBibliographyExportService {
       if (existing.contains(entry.key)) continue;
 
       await db.execute(
-        'ALTER TABLE editions ADD COLUMN '
-        '${entry.key} ${entry.value}',
+        'ALTER TABLE editions ADD COLUMN ${entry.key} ${entry.value}',
       );
     }
   }
 
+  /// Exports matching bibliography records using the official workbook.
+  ///
+  /// All filters are optional and combined with AND. Language searches both
+  /// the language display name and its stored language code.
+  ///
+  /// The original four parameters remain unchanged for compatibility with
+  /// existing callers. The additional filters can be passed by the updated
+  /// administrative export screen.
   static Future<int> exportAll({
     String translatedTitle = '',
     String persianTitle = '',
     String subjects = '',
     String hashtags = '',
+    String bookId = '',
+    String language = '',
+    String author = '',
+    String publisher = '',
   }) async {
     final db = await CatalogDatabase.instance.database;
 
@@ -224,10 +162,22 @@ class AdminBibliographyExportService {
       final query = value.trim();
       if (query.isEmpty) return;
 
-      conditions.add(
-        "LOWER(COALESCE($column, '')) LIKE ?",
-      );
+      conditions.add("LOWER(COALESCE($column, '')) LIKE ?");
       arguments.add('%${query.toLowerCase()}%');
+    }
+
+    void addLanguageFilter(String value) {
+      final query = value.trim();
+      if (query.isEmpty) return;
+
+      conditions.add(
+        "(LOWER(COALESCE(l.name, '')) LIKE ? "
+        "OR LOWER(COALESCE(e.language_code, '')) LIKE ?)",
+      );
+      final pattern = '%${query.toLowerCase()}%';
+      arguments
+        ..add(pattern)
+        ..add(pattern);
     }
 
     addFilter('e.title', translatedTitle);
@@ -235,9 +185,14 @@ class AdminBibliographyExportService {
     addFilter('e.subjects', subjects);
     addFilter('e.hashtags', hashtags);
 
-    final whereClause = conditions.isEmpty
-        ? ''
-        : 'WHERE ${conditions.join(' AND ')}';
+    // Additional administrative filters.
+    addFilter('e.catalog_id', bookId);
+    addLanguageFilter(language);
+    addFilter('e.author', author);
+    addFilter('e.publisher', publisher);
+
+    final whereClause =
+        conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
 
     final rows = await db.rawQuery('''
       SELECT
@@ -279,8 +234,6 @@ class AdminBibliographyExportService {
       );
     }
 
-    // Load the official workbook. The original workbook and its
-    // other worksheets are retained.
     final templateData = await rootBundle.load(_templateAsset);
 
     final templateBytes = templateData.buffer.asUint8List(
@@ -291,41 +244,27 @@ class AdminBibliographyExportService {
     final excel = Excel.decodeBytes(templateBytes);
 
     if (!excel.tables.containsKey(_sheetName)) {
-      throw StateError(
-        'برگه $_sheetName در قالب اصلی اکسل پیدا نشد.',
-      );
+      throw StateError('برگه $_sheetName در قالب اصلی اکسل پیدا نشد.');
     }
 
     final sheet = excel.tables[_sheetName]!;
 
-    // Locate the actual header row instead of assuming row zero.
     var headerIndex = -1;
     final headerColumns = <String, int>{};
 
-    for (var rowIndex = 0;
-        rowIndex < sheet.rows.length;
-        rowIndex++) {
+    for (var rowIndex = 0; rowIndex < sheet.rows.length; rowIndex++) {
       final candidate = <String, int>{};
-
       final row = sheet.rows[rowIndex];
 
-      for (var columnIndex = 0;
-          columnIndex < row.length;
-          columnIndex++) {
+      for (var columnIndex = 0; columnIndex < row.length; columnIndex++) {
         final header = _cellText(row[columnIndex]);
-
-        if (header.isNotEmpty) {
-          candidate[header] = columnIndex;
-        }
+        if (header.isNotEmpty) candidate[header] = columnIndex;
       }
 
       final detected = <String, int>{};
-
       for (final entry in candidate.entries) {
         final field = _fieldForHeader(entry.key);
-        if (field != null) {
-          detected[field] = entry.value;
-        }
+        if (field != null) detected[field] = entry.value;
       }
 
       if (detected.containsKey('bookId') &&
@@ -342,16 +281,11 @@ class AdminBibliographyExportService {
       );
     }
 
-    // Remove old data rows only. Keep the header and all other
-    // worksheets, styles, and workbook instructions.
     while (sheet.maxRows > headerIndex + 1) {
       sheet.removeRow(headerIndex + 1);
     }
 
-    Object? valueFor(
-      Map<String, Object?> row,
-      String field,
-    ) {
+    Object? valueFor(Map<String, Object?> row, String field) {
       switch (field) {
         case 'recordId':
           return row['record_id'];
@@ -400,20 +334,16 @@ class AdminBibliographyExportService {
         case 'sourcePage':
           return row['source_page'];
         case 'clearFields':
-          // Exporting must never request clearing existing data.
           return '';
         default:
           return '';
       }
     }
 
-    final orderedFields = List<String?>.filled(
-      headerColumns.values.reduce(
-            (a, b) => a > b ? a : b,
-          ) +
-          1,
-      null,
+    final maxColumn = headerColumns.values.reduce(
+      (a, b) => a > b ? a : b,
     );
+    final orderedFields = List<String?>.filled(maxColumn + 1, null);
 
     for (final entry in headerColumns.entries) {
       orderedFields[entry.value] = entry.key;
@@ -423,28 +353,21 @@ class AdminBibliographyExportService {
       final values = <CellValue>[];
 
       for (final field in orderedFields) {
-        final value = field == null
-            ? ''
-            : valueFor(row, field);
+        final value = field == null ? '' : valueFor(row, field);
 
         if (value is int) {
           values.add(IntCellValue(value));
         } else if (value is double) {
           values.add(DoubleCellValue(value));
         } else {
-          values.add(
-            TextCellValue(value?.toString() ?? ''),
-          );
+          values.add(TextCellValue(value?.toString() ?? ''));
         }
       }
 
       sheet.appendRow(values);
     }
 
-    // Preserve the template's visual design; only refresh the
-    // native Excel filter range to include the exported records.
     sheet.clearAutoFilter();
-
     sheet.setAutoFilter(
       CellIndex.indexByColumnRow(
         columnIndex: 0,
