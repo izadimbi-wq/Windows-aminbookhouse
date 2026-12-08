@@ -1,3 +1,4 @@
+
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -10,13 +11,17 @@ class AdminBookMockupScreen extends StatefulWidget {
   const AdminBookMockupScreen({super.key});
 
   @override
-  State<AdminBookMockupScreen> createState() => _AdminBookMockupScreenState();
+  State<AdminBookMockupScreen> createState() =>
+      _AdminBookMockupScreenState();
 }
 
-class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
+class _AdminBookMockupScreenState
+    extends State<AdminBookMockupScreen> {
   final GlobalKey _previewKey = GlobalKey();
+
   Uint8List? _coverBytes;
   String _fileName = 'book_mockup';
+
   bool _rtl = true;
   double _thickness = 0.16;
   bool _busy = false;
@@ -28,25 +33,31 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
       withData: true,
     );
+
     if (result == null || result.files.isEmpty) return;
 
     final file = result.files.single;
+
     if (file.bytes == null) {
       if (mounted) {
-        setState(() => _message = 'خواندن تصویر انتخاب‌شده ناموفق بود.');
+        setState(() {
+          _message = 'خواندن تصویر انتخاب‌شده ناموفق بود.';
+        });
       }
       return;
     }
 
     setState(() {
       _coverBytes = file.bytes;
-      _fileName = file.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+      _fileName =
+          file.name.replaceAll(RegExp(r'\.[^.]+$'), '');
       _message = null;
     });
   }
 
   Future<void> _savePng() async {
     if (_coverBytes == null || _busy) return;
+
     setState(() {
       _busy = true;
       _message = null;
@@ -54,15 +65,26 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
 
     try {
       await WidgetsBinding.instance.endOfFrame;
-      final renderObject = _previewKey.currentContext?.findRenderObject();
+
+      final renderObject =
+          _previewKey.currentContext?.findRenderObject();
+
       if (renderObject is! RenderRepaintBoundary) {
         throw StateError('پیش‌نمایش آماده نیست.');
       }
 
-      final image = await renderObject.toImage(pixelRatio: 3);
+      final image = await renderObject.toImage(
+        pixelRatio: 3,
+      );
+
       try {
-        final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (data == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
+        final data = await image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+
+        if (data == null) {
+          throw StateError('ساخت تصویر PNG ناموفق بود.');
+        }
 
         await FileSaver.instance.saveFile(
           name: '${_fileName}_mockup',
@@ -74,22 +96,42 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
         image.dispose();
       }
 
-      if (mounted) setState(() => _message = 'فایل PNG موکاپ ذخیره شد.');
+      if (mounted) {
+        setState(() {
+          _message = 'فایل PNG موکاپ ذخیره شد.';
+        });
+      }
     } catch (error) {
-      if (mounted) setState(() => _message = 'ذخیره‌سازی ناموفق بود: $error');
+      if (mounted) {
+        setState(() {
+          _message = 'ذخیره‌سازی ناموفق بود: $error';
+        });
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+        });
+      }
     }
   }
 
-  Widget _bookFace({required double width, required double height}) {
+  Widget _bookFace({
+    required double width,
+    required double height,
+  }) {
     final spineWidth = 18 + (_thickness * 38);
+
     final spine = Container(
       width: spineWidth,
       height: height,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF171717), Color(0xFF666666), Color(0xFF202020)],
+          colors: [
+            Color(0xFF171717),
+            Color(0xFF666666),
+            Color(0xFF202020),
+          ],
         ),
       ),
     );
@@ -98,12 +140,13 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       _coverBytes!,
       width: width,
       height: height,
-      fit: BoxFit.fill,
+      fit: BoxFit.cover,
       filterQuality: FilterQuality.high,
     );
 
     return Row(
-      textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
+      textDirection:
+          _rtl ? TextDirection.rtl : TextDirection.ltr,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (_rtl) spine,
@@ -118,7 +161,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
 
   Widget _standingBook() {
     return Transform(
-      alignment: _rtl ? Alignment.centerRight : Alignment.centerLeft,
+      alignment:
+          _rtl ? Alignment.centerRight : Alignment.centerLeft,
       transform: Matrix4.identity()
         ..setEntry(3, 2, 0.0012)
         ..rotateY(_rtl ? -0.10 : 0.10)
@@ -133,7 +177,10 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
             ),
           ],
         ),
-        child: _bookFace(width: 178, height: 255),
+        child: _bookFace(
+          width: 178,
+          height: 255,
+        ),
       ),
     );
   }
@@ -160,7 +207,10 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     ),
                   ],
                 ),
-                child: _bookFace(width: 215, height: 92),
+                child: _bookFace(
+                  width: 215,
+                  height: 92,
+                ),
               ),
             ),
           ),
@@ -209,9 +259,14 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       child: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.menu_book_outlined, size: 64),
+          Icon(
+            Icons.menu_book_outlined,
+            size: 64,
+          ),
           SizedBox(height: 10),
-          Text('پس از بارگذاری جلد، پیش‌نمایش ساخته می‌شود'),
+          Text(
+            'پس از بارگذاری جلد، پیش‌نمایش ساخته می‌شود',
+          ),
         ],
       ),
     );
@@ -230,7 +285,9 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
         textDirection: TextDirection.rtl,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
+            constraints: const BoxConstraints(
+              maxWidth: 1120,
+            ),
             child: ListView(
               padding: const EdgeInsets.all(22),
               children: [
@@ -239,22 +296,32 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
                       children: [
                         const Text(
                           '۱. انتخاب تصویر جلد',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         Wrap(
                           spacing: 12,
                           runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                          crossAxisAlignment:
+                              WrapCrossAlignment.center,
                           children: [
                             FilledButton.icon(
-                              onPressed: _busy ? null : _pickCover,
-                              icon: const Icon(Icons.image_outlined),
-                              label: const Text('بارگذاری تصویر جلد'),
+                              onPressed:
+                                  _busy ? null : _pickCover,
+                              icon: const Icon(
+                                Icons.image_outlined,
+                              ),
+                              label: const Text(
+                                'بارگذاری تصویر جلد',
+                              ),
                             ),
                             Text(
                               _coverBytes == null
@@ -267,7 +334,10 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                         const Divider(height: 28),
                         const Text(
                           '۲. تنظیمات عطف',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         SegmentedButton<bool>(
@@ -275,16 +345,24 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                             ButtonSegment<bool>(
                               value: true,
                               label: Text('راست‌چین'),
-                              icon: Icon(Icons.format_textdirection_r_to_l),
+                              icon: Icon(
+                                Icons.format_textdirection_r_to_l,
+                              ),
                             ),
                             ButtonSegment<bool>(
                               value: false,
                               label: Text('چپ‌چین'),
-                              icon: Icon(Icons.format_textdirection_l_to_r),
+                              icon: Icon(
+                                Icons.format_textdirection_l_to_r,
+                              ),
                             ),
                           ],
                           selected: <bool>{_rtl},
-                          onSelectionChanged: (value) => setState(() => _rtl = value.first),
+                          onSelectionChanged: (value) {
+                            setState(() {
+                              _rtl = value.first;
+                            });
+                          },
                         ),
                         Row(
                           children: [
@@ -295,8 +373,13 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                                 min: 0,
                                 max: 1,
                                 divisions: 20,
-                                label: '${(_thickness * 100).round()}%',
-                                onChanged: (value) => setState(() => _thickness = value),
+                                label:
+                                    '${(_thickness * 100).round()}%',
+                                onChanged: (value) {
+                                  setState(() {
+                                    _thickness = value;
+                                  });
+                                },
                               ),
                             ),
                           ],
@@ -308,41 +391,58 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 const SizedBox(height: 18),
                 Card(
                   elevation: 0,
-                  color: colors.surfaceContainerHighest.withOpacity(0.55),
+                  color: colors.surfaceContainerHighest
+                      .withOpacity(0.55),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
                         const Text(
                           '۳. پیش‌نمایش موکاپ',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Center(
                           child: FittedBox(
                             fit: BoxFit.contain,
                             child: _coverBytes == null
-                                ? _emptyPreview(colors.outlineVariant)
+                                ? _emptyPreview(
+                                    colors.outlineVariant,
+                                  )
                                 : _mockupCanvas(),
                           ),
                         ),
                         const SizedBox(height: 12),
                         FilledButton.icon(
-                          onPressed: _coverBytes == null || _busy ? null : _savePng,
+                          onPressed:
+                              _coverBytes == null || _busy
+                                  ? null
+                                  : _savePng,
                           icon: _busy
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child:
+                                      CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : const Icon(Icons.save_alt),
                           label: Text(
-                            _busy ? 'در حال ساخت PNG...' : 'ذخیره خروجی PNG شفاف',
+                            _busy
+                                ? 'در حال ساخت PNG...'
+                                : 'ذخیره خروجی PNG شفاف',
                           ),
                         ),
                         if (_message != null) ...[
                           const SizedBox(height: 12),
-                          SelectableText(_message!, textAlign: TextAlign.center),
+                          SelectableText(
+                            _message!,
+                            textAlign: TextAlign.center,
+                          ),
                         ],
                       ],
                     ),
