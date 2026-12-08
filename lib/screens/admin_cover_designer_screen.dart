@@ -121,11 +121,11 @@ class _AdminCoverDesignerScreenState
       }
 
       await FileSaver.instance.saveFile(
-        name: 'aminbookhouse_cover',
-        bytes: bytes,
-        ext: 'png',
-        mimeType: MimeType.png,
-      );
+  name: 'aminbookhouse_cover',
+  bytes: bytes,
+  fileExtension: 'png',
+  mimeType: MimeType.png,
+);
 
       _showMessage('خروجی PNG آماده شد.');
     } catch (e) {
