@@ -20,6 +20,31 @@
     final suppliedCode = _value(record, 'languageCode')
         .trim()
         .toLowerCase();
+    final legacyCode = _prefixToLanguage[prefix];
+
+    if (legacyCode != null) {
+      if (suppliedCode.isNotEmpty && suppliedCode != legacyCode) {
+        throw FormatException(
+          'Book ID $normalizedId does not match languageCode '
+          '$suppliedCode. Expected $legacyCode.',
+        );
+      }
+      return legacyCode;
+    }
+
+    if (suppliedCode.isEmpty) {
+      throw FormatException(
+        'New language prefix "$prefix" requires a Language Code. '
+        'For example, ARM0001 must provide languageCode "hy".',
+      );
+    }
+
+    return suppliedCode;
+  }
+    final prefix = match.group(1)!;
+    final suppliedCode = _value(record, 'languageCode')
+        .trim()
+        .toLowerCase();
 
     const legacyPrefixToLanguage = <String, String>{
       'AR': 'ar',
