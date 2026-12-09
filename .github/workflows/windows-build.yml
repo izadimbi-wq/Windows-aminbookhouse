@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - feature/catalog-preview-workshop
     paths:
       - 'lib/**'
       - 'assets/**'
@@ -144,8 +145,10 @@ jobs:
 
       - name: Get Dependencies
         run: flutter pub get
+
       - name: Install PDFium for Windows
         run: dart run pdfx:install_windows
+
       - name: Analyze Project
         continue-on-error: true
         run: flutter analyze
