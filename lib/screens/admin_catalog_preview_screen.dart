@@ -1,6 +1,7 @@
+
 import 'dart:io';
 
-import 'package:excel_community/excel.dart';
+import 'package:excel_community/excel_community.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -193,10 +194,7 @@ class _AdminCatalogPreviewScreenState
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 4),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-            ),
+            Text(title, textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -222,10 +220,7 @@ class _AdminCatalogPreviewScreenState
     );
   }
 
-  Widget _buildStringList(
-    String title,
-    List<String> values,
-  ) {
+  Widget _buildStringList(String title, List<String> values) {
     if (values.isEmpty) return const SizedBox.shrink();
 
     return Card(
@@ -236,17 +231,15 @@ class _AdminCatalogPreviewScreenState
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: values
-                  .map(
-                    (value) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: SelectableText(
-                        value,
-                        textDirection: TextDirection.ltr,
-                      ),
-                    ),
-                  )
-                  .toList(),
+              children: values.map((value) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: SelectableText(
+                    value,
+                    textDirection: TextDirection.ltr,
+                  ),
+                );
+              }).toList(),
             ),
           ),
         ],
@@ -283,14 +276,12 @@ class _AdminCatalogPreviewScreenState
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: report.newPrefixes
-                    .map(
-                      (prefix) => Chip(
-                        label: Text(prefix),
-                        backgroundColor: Colors.orange.withValues(alpha: 0.15),
-                      ),
-                    )
-                    .toList(),
+                children: report.newPrefixes.map((prefix) {
+                  return Chip(
+                    label: Text(prefix),
+                    backgroundColor: Colors.orange.withValues(alpha: 0.15),
+                  );
+                }).toList(),
               ),
             ],
           ],
@@ -359,14 +350,8 @@ class _AdminCatalogPreviewScreenState
         _buildStatistics(report),
         _buildPrefixes(report),
         _buildAttachmentCounts(report),
-        _buildStringList(
-          'شناسه‌های نامعتبر',
-          report.invalidBookIds,
-        ),
-        _buildStringList(
-          'شناسه‌های تکراری',
-          report.duplicateBookIds,
-        ),
+        _buildStringList('شناسه‌های نامعتبر', report.invalidBookIds),
+        _buildStringList('شناسه‌های تکراری', report.duplicateBookIds),
         _buildStringList(
           'پوشه‌های پیوست پیدا نشده',
           report.missingAttachmentFolders,
