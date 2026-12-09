@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:excel_community/excel.dart';
 
+import '../data/catalog_database.dart';
 import '../models/catalog_preview_report.dart';
 import 'book_attachment_scanner.dart';
 import 'book_id_validator.dart';
@@ -36,8 +37,9 @@ class CatalogPreviewService {
         validBookIds: List.unmodifiable(validIds),
         invalidBookIds: List.unmodifiable(invalidIds),
         duplicateBookIds: List.unmodifiable(duplicateIds),
-        detectedPrefixes:
-            List.unmodifiable(detectedPrefixes.toList()),
+        detectedPrefixes: List.unmodifiable(
+          detectedPrefixes.toList(),
+        ),
         newPrefixes: List.unmodifiable(newPrefixes.toList()),
         warnings: List.unmodifiable(warnings),
         errors: List.unmodifiable(errors),
@@ -52,10 +54,39 @@ class CatalogPreviewService {
       return createReport();
     }
 
+    if (!await attachmentRoot.exists()) {
+      errors.add('Attachment root directory does not exist.');
+      return createReport();
+    }
+
+    // Read current Windows catalog without modifying it.
+    final books = await CatalogDatabase.instance.getBooks();
+
+    final databaseIds = <String>{
+      ...existingBookIds.map(
+        (id) => id.trim().toUpperCase(),
+      ),
+      for (final book in books)
+        if (book.catalogId != null &&
+            book.catalogId!.trim().isNotEmpty)
+          book.catalogId!.trim().toUpperCase(),
+    };
+
+    final knownPrefixes = <String>{
+      ...existingLanguagePrefixes.map(
+        (prefix) => prefix.trim().toUpperCase(),
+      ),
+      for (final id in databaseIds)
+        if (BookIdValidator.extractPrefix(id) != null)
+          BookIdValidator.extractPrefix(id)!,
+    };
+
     late Excel excel;
 
     try {
-      excel = Excel.decodeBytes(await excelFile.readAsBytes());
+      excel = Excel.decodeBytes(
+        await excelFile.readAsBytes(),
+      );
     } catch (e) {
       errors.add('Cannot read Excel file: $e');
       return createReport();
@@ -90,18 +121,6 @@ class CatalogPreviewService {
     }
 
     final seen = <String>{};
-
-    final knownPrefixes = existingLanguagePrefixes
-        .map((prefix) => prefix.trim().toUpperCase())
-        .toSet();
-
-    // Existing database IDs are intentionally not treated as
-    // duplicates. They are valid candidates for updating.
-    // Only repeated IDs inside the current Excel file are duplicates.
-    final existingIds = existingBookIds
-        .map((id) => id.trim().toUpperCase())
-        .toSet();
-
     var total = 0;
 
     for (var rowIndex = 1;
@@ -109,11 +128,13 @@ class CatalogPreviewService {
         rowIndex++) {
       final row = sheet.rows[rowIndex];
 
-      final isEmpty = row.every((cell) =>
-          cell?.value == null ||
-          cell!.value.toString().trim().isEmpty);
+      final empty = row.every(
+        (cell) =>
+            cell?.value == null ||
+            cell!.value.toString().trim().isEmpty,
+      );
 
-      if (isEmpty) continue;
+      if (empty) continue;
 
       total++;
 
@@ -132,29 +153,29 @@ class CatalogPreviewService {
         continue;
       }
 
-      // Reject duplicate rows inside this Excel sheet only.
+      // Only duplicate IDs inside this Excel file are rejected.
       if (!seen.add(bookId)) {
         duplicateIds.add(bookId);
         continue;
       }
 
-      // Existing records are valid update candidates.
-      // New records are also valid import candidates.
-      final isExisting = existingIds.contains(bookId);
-
+      // Existing database records are valid update candidates.
       validIds.add(bookId);
 
-      final prefix = BookIdValidator.extractPrefix(bookId)!;
+      final prefix = BookIdValidator.extractPrefix(bookId);
+
+      if (prefix == null) {
+        invalidIds.add(
+          'Row ${rowIndex + 1}: invalid language prefix',
+        );
+        validIds.remove(bookId);
+        continue;
+      }
+
       detectedPrefixes.add(prefix);
 
       if (!knownPrefixes.contains(prefix)) {
         newPrefixes.add(prefix);
-      }
-
-      // No database changes are made during preview.
-      // Both existing and new IDs remain in validBookIds.
-      if (isExisting) {
-        // Existing record will be updated during import.
       }
     }
 
