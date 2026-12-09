@@ -14,13 +14,18 @@ class BookAttachmentScanResult {
     required this.warnings,
   });
 
-  int get totalFiles =>
-      filesByCategory.values.fold(
-        0,
-        (total, files) => total + files.length,
-      );
+  int get totalFiles {
+    return filesByCategory.values.fold(
+      0,
+      (total, files) => total + files.length,
+    );
+  }
 
-  int get totalCategories => filesByCategory.length;
+  int get totalCategories {
+    return filesByCategory.values
+        .where((files) => files.isNotEmpty)
+        .length;
+  }
 }
 
 class BookAttachmentScanner {
@@ -38,7 +43,8 @@ class BookAttachmentScanner {
     required String bookId,
   }) async {
     final bookFolder = Directory(
-      '${rootDirectory.path}${Platform.pathSeparator}$bookId',
+      '${rootDirectory.path}'
+      '${Platform.pathSeparator}$bookId',
     );
 
     final files = <String, List<String>>{
@@ -49,6 +55,7 @@ class BookAttachmentScanner {
 
     if (!await bookFolder.exists()) {
       warnings.add('Book attachment folder does not exist.');
+
       return BookAttachmentScanResult(
         bookId: bookId,
         folderPath: bookFolder.path,
@@ -59,7 +66,8 @@ class BookAttachmentScanner {
 
     for (final category in categories) {
       final categoryFolder = Directory(
-        '${bookFolder.path}${Platform.pathSeparator}$category',
+        '${bookFolder.path}'
+        '${Platform.pathSeparator}$category',
       );
 
       if (!await categoryFolder.exists()) {
@@ -68,8 +76,10 @@ class BookAttachmentScanner {
       }
 
       try {
-        await for (final entity
-            in categoryFolder.list(recursive: true, followLinks: false)) {
+        await for (final entity in categoryFolder.list(
+          recursive: true,
+          followLinks: false,
+        )) {
           if (entity is File) {
             files[category]!.add(entity.path);
           }
@@ -94,12 +104,12 @@ class BookAttachmentScanner {
     final results = <BookAttachmentScanResult>[];
 
     for (final bookId in bookIds) {
-      results.add(
-        await scanBook(
-          rootDirectory: rootDirectory,
-          bookId: bookId,
-        ),
+      final result = await scanBook(
+        rootDirectory: rootDirectory,
+        bookId: bookId,
       );
+
+      results.add(result);
     }
 
     return results;
