@@ -1,7 +1,7 @@
 
 import 'dart:io';
 
-import 'package:excel_community/excel.dart';
+import 'package:excel_community/excel_community.dart';
 
 import '../data/catalog_database.dart';
 import '../models/catalog_preview_report.dart';
@@ -44,8 +44,7 @@ class CatalogPreviewService {
         warnings: List.unmodifiable(warnings),
         errors: List.unmodifiable(errors),
         attachmentCounts: Map.unmodifiable(attachmentCounts),
-        missingAttachmentFolders:
-            List.unmodifiable(missingFolders),
+        missingAttachmentFolders: List.unmodifiable(missingFolders),
       );
     }
 
@@ -153,13 +152,13 @@ class CatalogPreviewService {
         continue;
       }
 
-      // Only duplicate IDs inside this Excel file are rejected.
+      // Duplicate IDs inside this Excel file are rejected.
       if (!seen.add(bookId)) {
         duplicateIds.add(bookId);
         continue;
       }
 
-      // Existing database records are valid update candidates.
+      // Existing database records remain valid update candidates.
       validIds.add(bookId);
 
       final prefix = BookIdValidator.extractPrefix(bookId);
