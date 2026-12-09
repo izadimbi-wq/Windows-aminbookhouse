@@ -526,7 +526,28 @@ class ExcelBibliographyImporter {
 
     return suppliedCode;
   }
+  Set<String> _clearFields(
+    Map<String, String> record,
+  ) {
+    final raw = _value(record, 'clearFields');
 
+    if (raw.isEmpty) return <String>{};
+
+    final result = <String>{};
+
+    for (final item in raw.split(
+      RegExp(r'[,;|،؛\n]+'),
+    )) {
+      final key = _normalise(item);
+      final mapped = _clearAliases[key];
+
+      if (mapped != null) {
+        result.add(mapped);
+      }
+    }
+
+    return result;
+  }
   String _value(
     Map<String, String> record,
     String key,
