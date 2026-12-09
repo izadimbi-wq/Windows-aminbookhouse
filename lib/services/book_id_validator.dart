@@ -2,63 +2,39 @@
 class BookIdValidator {
   BookIdValidator._();
 
-  // These are the two-letter prefixes used by
-  // ExcelBibliographyImporter, including KS -> ku-sor.
-  static const Set<String> supportedPrefixes = {
-    'AR', 'EN', 'FA', 'UR', 'TR', 'KK', 'HA', 'SW', 'PS',
-    'KU', 'KS', 'SQ', 'DE', 'ES', 'IT', 'SV', 'MS', 'BN',
-    'BS', 'AZ', 'TH', 'ZH', 'RU', 'FR', 'HI', 'PT', 'EL',
-  };
-
-  static final RegExp _pattern = RegExp(r'^([A-Z]{2})([0-9]{4})$');
+  // Book ID = language prefix + exactly four digits.
+  // Examples: UR0001, AR0001, ARM0001.
+  static final RegExp _pattern =
+      RegExp(r'^([A-Z]{2,8})([0-9]{4})$');
 
   static bool isValid(String? value) {
     if (value == null) return false;
-
-    final match = _pattern.firstMatch(value.trim().toUpperCase());
-
-    return match != null &&
-        supportedPrefixes.contains(match.group(1));
+    return _pattern.hasMatch(value.trim().toUpperCase());
   }
 
   static String? normalize(String? value) {
     if (value == null) return null;
-
     final normalized = value.trim().toUpperCase();
-
     return isValid(normalized) ? normalized : null;
   }
 
   static String? extractPrefix(String? value) {
     if (value == null) return null;
-
     final match = _pattern.firstMatch(value.trim().toUpperCase());
-
-    if (match == null ||
-        !supportedPrefixes.contains(match.group(1))) {
-      return null;
-    }
-
-    return match.group(1);
+    return match?.group(1);
   }
 
   static int? extractNumber(String? value) {
     if (value == null) return null;
-
     final match = _pattern.firstMatch(value.trim().toUpperCase());
-
-    if (match == null ||
-        !supportedPrefixes.contains(match.group(1))) {
-      return null;
-    }
-
+    if (match == null) return null;
     return int.tryParse(match.group(2)!);
   }
 
   static String? nextBookId(String prefix, int lastNumber) {
     final normalizedPrefix = prefix.trim().toUpperCase();
 
-    if (!supportedPrefixes.contains(normalizedPrefix)) {
+    if (!RegExp(r'^[A-Z]{2,8}$').hasMatch(normalizedPrefix)) {
       return null;
     }
 
