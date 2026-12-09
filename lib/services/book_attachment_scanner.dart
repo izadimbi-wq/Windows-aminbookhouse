@@ -14,18 +14,14 @@ class BookAttachmentScanResult {
     required this.warnings,
   });
 
-  int get totalFiles {
-    return filesByCategory.values.fold(
-      0,
-      (total, files) => total + files.length,
-    );
-  }
+  int get totalFiles => filesByCategory.values.fold(
+        0,
+        (total, files) => total + files.length,
+      );
 
-  int get totalCategories {
-    return filesByCategory.values
-        .where((files) => files.isNotEmpty)
-        .length;
-  }
+  int get totalCategories => filesByCategory.values
+      .where((files) => files.isNotEmpty)
+      .length;
 }
 
 class BookAttachmentScanner {
@@ -38,6 +34,40 @@ class BookAttachmentScanner {
     'Other',
   ];
 
+  static String _categoryFor(FileSystemEntity entity) {
+    final parent = entity.parent.path
+        .split(Platform.pathSeparator)
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    if (parent.isEmpty) return 'Other';
+
+    final name = parent.last.toLowerCase();
+
+    switch (name) {
+      case 'cover':
+      case 'covers':
+      case 'جلد':
+        return 'Cover';
+
+      case 'documents':
+      case 'document':
+      case 'pdf':
+      case 'ebooks':
+      case 'متن':
+        return 'Documents';
+
+      case 'audio':
+      case 'audiobook':
+      case 'audiobooks':
+      case 'صوت':
+        return 'Audio';
+
+      default:
+        return 'Other';
+    }
+  }
+
   static Future<BookAttachmentScanResult> scanBook({
     required Directory rootDirectory,
     required String bookId,
@@ -48,7 +78,7 @@ class BookAttachmentScanner {
     );
 
     final files = <String, List<String>>{
-      for (final category in categories) category: [],
+      for (final category in categories) category: <String>[],
     };
 
     final warnings = <String>[];
@@ -64,29 +94,23 @@ class BookAttachmentScanner {
       );
     }
 
-    for (final category in categories) {
-      final categoryFolder = Directory(
-        '${bookFolder.path}'
-        '${Platform.pathSeparator}$category',
-      );
+    try {
+      await for (final entity in bookFolder.list(
+        recursive: true,
+        followLinks: false,
+      )) {
+        if (entity is! File) continue;
 
-      if (!await categoryFolder.exists()) {
-        warnings.add('Missing folder: $category');
-        continue;
+        final category = _categoryFor(entity);
+        files.putIfAbsent(category, () => <String>[]);
+        files[category]!.add(entity.path);
       }
+    } catch (e) {
+      warnings.add('Cannot scan attachment folder: $e');
+    }
 
-      try {
-        await for (final entity in categoryFolder.list(
-          recursive: true,
-          followLinks: false,
-        )) {
-          if (entity is File) {
-            files[category]!.add(entity.path);
-          }
-        }
-      } catch (e) {
-        warnings.add('Cannot read $category: $e');
-      }
+    for (final list in files.values) {
+      list.sort();
     }
 
     return BookAttachmentScanResult(
@@ -104,12 +128,12 @@ class BookAttachmentScanner {
     final results = <BookAttachmentScanResult>[];
 
     for (final bookId in bookIds) {
-      final result = await scanBook(
-        rootDirectory: rootDirectory,
-        bookId: bookId,
+      results.add(
+        await scanBook(
+          rootDirectory: rootDirectory,
+          bookId: bookId,
+        ),
       );
-
-      results.add(result);
     }
 
     return results;
