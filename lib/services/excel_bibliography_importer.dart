@@ -478,61 +478,53 @@ class ExcelBibliographyImporter {
     Map<String, String> record,
     String bookId,
   ) {
-    final suppliedCode =
-        _value(record, 'languageCode').toLowerCase();
+    final normalizedId = bookId.trim().toUpperCase();
 
     final match = RegExp(
-      r'^([A-Z]{2})(\d{4})$',
-    ).firstMatch(bookId);
+      r'^([A-Z]{2,8})(\d{4})$',
+    ).firstMatch(normalizedId);
 
     if (match == null) {
       throw FormatException(
         'Invalid Book ID "$bookId". '
-        'Expected a format such as UR0068.',
+        'Expected a language prefix followed by four digits, '
+        'for example UR0001 or ARM0001.',
       );
     }
 
     final prefix = match.group(1)!;
+
+    final suppliedCode = _value(
+      record,
+      'languageCode',
+    ).toLowerCase();
+
     final expectedCode = _prefixToLanguage[prefix];
 
-    if (expectedCode == null) {
-      throw FormatException(
-        'Unsupported Book ID language prefix: $prefix',
-      );
-    }
-
-    if (suppliedCode.isNotEmpty &&
-        suppliedCode != expectedCode) {
-      throw FormatException(
-        'Book ID $bookId does not match languageCode '
-        '$suppliedCode.',
-      );
-    }
-
-    return expectedCode;
-  }
-
-  Set<String> _clearFields(
-    Map<String, String> record,
-  ) {
-    final raw = _value(record, 'clearFields');
-
-    if (raw.isEmpty) return <String>{};
-
-    final result = <String>{};
-
-    for (final item in raw.split(
-      RegExp(r'[,;|،؛\n]+'),
-    )) {
-      final key = _normalise(item);
-      final mapped = _clearAliases[key];
-
-      if (mapped != null) {
-        result.add(mapped);
+    // زبان‌های قدیمی: نگاشت قبلی حفظ می‌شود.
+    if (expectedCode != null) {
+      if (suppliedCode.isNotEmpty &&
+          suppliedCode != expectedCode) {
+        throw FormatException(
+          'Book ID $normalizedId does not match '
+          'languageCode "$suppliedCode". '
+          'Expected "$expectedCode".',
+        );
       }
+
+      return expectedCode;
     }
 
-    return result;
+    // زبان جدید: کد زبان باید در Excel مشخص شده باشد.
+    if (suppliedCode.isEmpty) {
+      throw FormatException(
+        'New language prefix "$prefix" requires '
+        'a Language Code. '
+        'For example, ARM0001 must provide languageCode "hy".',
+      );
+    }
+
+    return suppliedCode;
   }
 
   String _value(
