@@ -20,14 +20,12 @@ class CatalogPreviewService {
   }) async {
     final errors = <String>[];
     final warnings = <String>[];
-
     final validIds = <String>[];
     final invalidIds = <String>[];
     final duplicateIds = <String>[];
 
     final detectedPrefixes = <String>{};
     final newPrefixes = <String>{};
-
     final attachmentCounts = <String, int>{};
     final missingFolders = <String>[];
 
@@ -37,9 +35,7 @@ class CatalogPreviewService {
         validBookIds: List.unmodifiable(validIds),
         invalidBookIds: List.unmodifiable(invalidIds),
         duplicateBookIds: List.unmodifiable(duplicateIds),
-        detectedPrefixes: List.unmodifiable(
-          detectedPrefixes.toList(),
-        ),
+        detectedPrefixes: List.unmodifiable(detectedPrefixes.toList()),
         newPrefixes: List.unmodifiable(newPrefixes.toList()),
         warnings: List.unmodifiable(warnings),
         errors: List.unmodifiable(errors),
@@ -58,13 +54,10 @@ class CatalogPreviewService {
       return createReport();
     }
 
-    // Read current Windows catalog without modifying it.
     final books = await CatalogDatabase.instance.getBooks();
 
     final databaseIds = <String>{
-      ...existingBookIds.map(
-        (id) => id.trim().toUpperCase(),
-      ),
+      ...existingBookIds.map((id) => id.trim().toUpperCase()),
       for (final book in books)
         if (book.catalogId != null &&
             book.catalogId!.trim().isNotEmpty)
@@ -83,9 +76,7 @@ class CatalogPreviewService {
     late Excel excel;
 
     try {
-      excel = Excel.decodeBytes(
-        await excelFile.readAsBytes(),
-      );
+      excel = Excel.decodeBytes(await excelFile.readAsBytes());
     } catch (e) {
       errors.add('Cannot read Excel file: $e');
       return createReport();
@@ -127,13 +118,13 @@ class CatalogPreviewService {
         rowIndex++) {
       final row = sheet.rows[rowIndex];
 
-      final empty = row.every(
+      if (row.every(
         (cell) =>
             cell?.value == null ||
             cell!.value.toString().trim().isEmpty,
-      );
-
-      if (empty) continue;
+      )) {
+        continue;
+      }
 
       total++;
 
@@ -146,31 +137,20 @@ class CatalogPreviewService {
       if (bookId == null) {
         invalidIds.add(
           rawId == null || rawId.isEmpty
-              ? 'Row ${rowIndex + 1}: empty Book ID'
+              ? 'Row ${rowIndex + 1}: empty or invalid Book ID'
               : 'Row ${rowIndex + 1}: $rawId',
         );
         continue;
       }
 
-      // Duplicate IDs inside this Excel file are rejected.
       if (!seen.add(bookId)) {
         duplicateIds.add(bookId);
         continue;
       }
 
-      // Existing database records remain valid update candidates.
       validIds.add(bookId);
 
-      final prefix = BookIdValidator.extractPrefix(bookId);
-
-      if (prefix == null) {
-        invalidIds.add(
-          'Row ${rowIndex + 1}: invalid language prefix',
-        );
-        validIds.remove(bookId);
-        continue;
-      }
-
+      final prefix = BookIdValidator.extractPrefix(bookId)!;
       detectedPrefixes.add(prefix);
 
       if (!knownPrefixes.contains(prefix)) {
