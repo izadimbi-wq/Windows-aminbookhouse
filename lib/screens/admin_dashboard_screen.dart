@@ -10,6 +10,7 @@ import 'android_release_screen.dart';
 import 'admin_book_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
 import 'admin_cover_designer_screen.dart';
+import 'admin_catalog_preview_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -189,6 +190,14 @@ class _AdminDashboardScreenState
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const AdminExcelExportScreen(),
+      ),
+    );
+  }
+
+  void _openCatalogPreview() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminCatalogPreviewScreen(),
       ),
     );
   }
@@ -430,6 +439,15 @@ class _AdminDashboardScreenState
             description: 'Import and update catalog information from Excel.',
             onTap: _openExcelImport,
             color: Colors.green,
+          ),
+
+          _dashboardCard(
+            icon: Icons.fact_check_outlined,
+            title: 'Catalog Import Preview',
+            description:
+                'Preview Excel records, Book IDs and attachment folders without changing the database.',
+            onTap: _openCatalogPreview,
+            color: Colors.blue,
           ),
 
           _dashboardCard(
