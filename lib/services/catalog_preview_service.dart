@@ -30,95 +30,78 @@ class CatalogPreviewService {
     final attachmentCounts = <String, int>{};
     final missingFolders = <String>[];
 
+    CatalogPreviewReport createReport({int total = 0}) {
+      return CatalogPreviewReport(
+        totalRecords: total,
+        validBookIds: List.unmodifiable(validIds),
+        invalidBookIds: List.unmodifiable(invalidIds),
+        duplicateBookIds: List.unmodifiable(duplicateIds),
+        detectedPrefixes:
+            List.unmodifiable(detectedPrefixes.toList()),
+        newPrefixes: List.unmodifiable(newPrefixes.toList()),
+        warnings: List.unmodifiable(warnings),
+        errors: List.unmodifiable(errors),
+        attachmentCounts: Map.unmodifiable(attachmentCounts),
+        missingAttachmentFolders:
+            List.unmodifiable(missingFolders),
+      );
+    }
+
     if (!await excelFile.exists()) {
       errors.add('Excel file does not exist.');
-
-      return _report(
-        total: 0,
-        valid: validIds,
-        invalid: invalidIds,
-        duplicates: duplicateIds,
-        prefixes: detectedPrefixes,
-        newPrefixes: newPrefixes,
-        warnings: warnings,
-        errors: errors,
-        attachmentCounts: attachmentCounts,
-        missingFolders: missingFolders,
-      );
+      return createReport();
     }
 
     late Excel excel;
 
     try {
-      final bytes = await excelFile.readAsBytes();
-      excel = Excel.decodeBytes(bytes);
+      excel = Excel.decodeBytes(await excelFile.readAsBytes());
     } catch (e) {
       errors.add('Cannot read Excel file: $e');
-
-      return _report(
-        total: 0,
-        valid: validIds,
-        invalid: invalidIds,
-        duplicates: duplicateIds,
-        prefixes: detectedPrefixes,
-        newPrefixes: newPrefixes,
-        warnings: warnings,
-        errors: errors,
-        attachmentCounts: attachmentCounts,
-        missingFolders: missingFolders,
-      );
+      return createReport();
     }
 
     if (!excel.tables.containsKey(sheetName)) {
       errors.add('Sheet not found: $sheetName');
-
-      return _report(
-        total: 0,
-        valid: validIds,
-        invalid: invalidIds,
-        duplicates: duplicateIds,
-        prefixes: detectedPrefixes,
-        newPrefixes: newPrefixes,
-        warnings: warnings,
-        errors: errors,
-        attachmentCounts: attachmentCounts,
-        missingFolders: missingFolders,
-      );
+      return createReport();
     }
 
     final sheet = excel.tables[sheetName]!;
+
     if (sheet.rows.isEmpty) {
       warnings.add('Excel sheet is empty.');
+      return createReport();
     }
 
     final headers = sheet.rows.first.map((cell) {
       return cell?.value?.toString().trim().toLowerCase() ?? '';
     }).toList();
 
-    final bookIdColumn = headers.indexWhere(
+    final idColumn = headers.indexWhere(
       (header) =>
           header == 'book id' ||
           header == 'bookid' ||
           header == 'شناسه کتاب',
     );
 
-    if (bookIdColumn < 0) {
+    if (idColumn < 0) {
       errors.add('Book ID column was not found.');
-      return _report(
-        total: 0,
-        valid: validIds,
-        invalid: invalidIds,
-        duplicates: duplicateIds,
-        prefixes: detectedPrefixes,
-        newPrefixes: newPrefixes,
-        warnings: warnings,
-        errors: errors,
-        attachmentCounts: attachmentCounts,
-        missingFolders: missingFolders,
-      );
+      return createReport();
     }
 
     final seen = <String>{};
+
+    final knownPrefixes = existingLanguagePrefixes
+        .map((prefix) => prefix.trim().toUpperCase())
+        .toSet();
+
+    // Existing database IDs are intentionally not treated as
+    // duplicates. They are valid candidates for updating.
+    // Only repeated IDs inside the current Excel file are duplicates.
+    final existingIds = existingBookIds
+        .map((id) => id.trim().toUpperCase())
+        .toSet();
+
     var total = 0;
 
     for (var rowIndex = 1;
@@ -126,16 +109,16 @@ class CatalogPreviewService {
         rowIndex++) {
       final row = sheet.rows[rowIndex];
 
-      if (row.every((cell) =>
+      final isEmpty = row.every((cell) =>
           cell?.value == null ||
-          cell!.value.toString().trim().isEmpty)) {
-        continue;
-      }
+          cell!.value.toString().trim().isEmpty);
+
+      if (isEmpty) continue;
 
       total++;
 
-      final rawId = bookIdColumn < row.length
-          ? row[bookIdColumn]?.value?.toString().trim()
+      final rawId = idColumn < row.length
+          ? row[idColumn]?.value?.toString().trim()
           : null;
 
       final bookId = BookIdValidator.normalize(rawId);
@@ -149,19 +132,29 @@ class CatalogPreviewService {
         continue;
       }
 
-      if (!seen.add(bookId) ||
-          existingBookIds.contains(bookId)) {
+      // Reject duplicate rows inside this Excel sheet only.
+      if (!seen.add(bookId)) {
         duplicateIds.add(bookId);
         continue;
       }
+
+      // Existing records are valid update candidates.
+      // New records are also valid import candidates.
+      final isExisting = existingIds.contains(bookId);
 
       validIds.add(bookId);
 
       final prefix = BookIdValidator.extractPrefix(bookId)!;
       detectedPrefixes.add(prefix);
 
-      if (!existingLanguagePrefixes.contains(prefix)) {
+      if (!knownPrefixes.contains(prefix)) {
         newPrefixes.add(prefix);
+      }
+
+      // No database changes are made during preview.
+      // Both existing and new IDs remain in validBookIds.
+      if (isExisting) {
+        // Existing record will be updated during import.
       }
     }
 
@@ -184,43 +177,6 @@ class CatalogPreviewService {
       );
     }
 
-    return _report(
-      total: total,
-      valid: validIds,
-      invalid: invalidIds,
-      duplicates: duplicateIds,
-      prefixes: detectedPrefixes,
-      newPrefixes: newPrefixes,
-      warnings: warnings,
-      errors: errors,
-      attachmentCounts: attachmentCounts,
-      missingFolders: missingFolders,
-    );
-  }
-
-  static CatalogPreviewReport _report({
-    required int total,
-    required List<String> valid,
-    required List<String> invalid,
-    required List<String> duplicates,
-    required Set<String> prefixes,
-    required Set<String> newPrefixes,
-    required List<String> warnings,
-    required List<String> errors,
-    required Map<String, int> attachmentCounts,
-    required List<String> missingFolders,
-  }) {
-    return CatalogPreviewReport(
-      totalRecords: total,
-      validBookIds: List.unmodifiable(valid),
-      invalidBookIds: List.unmodifiable(invalid),
-      duplicateBookIds: List.unmodifiable(duplicates),
-      detectedPrefixes: List.unmodifiable(prefixes.toList()),
-      newPrefixes: List.unmodifiable(newPrefixes.toList()),
-      warnings: List.unmodifiable(warnings),
-      errors: List.unmodifiable(errors),
-      attachmentCounts: Map.unmodifiable(attachmentCounts),
-      missingAttachmentFolders: List.unmodifiable(missingFolders),
-    );
+    return createReport(total: total);
   }
 }
