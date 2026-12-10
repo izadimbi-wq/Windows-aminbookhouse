@@ -63,7 +63,6 @@ class ExcelBibliographyImporter {
     'summary': 'summary',
     'booksummary': 'summary',
     'pdfassetpath': 'pdfAssetPath',
-    'pdfremot eid': 'pdfRemoteId',
     'pdfremoteid': 'pdfRemoteId',
     'coverimagepath': 'coverImagePath',
     'status': 'status',
@@ -99,16 +98,9 @@ class ExcelBibliographyImporter {
 
     for (final record in records) {
       final bookId = _value(record, 'bookId').toUpperCase();
-      final title = _value(record, 'translatedTitle');
 
       if (bookId.isEmpty) {
         throw StateError('A row has an empty Book ID.');
-      }
-
-      if (title.isEmpty) {
-        throw StateError(
-          'Book $bookId has no translated title.',
-        );
       }
 
       if (!seenBookIds.add(bookId)) {
@@ -230,8 +222,7 @@ class ExcelBibliographyImporter {
     }
 
     final incomingWorkId = _value(record, 'workId');
-    final existingWorkId =
-        existing?['work_id'] as String?;
+    final existingWorkId = existing?['work_id'] as String?;
 
     String workId;
 
@@ -255,6 +246,8 @@ class ExcelBibliographyImporter {
       limit: 1,
     );
 
+    final clearFields = _clearFields(record);
+
     if (workRows.isEmpty) {
       await txn.insert(
         'works',
@@ -264,26 +257,20 @@ class ExcelBibliographyImporter {
               persianTitle.isEmpty ? null : persianTitle,
         },
       );
-    } else {
-      final clearFields = _clearFields(record);
-
-      if (persianTitle.isNotEmpty ||
-          clearFields.contains('persianTitle')) {
-        await txn.update(
-          'works',
-          {
-            'persian_title':
-                clearFields.contains('persianTitle')
-                    ? null
-                    : persianTitle,
-          },
-          where: 'id = ?',
-          whereArgs: [workId],
-        );
-      }
+    } else if (persianTitle.isNotEmpty ||
+        clearFields.contains('persianTitle')) {
+      await txn.update(
+        'works',
+        {
+          'persian_title':
+              clearFields.contains('persianTitle')
+                  ? null
+                  : persianTitle,
+        },
+        where: 'id = ?',
+        whereArgs: [workId],
+      );
     }
-
-    final clearFields = _clearFields(record);
 
     final values = <String, Object?>{
       'language_code': languageCode,
@@ -300,8 +287,7 @@ class ExcelBibliographyImporter {
         value = _normaliseHashtags(value);
       }
 
-      final shouldClear =
-          clearFields.contains(entry.key);
+      final shouldClear = clearFields.contains(entry.key);
 
       if (existing == null) {
         values[entry.value] =
@@ -314,30 +300,18 @@ class ExcelBibliographyImporter {
     }
 
     _applyNumberField(
-      values,
-      existing,
-      record,
-      clearFields,
-      'publicationYear',
-      'publication_year',
+      values, existing, record, clearFields,
+      'publicationYear', 'publication_year',
     );
 
     _applyNumberField(
-      values,
-      existing,
-      record,
-      clearFields,
-      'pageCount',
-      'page_count',
+      values, existing, record, clearFields,
+      'pageCount', 'page_count',
     );
 
     _applyNumberField(
-      values,
-      existing,
-      record,
-      clearFields,
-      'sourcePage',
-      'source_page',
+      values, existing, record, clearFields,
+      'sourcePage', 'source_page',
     );
 
     if (existing != null) {
@@ -407,23 +381,16 @@ class ExcelBibliographyImporter {
     if (existing == null) {
       if (shouldClear || raw.isEmpty) {
         values[databaseColumn] = null;
-        return;
+      } else {
+        values[databaseColumn] = _parseInteger(raw, inputKey);
       }
-
-      values[databaseColumn] = _parseInteger(
-        raw,
-        inputKey,
-      );
       return;
     }
 
     if (shouldClear) {
       values[databaseColumn] = null;
     } else if (raw.isNotEmpty) {
-      values[databaseColumn] = _parseInteger(
-        raw,
-        inputKey,
-      );
+      values[databaseColumn] = _parseInteger(raw, inputKey);
     }
   }
 
@@ -435,8 +402,9 @@ class ExcelBibliographyImporter {
       final cleaned = item.trim();
       if (cleaned.isEmpty) continue;
 
-      final key = cleaned.toLowerCase();
-      if (seen.add(key)) result.add(cleaned);
+      if (seen.add(cleaned.toLowerCase())) {
+        result.add(cleaned);
+      }
     }
 
     return result.join(', ');
@@ -455,8 +423,9 @@ class ExcelBibliographyImporter {
 
       if (cleaned.isEmpty) continue;
 
-      final key = cleaned.toLowerCase();
-      if (seen.add(key)) result.add('#$cleaned');
+      if (seen.add(cleaned.toLowerCase())) {
+        result.add('#$cleaned');
+      }
     }
 
     return result.join(' ');
@@ -487,8 +456,7 @@ class ExcelBibliographyImporter {
     if (match == null) {
       throw FormatException(
         'Invalid Book ID "$bookId". '
-        'Expected a language prefix followed by four digits, '
-        'for example UR0001 or ARM0001.',
+        'Expected a language prefix followed by four digits.',
       );
     }
 
@@ -501,7 +469,6 @@ class ExcelBibliographyImporter {
 
     final expectedCode = _prefixToLanguage[prefix];
 
-    // زبان‌های قدیمی: نگاشت قبلی حفظ می‌شود.
     if (expectedCode != null) {
       if (suppliedCode.isNotEmpty &&
           suppliedCode != expectedCode) {
@@ -515,17 +482,11 @@ class ExcelBibliographyImporter {
       return expectedCode;
     }
 
-    // زبان جدید: کد زبان باید در Excel مشخص شده باشد.
-    if (suppliedCode.isEmpty) {
-      throw FormatException(
-        'New language prefix "$prefix" requires '
-        'a Language Code. '
-        'For example, ARM0001 must provide languageCode "hy".',
-      );
-    }
-
-    return suppliedCode;
+    return suppliedCode.isNotEmpty
+        ? suppliedCode
+        : prefix.toLowerCase();
   }
+
   Set<String> _clearFields(
     Map<String, String> record,
   ) {
@@ -541,13 +502,12 @@ class ExcelBibliographyImporter {
       final key = _normalise(item);
       final mapped = _clearAliases[key];
 
-      if (mapped != null) {
-        result.add(mapped);
-      }
+      if (mapped != null) result.add(mapped);
     }
 
     return result;
   }
+
   String _value(
     Map<String, String> record,
     String key,
