@@ -165,48 +165,16 @@ class ExcelBibliographyImporter {
         ? null
         : existingRows.first;
 
-    final incomingRecordId = _value(record, 'recordId');
-    late final String recordId;
+    // Internal database IDs are implementation details, not Excel keys.
+    // Book ID is the sole import identity; preserve internal IDs on updates.
+    final recordId = existing != null
+        ? existing['id'] as String
+        : _newId(languageCode, 'edition');
 
-    if (existing != null) {
-      recordId = existing['id'] as String;
-    } else {
-      recordId = incomingRecordId.isNotEmpty
-          ? incomingRecordId
-          : _newId(languageCode, 'edition');
-
-      final idConflict = await txn.query(
-        'editions',
-        columns: ['id'],
-        where: 'id = ?',
-        whereArgs: [recordId],
-        limit: 1,
-      );
-
-      if (idConflict.isNotEmpty) {
-        throw StateError(
-          'Record ID "$recordId" already belongs to another record. '
-          'Book ID: $bookId',
-        );
-      }
-    }
-
-    final incomingWorkId = _value(record, 'workId');
     final existingWorkId = existing?['work_id'] as String?;
-
-    String workId;
-
-    if (incomingWorkId.isNotEmpty) {
-      workId = incomingWorkId;
-    } else if (existingWorkId != null &&
-        existingWorkId.trim().isNotEmpty) {
-      workId = existingWorkId;
-    } else {
-      workId = await _findOrCreateWork(
-        txn,
-        persianTitle,
-      );
-    }
+    final workId = existingWorkId != null && existingWorkId.trim().isNotEmpty
+        ? existingWorkId
+        : await _findOrCreateWork(txn, persianTitle);
 
     final workRows = await txn.query(
       'works',
@@ -244,9 +212,15 @@ class ExcelBibliographyImporter {
 
     final values = <String, Object?>{
       'language_code': languageCode,
-      'title': title,
       'work_id': workId,
     };
+    if (existing == null) {
+      // The schema requires a title. Do not add a second validation rule;
+      // use Book ID as a safe visible placeholder when Excel title is blank.
+      values['title'] = title.isEmpty ? bookId : title;
+    } else if (title.isNotEmpty || clearFields.contains('title')) {
+      values['title'] = clearFields.contains('title') ? bookId : title;
+    }
 
     for (final entry in _textColumns.entries) {
       var value = _value(record, entry.key);
@@ -348,20 +322,17 @@ class ExcelBibliographyImporter {
     final raw = _value(record, inputKey);
     final shouldClear = clearFields.contains(inputKey);
 
-    if (existing == null) {
-      if (shouldClear || raw.isEmpty) {
-        values[databaseColumn] = null;
-      } else {
-        values[databaseColumn] = _parseInteger(raw, inputKey);
-      }
+    if (shouldClear) {
+      values[databaseColumn] = null;
       return;
     }
 
-    if (shouldClear) {
-      values[databaseColumn] = null;
-    } else if (raw.isNotEmpty) {
-      values[databaseColumn] = _parseInteger(raw, inputKey);
-    }
+    if (raw.isEmpty) return;
+
+    // Non-Book-ID fields are not import blockers. Keep the existing value
+    // when a supplied numeric cell is not parseable; new rows remain null.
+    final parsed = int.tryParse(raw.trim());
+    if (parsed != null) values[databaseColumn] = parsed;
   }
 
   String _normaliseSubjects(String value) {
@@ -401,17 +372,6 @@ class ExcelBibliographyImporter {
     return result.join(' ');
   }
 
-  int _parseInteger(String value, String field) {
-    final parsed = int.tryParse(value.trim());
-
-    if (parsed == null) {
-      throw FormatException(
-        'Invalid numeric value for $field: "$value".',
-      );
-    }
-
-    return parsed;
-  }
 
   String _resolveLanguageCode(
     Map<String, String> record,
@@ -430,13 +390,11 @@ class ExcelBibliographyImporter {
       );
     }
 
-    // Language codes are data, not a compile-time allow-list.
-    // The Book ID prefix is the fallback when Excel has no languageCode.
-    // Do not compare against a fixed list: newly introduced languages must
-    // be importable without changing application code.
-    final prefix = match.group(1)!.toLowerCase();
+    // Language codes are supplied by Excel when available. There is no
+    // hard-coded language/prefix registry: new language prefixes are accepted.
+    // If Excel omits languageCode, the Book ID prefix is used as the code.
     final suppliedCode = _value(record, 'languageCode').toLowerCase();
-
+    final prefix = match.group(1)!.toLowerCase();
     return suppliedCode.isNotEmpty ? suppliedCode : prefix;
   }
 
