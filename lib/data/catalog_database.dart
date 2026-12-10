@@ -66,6 +66,7 @@ class CatalogDatabase {
     'hi': 'HI',
     'pt': 'PT',
     'el': 'EL',
+    'arm': 'ARM',
   };
 
   static const String _turkishMemoirSummary = '''
