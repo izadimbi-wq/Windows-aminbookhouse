@@ -11,36 +11,6 @@ class ExcelBibliographyImporter {
   static final ExcelBibliographyImporter instance =
       ExcelBibliographyImporter._();
 
-  static const Map<String, String> _prefixToLanguage = {
-    'AR': 'ar',
-    'EN': 'en',
-    'FA': 'fa',
-    'UR': 'ur',
-    'TR': 'tr',
-    'KK': 'kk',
-    'HA': 'ha',
-    'SW': 'sw',
-    'PS': 'ps',
-    'KU': 'ku',
-    'KS': 'ku-sor',
-    'SQ': 'sq',
-    'DE': 'de',
-    'ES': 'es',
-    'IT': 'it',
-    'SV': 'sv',
-    'MS': 'ms',
-    'BN': 'bn',
-    'BS': 'bs',
-    'AZ': 'az',
-    'TH': 'th',
-    'ZH': 'zh',
-    'RU': 'ru',
-    'FR': 'fr',
-    'HI': 'hi',
-    'PT': 'pt',
-    'EL': 'el',
-  };
-
   static const Map<String, String> _clearAliases = {
     'translatedtitle': 'title',
     'title': 'title',
@@ -460,31 +430,14 @@ class ExcelBibliographyImporter {
       );
     }
 
-    final prefix = match.group(1)!;
+    // Language codes are data, not a compile-time allow-list.
+    // The Book ID prefix is the fallback when Excel has no languageCode.
+    // Do not compare against a fixed list: newly introduced languages must
+    // be importable without changing application code.
+    final prefix = match.group(1)!.toLowerCase();
+    final suppliedCode = _value(record, 'languageCode').toLowerCase();
 
-    final suppliedCode = _value(
-      record,
-      'languageCode',
-    ).toLowerCase();
-
-    final expectedCode = _prefixToLanguage[prefix];
-
-    if (expectedCode != null) {
-      if (suppliedCode.isNotEmpty &&
-          suppliedCode != expectedCode) {
-        throw FormatException(
-          'Book ID $normalizedId does not match '
-          'languageCode "$suppliedCode". '
-          'Expected "$expectedCode".',
-        );
-      }
-
-      return expectedCode;
-    }
-
-    return suppliedCode.isNotEmpty
-        ? suppliedCode
-        : prefix.toLowerCase();
+    return suppliedCode.isNotEmpty ? suppliedCode : prefix;
   }
 
   Set<String> _clearFields(
