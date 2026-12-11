@@ -82,6 +82,7 @@ class AdminBibliographyExportService {
       'coverImagePath',
       'مسیر تصویر جلد',
     ],
+    'audiobookAssetPath': ['Audiobook Attachment Path','Audiobook Asset Path','Audio Path','مسیر پیوست صوتی','مسیر فایل صوتی',],
     'status': ['Status', 'status', 'وضعیت'],
     'sourcePage': ['Source Page', 'sourcePage', 'صفحه منبع'],
     'clearFields': ['Clear Fields', 'clearFields'],
@@ -120,9 +121,10 @@ class AdminBibliographyExportService {
     final existing = info.map((row) => row['name'] as String).toSet();
 
     const optionalColumns = <String, String>{
-      'isbn': 'TEXT',
-      'status': 'TEXT',
-    };
+     'isbn': 'TEXT',
+     'status': 'TEXT',
+     'audiobook_asset_path': 'TEXT',
+};
 
     for (final entry in optionalColumns.entries) {
       if (existing.contains(entry.key)) continue;
@@ -217,6 +219,7 @@ class AdminBibliographyExportService {
         e.pdf_asset_path AS pdf_asset_path,
         e.pdf_remote_id AS pdf_remote_id,
         e.cover_image_path AS cover_image_path,
+        e.audiobook_asset_path AS audiobook_asset_path,
         e.status AS status,
         e.source_page AS source_page
       FROM editions e
@@ -329,6 +332,8 @@ class AdminBibliographyExportService {
           return row['pdf_remote_id'];
         case 'coverImagePath':
           return row['cover_image_path'];
+        case 'audiobookAssetPath':
+          return row['audiobook_asset_path'];
         case 'status':
           return row['status'];
         case 'sourcePage':
