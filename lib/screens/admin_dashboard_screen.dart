@@ -234,7 +234,15 @@ class _AdminDashboardScreenState
       ),
     );
   }
-
+  
+void _openAttachmentManagement() {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => const BookAttachmentManagementScreen(),
+    ),
+  );
+}
+  
   Widget _dashboardCard({
     required IconData icon,
     required String title,
