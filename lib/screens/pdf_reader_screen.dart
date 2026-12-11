@@ -125,7 +125,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         if (controller == null || target == controller.page) return;
 
         await controller.animateToPage(
-          target,
+          pageNumber: target,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
         );
