@@ -17,21 +17,15 @@ class BookAttachmentNameMatch {
   final BookAttachmentType type;
   final String fileName;
   final String extension;
-
-  /// Characters appearing after BookID and before the extension.
   final String suffix;
-
   final int? chapterNumber;
   final String? chapterLabel;
 
-  bool get isAudiobook =>
-      type == BookAttachmentType.audiobook;
+  bool get isAudiobook => type == BookAttachmentType.audiobook;
 }
 
-/// Matches attachment filenames against existing catalog BookIDs.
-///
-/// This class only examines names. It never reads, moves, renames,
-/// deletes or uploads files.
+/// Read-only filename parser.
+/// It never modifies source files.
 class BookAttachmentNameParser {
   static const Set<String> coverExtensions = {
     'jpg', 'jpeg', 'png', 'webp', 'gif',
@@ -51,8 +45,10 @@ class BookAttachmentNameParser {
     r'^[A-Z0-9]+(?:-[A-Z0-9]+)*$',
   );
 
+  // Allows separators immediately after BookID, but requires
+  // at least one letter or digit in a non-empty suffix.
   static final RegExp _validSuffix = RegExp(
-    r'^[A-Z0-9][A-Z0-9 _.-]*$',
+    r'^[A-Z0-9 _.-]*[A-Z0-9][A-Z0-9 _.-]*$',
   );
 
   static final RegExp _chapterPattern = RegExp(
@@ -60,10 +56,6 @@ class BookAttachmentNameParser {
     caseSensitive: false,
   );
 
-  /// Returns a match when the filename belongs to one known BookID.
-  ///
-  /// [type] is determined by the source folder, not by the filename.
-  /// Unknown extensions and unmatched filenames return null.
   static BookAttachmentNameMatch? parse({
     required String fileName,
     required Iterable<String> bookIds,
@@ -74,19 +66,18 @@ class BookAttachmentNameParser {
     if (normalizedName.isEmpty) return null;
 
     final dot = normalizedName.lastIndexOf('.');
+
     if (dot <= 0 || dot == normalizedName.length - 1) {
       return null;
     }
 
     final stem = normalizedName.substring(0, dot);
-    final extension =
-        normalizedName.substring(dot + 1).toLowerCase();
+    final extension = normalizedName.substring(dot + 1).toLowerCase();
 
     if (!_isAllowedExtension(extension, type)) {
       return null;
     }
 
-    // Normalize and validate catalog IDs.
     final ids = bookIds
         .map((id) => id.trim().toUpperCase())
         .where((id) => _validBookId.hasMatch(id))
@@ -101,16 +92,14 @@ class BookAttachmentNameParser {
 
       final suffix = upperStem.substring(id.length);
 
-      // Exact BookID or BookID followed by an alphanumeric suffix.
-      if (suffix.isNotEmpty &&
-          !_validSuffix.hasMatch(suffix)) {
+      if (suffix.isNotEmpty && !_validSuffix.hasMatch(suffix)) {
         continue;
       }
 
       int? chapterNumber;
       String? chapterLabel;
 
-      if (type == BookAttachmentType.audiobook) {
+      if (type == BookAttachmentType.audiobook && suffix.isNotEmpty) {
         final chapter = _chapterPattern.firstMatch(suffix);
 
         if (chapter != null) {
