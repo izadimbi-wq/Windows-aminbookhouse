@@ -37,6 +37,9 @@ class ExcelBibliographyImporter {
     'coverimagepath': 'coverImagePath',
     'status': 'status',
     'sourcepage': 'sourcePage',
+    'audiobookattachmentpath': 'audiobookAssetPath',
+'audiobookassetpath': 'audiobookAssetPath',
+'audiopath': 'audiobookAssetPath',
   };
 
   static const Map<String, String> _textColumns = {
@@ -53,6 +56,7 @@ class ExcelBibliographyImporter {
     'pdfRemoteId': 'pdf_remote_id',
     'coverImagePath': 'cover_image_path',
     'status': 'status',
+    'audiobookAssetPath': 'audiobook_asset_path',
   };
 
   Future<int> importRows(
