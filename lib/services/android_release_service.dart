@@ -286,9 +286,10 @@ class AndroidReleaseService {
         .toSet();
 
     const optionalColumns = <String, String>{
-      'isbn': 'TEXT',
-      'status': 'TEXT',
-    };
+  'isbn': 'TEXT',
+  'status': 'TEXT',
+  'audiobook_asset_path': 'TEXT',
+};
 
     for (final entry in optionalColumns.entries) {
       if (existing.contains(entry.key)) continue;
