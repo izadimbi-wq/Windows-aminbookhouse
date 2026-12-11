@@ -11,6 +11,7 @@ import 'admin_book_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
 import 'admin_cover_designer_screen.dart';
 import 'admin_catalog_preview_screen.dart';
+import 'book_attachment_management_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
