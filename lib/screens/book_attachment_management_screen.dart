@@ -23,9 +23,8 @@ class _BookAttachmentManagementScreenState
   final _previewService = BookAttachmentPreviewService();
 
   final _singleIdController = TextEditingController();
-  final _multipleIdsController = TextEditingController();
 
-  int _inputMode = 0; // 0 = single, 1 = multiple
+  int _inputMode = 0;
 
   String? _coverDirectory;
   String? _textDirectory;
@@ -34,13 +33,12 @@ class _BookAttachmentManagementScreenState
   BookAttachmentPreviewResult? _result;
   bool _loading = false;
   String? _error;
+
   List<String> _selectedBookIds = [];
-  List<String> _duplicateInputIds = [];
 
   @override
   void dispose() {
     _singleIdController.dispose();
-    _multipleIdsController.dispose();
     super.dispose();
   }
 
@@ -82,43 +80,20 @@ class _BookAttachmentManagementScreenState
           break;
       }
       _result = null;
+      _error = null;
     });
   }
 
-  List<String> _readInputIds() {
-    final source = _inputMode == 0
-        ? _singleIdController.text
-        : _multipleIdsController.text;
-
-    final values = source
-        .split(RegExp(r'[\s,;]+'))
-        .map((value) => value.trim().toUpperCase())
-        .where((value) => value.isNotEmpty)
-        .toList();
-
-    final unique = <String>[];
-    final duplicates = <String>[];
-
-    for (final id in values) {
-      if (unique.contains(id)) {
-        if (!duplicates.contains(id)) duplicates.add(id);
-      } else {
-        unique.add(id);
-      }
-    }
-
-    _duplicateInputIds = duplicates;
-    return unique;
+  String _readSingleId() {
+    return _singleIdController.text.trim().toUpperCase();
   }
 
   Future<void> _runPreview() async {
-    final requestedIds = _readInputIds();
+    final singleId = _readSingleId();
 
-    if (requestedIds.isEmpty) {
+    if (_inputMode == 0 && singleId.isEmpty) {
       setState(() {
-        _error = _inputMode == 0
-            ? 'Enter a BookID first.'
-            : 'Enter at least one BookID. Use one ID per line.';
+        _error = 'Enter a BookID first.';
       });
       return;
     }
@@ -148,23 +123,25 @@ class _BookAttachmentManagementScreenState
           .where((id) => id.isNotEmpty)
           .toSet();
 
-      final unknownIds = requestedIds
-          .where((id) => !catalogIds.contains(id))
-          .toList();
-
-      if (unknownIds.isNotEmpty) {
+      if (_inputMode == 0 && !catalogIds.contains(singleId)) {
         throw Exception(
-          'These BookIDs do not exist in the catalog:\n'
-          '${unknownIds.join(', ')}\n\n'
-          'Add the bibliographic records first, then scan their attachments.',
+          'BookID $singleId does not exist in the catalog. '
+          'Add the bibliographic record first.',
         );
       }
+
+      // Single mode: scan only the entered BookID.
+      // Bulk mode: scan all catalog BookIDs automatically.
+      // The scanner matches IDs against filenames, including subfolders.
+      final selectedIds = _inputMode == 0
+          ? <String>{singleId}
+          : catalogIds;
 
       final scanResult = await _scanner.scanAll(
         coverDirectory: _coverDirectory,
         textDirectory: _textDirectory,
         audiobookDirectory: _audioDirectory,
-        bookIds: requestedIds.toSet(),
+        bookIds: selectedIds,
       );
 
       final integrityResult = await _integrity.verifyAll(
@@ -174,15 +151,20 @@ class _BookAttachmentManagementScreenState
       final preview = _previewService.buildPreview(
         scanResult: scanResult,
         integrityResult: integrityResult,
-        catalogBookIds: requestedIds,
-        selectedBookIds: requestedIds,
+        catalogBookIds: catalogIds.toList(),
+        selectedBookIds: _inputMode == 0
+            ? [singleId]
+            : catalogIds.toList(),
       );
 
       if (!mounted) return;
 
       setState(() {
         _result = preview;
-        _selectedBookIds = requestedIds;
+        _selectedBookIds = _inputMode == 0
+            ? [singleId]
+            : catalogIds.toList();
+        _selectedBookIds.sort();
       });
     } catch (e) {
       if (!mounted) return;
@@ -282,7 +264,7 @@ class _BookAttachmentManagementScreenState
                 ),
                 ButtonSegment(
                   value: 1,
-                  label: Text('Multiple Books'),
+                  label: Text('Bulk Import'),
                   icon: Icon(Icons.library_books),
                 ),
               ],
@@ -317,35 +299,29 @@ class _BookAttachmentManagementScreenState
                 },
               )
             else
-              TextField(
-                controller: _multipleIdsController,
-                enabled: !_loading,
-                minLines: 4,
-                maxLines: 9,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'BookIDs',
-                  hintText: 'UR0001\nAR0002\nBN0003',
-                  helperText:
-                      'Enter one BookID per line. Commas and semicolons are also accepted.',
-                  alignLabelWithHint: true,
-                  prefixIcon: Icon(Icons.list_alt),
-                  border: OutlineInputBorder(),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                onChanged: (_) {
-                  setState(() {
-                    _result = null;
-                    _error = null;
-                  });
-                },
-              ),
-            if (_duplicateInputIds.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Repeated IDs will be processed only once: '
-                  '${_duplicateInputIds.join(', ')}',
-                  style: const TextStyle(color: Colors.orange),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.auto_awesome),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Automatic BookID detection is enabled.\n\n'
+                        'No BookID entry is required. The program '
+                        'matches filenames against existing catalog '
+                        'records and processes matching books.',
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -505,12 +481,21 @@ class _BookAttachmentManagementScreenState
           physics: const NeverScrollableScrollPhysics(),
           childAspectRatio: 1.35,
           children: [
-            _statCard('Selected books', '${_selectedBookIds.length}',
-                Icons.menu_book),
-            _statCard('Scanned files', '${result.totalScanned}',
-                Icons.folder_open),
-            _statCard('Verified files', '${result.totalVerified}',
-                Icons.verified),
+            _statCard(
+              'Selected books',
+              '${_selectedBookIds.length}',
+              Icons.menu_book,
+            ),
+            _statCard(
+              'Scanned files',
+              '${result.totalScanned}',
+              Icons.folder_open,
+            ),
+            _statCard(
+              'Verified files',
+              '${result.totalVerified}',
+              Icons.verified,
+            ),
             _statCard('Ready', '${result.readyBooks}', Icons.check_circle),
             _statCard('Warnings', '${result.warningBooks}', Icons.warning),
             _statCard('Blocked', '${result.blockedBooks}', Icons.block),
@@ -599,13 +584,17 @@ class _BookAttachmentManagementScreenState
                   const SizedBox(height: 20),
                   const Text(
                     'Attachment source folders',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   const Text(
                     'Each folder is optional. Select only the categories '
                     'that have files. Files are matched by BookID in their '
-                    'filenames, including files inside subfolders.',
+                    'filenames, including files inside subfolders. '
+                    'Bulk mode discovers matching catalog IDs automatically.',
                   ),
                   const SizedBox(height: 10),
                   _folderSelector(
@@ -638,11 +627,15 @@ class _BookAttachmentManagementScreenState
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
                             )
                           : const Icon(Icons.search),
                       label: Text(
-                        _loading ? 'Scanning and verifying...' : 'Scan and Build Preview',
+                        _loading
+                            ? 'Scanning and verifying...'
+                            : 'Scan and Build Preview',
                       ),
                     ),
                   ),
