@@ -3,7 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../services/excel_bibliography_importer.dart';
-
+import '../services/book_id_validator.dart';
 class AdminExcelImportScreen extends StatefulWidget {
   const AdminExcelImportScreen({super.key});
 
@@ -97,6 +97,9 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
     'coverImagePath': [
       'coverImagePath', 'Cover Image Path', 'مسیر تصویر جلد',
     ],
+    'audiobookAssetPath': [
+  'audiobookAssetPath',  'Audiobook Asset Path',  'Audiobook Attachment Path',  'Audio Path',  'مسیر پیوست صوتی',  'مسیر فایل صوتی', 'پیوست صوتی',
+],
     'status': ['status', 'وضعیت'],
     'sourcePage': ['sourcePage', 'Source Page', 'صفحه منبع'],
     'clearFields': ['clearFields', 'Clear Fields'],
@@ -173,13 +176,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
         );
       }
 
-      if (!headers.containsKey('translatedTitle')) {
-        throw StateError(
-          'ستون عنوان در زبان ترجمه در فایل اکسل وجود ندارد.',
-        );
-      }
-
-      final seen = <String>{};
+            final seen = <String>{};
       final parsed = <_ImportRow>[];
 
       for (var i = headerIndex + 1; i < allRows.length; i++) {
@@ -201,7 +198,6 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
 
         final bookId = field('bookId').toUpperCase();
         final translatedTitle = field('translatedTitle');
-        final languageCode = field('languageCode').toLowerCase();
 
         final problems = <String>[];
 
@@ -209,44 +205,16 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           problems.add('شناسه کتاب وارد نشده است.');
         }
 
-        if (translatedTitle.isEmpty) {
-          problems.add('عنوان در زبان ترجمه وارد نشده است.');
-        }
-
+               // کد زبان می‌تواند جدید و دارای طول متفاوت باشد.
+        // فقط قالب کلی شناسه بررسی می‌شود:
+        // پیشوند زبان با ۲ تا ۸ حرف انگلیسی + چهار رقم.
         final idMatch =
-            RegExp(r'^([A-Z]{2})(\d{4})$').firstMatch(bookId);
+            RegExp(r'^([A-Z]{2,8})(\d{4})$').firstMatch(bookId);
 
         if (bookId.isNotEmpty && idMatch == null) {
           problems.add(
-            'قالب شناسه کتاب معتبر نیست؛ نمونه صحیح UR0001 است.',
+            'قالب شناسه کتاب معتبر نیست؛ نمونه‌ها: UR0001 و ARM0001.',
           );
-        }
-
-        if (idMatch != null) {
-          const prefixes = {
-            'AR': 'ar', 'EN': 'en', 'FA': 'fa',
-            'UR': 'ur', 'TR': 'tr', 'KK': 'kk',
-            'HA': 'ha', 'SW': 'sw', 'PS': 'ps',
-            'KU': 'ku', 'KS': 'ku-sor', 'SQ': 'sq',
-            'DE': 'de', 'ES': 'es', 'IT': 'it',
-            'SV': 'sv', 'MS': 'ms', 'BN': 'bn',
-            'BS': 'bs', 'AZ': 'az', 'TH': 'th',
-            'ZH': 'zh', 'RU': 'ru', 'FR': 'fr',
-            'HI': 'hi', 'PT': 'pt', 'EL': 'el',
-          };
-
-          final expectedCode = prefixes[idMatch.group(1)];
-
-          if (expectedCode == null) {
-            problems.add(
-              'پیشوند زبان در شناسه کتاب پشتیبانی نمی‌شود.',
-            );
-          } else if (languageCode.isNotEmpty &&
-              languageCode != expectedCode) {
-            problems.add(
-              'پیشوند شناسه کتاب با کد زبان واردشده مطابقت ندارد.',
-            );
-          }
         }
 
         if (bookId.isNotEmpty && !seen.add(bookId)) {
@@ -277,6 +245,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           'pdfAssetPath': field('pdfAssetPath'),
           'pdfRemoteId': field('pdfRemoteId'),
           'coverImagePath': field('coverImagePath'),
+          'audiobookAssetPath': field('audiobookAssetPath'),
           'status': field('status'),
           'sourcePage': field('sourcePage'),
           'clearFields': field('clearFields'),
@@ -412,7 +381,8 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
       );
     }
   }
-static Map<String, int> _detectHeaders(
+
+  static Map<String, int> _detectHeaders(
     Map<String, int> candidate,
   ) {
     final result = <String, int>{};
@@ -561,8 +531,7 @@ static Map<String, int> _detectHeaders(
       ),
     );
   }
-
-  Widget _statCard({
+Widget _statCard({
     required String label,
     required int count,
     required IconData icon,
