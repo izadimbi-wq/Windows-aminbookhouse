@@ -79,13 +79,11 @@ class BookAttachmentPreviewResult {
       books.where((book) => book.canUpload).length;
 
   int get warningBooks => books
-      .where((book) =>
-          book.status == AttachmentPreviewStatus.warning)
+      .where((book) => book.status == AttachmentPreviewStatus.warning)
       .length;
 
   int get blockedBooks => books
-      .where((book) =>
-          book.status == AttachmentPreviewStatus.blocked)
+      .where((book) => book.status == AttachmentPreviewStatus.blocked)
       .length;
 
   int get totalFiles => books.fold(
@@ -101,7 +99,7 @@ class BookAttachmentPreviewResult {
   bool get hasGlobalIssues => globalIssues.isNotEmpty;
   bool get hasDuplicates => duplicateGroups.isNotEmpty;
 
-  /// An empty preview must never be considered ready.
+  /// Only books with at least one verified attachment can proceed.
   bool get canProceedToNextStage =>
       books.isNotEmpty &&
       globalIssues.isEmpty &&
@@ -109,18 +107,21 @@ class BookAttachmentPreviewResult {
 }
 
 /// Builds a read-only preview.
-///
-/// Does not upload, delete, move, rename or modify files.
-/// Does not modify the database or GitHub.
 class BookAttachmentPreviewService {
   BookAttachmentPreviewResult buildPreview({
     required BookAttachmentScanResult scanResult,
     required AttachmentIntegrityResult integrityResult,
     required Iterable<String> catalogBookIds,
+    Iterable<String> selectedBookIds = const [],
   }) {
     final knownIds = catalogBookIds
         .map((id) => id.trim().toUpperCase())
         .where((id) => id.isNotEmpty)
+        .toSet();
+
+    final requestedIds = selectedBookIds
+        .map((id) => id.trim().toUpperCase())
+        .where((id) => id.isNotEmpty && knownIds.contains(id))
         .toSet();
 
     final scannedByPath = <String, BookAttachment>{
@@ -134,19 +135,14 @@ class BookAttachmentPreviewService {
     };
 
     final groups = <String, List<BookAttachment>>{};
-
-    final bookIssues =
-        <String, List<AttachmentIntegrityIssue>>{};
-
+    final bookIssues = <String, List<AttachmentIntegrityIssue>>{};
     final globalIssues = <AttachmentScanIssue>[];
-
     final integrityIssuePaths = <String>{};
 
     // 1. Integrity errors.
     for (final issue in integrityResult.issues) {
       final key = _pathKey(issue.filePath);
       integrityIssuePaths.add(key);
-
       final scanned = scannedByPath[key];
 
       if (scanned == null ||
@@ -210,8 +206,7 @@ class BookAttachmentPreviewService {
                 AttachmentIntegrityIssue(
                   filePath: scanned.sourcePath,
                   type: AttachmentIntegrityIssueType.unreadableFile,
-                  message:
-                      'File has not passed integrity verification.',
+                  message: 'File has not passed integrity verification.',
                 ),
               );
         }
@@ -226,20 +221,19 @@ class BookAttachmentPreviewService {
 
     for (final group in integrityResult.duplicateGroups) {
       for (final attachment in group.attachments) {
-        duplicatePaths.add(
-          _pathKey(attachment.sourcePath),
-        );
+        duplicatePaths.add(_pathKey(attachment.sourcePath));
       }
     }
 
-    // 5. Build book previews.
-    final previews = <BookAttachmentPreview>[];
-
+    // 5. Include every selected BookID, even with no attachments.
     final allBookIds = <String>{
+      ...requestedIds,
       ...groups.keys,
       ...bookIssues.keys,
     }.toList()
       ..sort();
+
+    final previews = <BookAttachmentPreview>[];
 
     for (final bookId in allBookIds) {
       final attachments = groups[bookId] ?? [];
@@ -262,9 +256,7 @@ class BookAttachmentPreviewService {
             break;
         }
 
-        if (duplicatePaths.contains(
-          _pathKey(attachment.sourcePath),
-        )) {
+        if (duplicatePaths.contains(_pathKey(attachment.sourcePath))) {
           duplicateFiles.add(attachment);
         }
       }
