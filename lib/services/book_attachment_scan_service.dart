@@ -130,14 +130,7 @@ class BookAttachmentScanService {
       results.add(result);
     }
 
-    // Keep audio chapters in numeric order.
-    for (final result in results) {
-      if (result.type == BookAttachmentType.audiobook) {
-        result.attachments.sort(_compareAudioChapters);
-      }
-    }
-
-    return BookAttachmentScanResult(
+       return BookAttachmentScanResult(
       folders: List.unmodifiable(results),
     );
   }
