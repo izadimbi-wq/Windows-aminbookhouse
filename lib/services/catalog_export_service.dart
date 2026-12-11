@@ -153,6 +153,7 @@ class CatalogExportService {
       16,
       13,
       48,
+      18, // Audiobook Attachment Path
     ];
 
     for (var column = 0; column < widths.length; column++) {
