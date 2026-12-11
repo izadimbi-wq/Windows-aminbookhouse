@@ -1,5 +1,4 @@
 
-
 import '../models/book_attachment.dart';
 import 'book_attachment_scan_service.dart';
 import 'book_attachment_integrity_service.dart';
@@ -22,16 +21,11 @@ class BookAttachmentPreview {
   });
 
   final String bookId;
-
   final List<BookAttachment> covers;
   final List<BookAttachment> texts;
   final List<BookAttachment> audiobooks;
-
-  /// Files with identical SHA-256 content.
   final List<BookAttachment> duplicateFiles;
-
   final List<AttachmentIntegrityIssue> issues;
-
   final AttachmentPreviewStatus status;
 
   List<BookAttachment> get attachments => [
@@ -47,15 +41,19 @@ class BookAttachmentPreview {
         (sum, item) => sum + item.fileSize,
       );
 
-  bool get hasDuplicates => duplicateFiles.isNotEmpty;
+  int get coverCount => covers.length;
+  int get textCount => texts.length;
+  int get audiobookCount => audiobooks.length;
 
+  bool get hasDuplicates => duplicateFiles.isNotEmpty;
   bool get hasIssues => issues.isNotEmpty;
 
-  int get coverCount => covers.length;
-
-  int get textCount => texts.length;
-
-  int get audiobookCount => audiobooks.length;
+  /// Only completely verified files can be considered ready.
+  bool get canUpload =>
+      status == AttachmentPreviewStatus.ready &&
+      attachments.isNotEmpty &&
+      issues.isEmpty &&
+      duplicateFiles.isEmpty;
 }
 
 class BookAttachmentPreviewResult {
@@ -69,10 +67,7 @@ class BookAttachmentPreviewResult {
   });
 
   final List<BookAttachmentPreview> books;
-
-  /// Issues which cannot safely be assigned to a particular BookID.
   final List<AttachmentScanIssue> globalIssues;
-
   final List<AttachmentDuplicateGroup> duplicateGroups;
 
   final int totalScanned;
@@ -82,15 +77,17 @@ class BookAttachmentPreviewResult {
   int get totalBooks => books.length;
 
   int get readyBooks => books
-      .where((book) => book.status == AttachmentPreviewStatus.ready)
+      .where((book) => book.canUpload)
       .length;
 
   int get warningBooks => books
-      .where((book) => book.status == AttachmentPreviewStatus.warning)
+      .where((book) =>
+          book.status == AttachmentPreviewStatus.warning)
       .length;
 
   int get blockedBooks => books
-      .where((book) => book.status == AttachmentPreviewStatus.blocked)
+      .where((book) =>
+          book.status == AttachmentPreviewStatus.blocked)
       .length;
 
   int get totalFiles => books.fold(
@@ -104,19 +101,19 @@ class BookAttachmentPreviewResult {
       );
 
   bool get hasGlobalIssues => globalIssues.isNotEmpty;
-
   bool get hasDuplicates => duplicateGroups.isNotEmpty;
+
+  /// Upload is not performed by this service.
+  /// This property only reports whether the preview is clean.
+  bool get canProceedToNextStage =>
+      globalIssues.isEmpty &&
+      books.every((book) => book.canUpload);
 }
 
-/// Builds a read-only upload preview.
+/// Builds a read-only preview from scanning and integrity results.
 ///
-/// This service does not:
-/// - Upload files.
-/// - Delete files.
-/// - Rename files.
-/// - Move or copy files.
-/// - Change the catalog database.
-/// - Modify GitHub repositories.
+/// No file is uploaded, deleted, moved, renamed or modified.
+/// No database or GitHub operation is performed.
 class BookAttachmentPreviewService {
   BookAttachmentPreviewResult buildPreview({
     required BookAttachmentScanResult scanResult,
@@ -128,27 +125,15 @@ class BookAttachmentPreviewService {
         .where((id) => id.isNotEmpty)
         .toSet();
 
-    final verifiedByPath = <String, BookAttachment>{
-      for (final attachment in integrityResult.attachments)
-        _pathKey(attachment.sourcePath): attachment,
+    final scannedByPath = <String, BookAttachment>{
+      for (final item in scanResult.attachments)
+        _pathKey(item.sourcePath): item,
     };
 
-    final scanIssuesByPath = <String, List<AttachmentScanIssue>>{};
-
-    for (final issue in scanResult.issues) {
-      scanIssuesByPath
-          .putIfAbsent(_pathKey(issue.filePath), () => [])
-          .add(issue);
-    }
-
-    final integrityIssuesByPath =
-        <String, List<AttachmentIntegrityIssue>>{};
-
-    for (final issue in integrityResult.issues) {
-      integrityIssuesByPath
-          .putIfAbsent(_pathKey(issue.filePath), () => [])
-          .add(issue);
-    }
+    final verifiedByPath = <String, BookAttachment>{
+      for (final item in integrityResult.attachments)
+        _pathKey(item.sourcePath): item,
+    };
 
     final groups = <String, List<BookAttachment>>{};
 
@@ -157,98 +142,144 @@ class BookAttachmentPreviewService {
 
     final globalIssues = <AttachmentScanIssue>[];
 
-    final duplicatePaths = <String>{};
+    final scanIssuePaths = <String>{};
+    final integrityIssuePaths = <String>{};
 
-    for (final duplicateGroup in integrityResult.duplicateGroups) {
-      for (final attachment in duplicateGroup.attachments) {
-        duplicatePaths.add(_pathKey(attachment.sourcePath));
-      }
-    }
+    // --------------------------------------------------
+    // 1. Group integrity errors by their original paths.
+    // --------------------------------------------------
 
-    for (final attachment in integrityResult.attachments) {
-      final bookId = attachment.normalizedBookId;
+    for (final issue in integrityResult.issues) {
+      final key = _pathKey(issue.filePath);
+      integrityIssuePaths.add(key);
 
-      if (!knownIds.contains(bookId)) {
+      final scanned = scannedByPath[key];
+
+      if (scanned == null ||
+          !knownIds.contains(scanned.normalizedBookId)) {
         globalIssues.add(
           AttachmentScanIssue(
-            filePath: attachment.sourcePath,
-            type: AttachmentScanIssueType.unmatchedBookId,
-            message: 'BookID is not present in the current catalog.',
+            filePath: issue.filePath,
+            type: AttachmentScanIssueType.unreadableFile,
+            message: issue.message,
           ),
         );
-
-        continue;
-      }
-
-      groups.putIfAbsent(bookId, () => []).add(attachment);
-    }
-
-    // Convert scanning and integrity errors into book-level warnings.
-    for (final entry in scanIssuesByPath.entries) {
-      for (final issue in entry.value) {
-        final attachment = _findScannedAttachment(
-          scanResult,
-          entry.key,
-        );
-
-        if (attachment == null ||
-            !knownIds.contains(attachment.normalizedBookId)) {
-          globalIssues.add(issue);
-          continue;
-        }
-
-        bookIssues
-            .putIfAbsent(
-              attachment.normalizedBookId,
-              () => [],
-            )
-            .add(
-              AttachmentIntegrityIssue(
-                filePath: issue.filePath,
-                type: AttachmentIntegrityIssueType.unreadableFile,
-                message: issue.message,
-              ),
-            );
-      }
-    }
-
-    for (final entry in integrityIssuesByPath.entries) {
-      final attachment = _findScannedAttachment(
-        scanResult,
-        entry.key,
-      );
-
-      if (attachment == null) {
-        for (final issue in entry.value) {
-          globalIssues.add(
-            AttachmentScanIssue(
-              filePath: issue.filePath,
-              type: AttachmentScanIssueType.unreadableFile,
-              message: issue.message,
-            ),
-          );
-        }
         continue;
       }
 
       bookIssues
           .putIfAbsent(
-            attachment.normalizedBookId,
+            scanned.normalizedBookId,
             () => [],
           )
-          .addAll(entry.value);
+          .add(issue);
     }
+
+    // --------------------------------------------------
+    // 2. Group scan errors.
+    // --------------------------------------------------
+
+    for (final issue in scanResult.issues) {
+      final key = _pathKey(issue.filePath);
+      scanIssuePaths.add(key);
+
+      final bookId = _findBookIdFromFilename(
+        issue.filePath,
+        knownIds,
+      );
+
+      if (bookId == null) {
+        globalIssues.add(issue);
+        continue;
+      }
+
+      bookIssues
+          .putIfAbsent(bookId, () => [])
+          .add(
+            AttachmentIntegrityIssue(
+              filePath: issue.filePath,
+              type: AttachmentIntegrityIssueType.unreadableFile,
+              message: issue.message,
+            ),
+          );
+    }
+
+    // --------------------------------------------------
+    // 3. Accept only scanned AND integrity-verified files.
+    // --------------------------------------------------
+
+    for (final entry in scannedByPath.entries) {
+      final scanned = entry.value;
+      final verified = verifiedByPath[entry.key];
+
+      final bookId = scanned.normalizedBookId;
+
+      if (!knownIds.contains(bookId)) {
+        globalIssues.add(
+          AttachmentScanIssue(
+            filePath: scanned.sourcePath,
+            type: AttachmentScanIssueType.unmatchedBookId,
+            message: 'BookID does not exist in the catalog.',
+          ),
+        );
+        continue;
+      }
+
+      if (verified == null) {
+        // A scanned file without a successful integrity result
+        // must never be shown as ready.
+        if (!integrityIssuePaths.contains(entry.key)) {
+          bookIssues
+              .putIfAbsent(bookId, () => [])
+              .add(
+                AttachmentIntegrityIssue(
+                  filePath: scanned.sourcePath,
+                  type: AttachmentIntegrityIssueType.unreadableFile,
+                  message:
+                      'File has not passed integrity verification.',
+                ),
+              );
+        }
+        continue;
+      }
+
+      groups.putIfAbsent(bookId, () => []).add(verified);
+    }
+
+    // --------------------------------------------------
+    // 4. Identify duplicate content using SHA-256.
+    // --------------------------------------------------
+
+    final duplicatePaths = <String>{};
+
+    for (final group in integrityResult.duplicateGroups) {
+      for (final attachment in group.attachments) {
+        duplicatePaths.add(
+          _pathKey(attachment.sourcePath),
+        );
+      }
+    }
+
+    // --------------------------------------------------
+    // 5. Build one preview per book.
+    // --------------------------------------------------
 
     final previews = <BookAttachmentPreview>[];
 
-    final sortedBookIds = groups.keys.toList()..sort();
+    // Include books that have errors but no accepted files.
+    final allBookIds = <String>{
+      ...groups.keys,
+      ...bookIssues.keys,
+    }.toList()
+      ..sort();
 
-    for (final bookId in sortedBookIds) {
-      final attachments = groups[bookId]!;
+    for (final bookId in allBookIds) {
+      final attachments = groups[bookId] ?? [];
 
       final covers = <BookAttachment>[];
       final texts = <BookAttachment>[];
       final audiobooks = <BookAttachment>[];
+
       final duplicateFiles = <BookAttachment>[];
 
       for (final attachment in attachments) {
@@ -273,13 +304,13 @@ class BookAttachmentPreviewService {
         }
       }
 
-      // Sort audiobook chapters numerically.
-      audiobooks.sort(_compareAudioChapters);
-
       covers.sort(_compareFileNames);
       texts.sort(_compareFileNames);
+      audiobooks.sort(_compareAudioChapters);
 
-      final issues = bookIssues[bookId] ?? [];
+      final issues = List<AttachmentIntegrityIssue>.unmodifiable(
+        bookIssues[bookId] ?? [],
+      );
 
       final hasDuplicate = duplicateFiles.isNotEmpty;
 
@@ -296,7 +327,7 @@ class BookAttachmentPreviewService {
           texts: List.unmodifiable(texts),
           audiobooks: List.unmodifiable(audiobooks),
           duplicateFiles: List.unmodifiable(duplicateFiles),
-          issues: List.unmodifiable(issues),
+          issues: issues,
           status: status,
         ),
       );
@@ -308,26 +339,49 @@ class BookAttachmentPreviewService {
       duplicateGroups: integrityResult.duplicateGroups,
       totalScanned: scanResult.acceptedCount,
       totalVerified: integrityResult.verifiedCount,
-      totalRejected: scanResult.rejectedCount +
-          integrityResult.failedCount,
+      totalRejected:
+          scanResult.rejectedCount + integrityResult.failedCount,
     );
   }
 
-  BookAttachment? _findScannedAttachment(
-    BookAttachmentScanResult result,
-    String pathKey,
+  // --------------------------------------------------
+  // Helpers
+  // --------------------------------------------------
+
+  String _pathKey(String path) {
+    return path.replaceAll('\\', '/').toLowerCase();
+  }
+
+  String? _findBookIdFromFilename(
+    String path,
+    Set<String> knownIds,
   ) {
-    for (final attachment in result.attachments) {
-      if (_pathKey(attachment.sourcePath) == pathKey) {
-        return attachment;
+    final normalized = path.replaceAll('\\', '/');
+    final fileName = normalized.split('/').last;
+    final dot = fileName.lastIndexOf('.');
+
+    if (dot <= 0) return null;
+
+    final stem = fileName.substring(0, dot).toUpperCase();
+
+    final candidates = knownIds.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+
+    for (final id in candidates) {
+      if (!stem.startsWith(id)) continue;
+
+      final suffix = stem.substring(id.length);
+
+      // A suffix must begin with a separator or a letter/digit
+      // after the complete BookID boundary.
+      if (suffix.isEmpty ||
+          RegExp(r'^[\s_.-]').hasMatch(suffix) ||
+          RegExp(r'^[A-Z0-9]').hasMatch(suffix)) {
+        return id;
       }
     }
 
     return null;
-  }
-
-  String _pathKey(String path) {
-    return path.replaceAll('\\', '/').toLowerCase();
   }
 
   int _compareFileNames(
