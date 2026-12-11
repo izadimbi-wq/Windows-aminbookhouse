@@ -11,36 +11,6 @@ class ExcelBibliographyImporter {
   static final ExcelBibliographyImporter instance =
       ExcelBibliographyImporter._();
 
-  static const Map<String, String> _prefixToLanguage = {
-    'AR': 'ar',
-    'EN': 'en',
-    'FA': 'fa',
-    'UR': 'ur',
-    'TR': 'tr',
-    'KK': 'kk',
-    'HA': 'ha',
-    'SW': 'sw',
-    'PS': 'ps',
-    'KU': 'ku',
-    'KS': 'ku-sor',
-    'SQ': 'sq',
-    'DE': 'de',
-    'ES': 'es',
-    'IT': 'it',
-    'SV': 'sv',
-    'MS': 'ms',
-    'BN': 'bn',
-    'BS': 'bs',
-    'AZ': 'az',
-    'TH': 'th',
-    'ZH': 'zh',
-    'RU': 'ru',
-    'FR': 'fr',
-    'HI': 'hi',
-    'PT': 'pt',
-    'EL': 'el',
-  };
-
   static const Map<String, String> _clearAliases = {
     'translatedtitle': 'title',
     'title': 'title',
@@ -63,11 +33,13 @@ class ExcelBibliographyImporter {
     'summary': 'summary',
     'booksummary': 'summary',
     'pdfassetpath': 'pdfAssetPath',
-    'pdfremot eid': 'pdfRemoteId',
     'pdfremoteid': 'pdfRemoteId',
     'coverimagepath': 'coverImagePath',
     'status': 'status',
     'sourcepage': 'sourcePage',
+    'audiobookattachmentpath': 'audiobookAssetPath',
+'audiobookassetpath': 'audiobookAssetPath',
+'audiopath': 'audiobookAssetPath',
   };
 
   static const Map<String, String> _textColumns = {
@@ -84,6 +56,7 @@ class ExcelBibliographyImporter {
     'pdfRemoteId': 'pdf_remote_id',
     'coverImagePath': 'cover_image_path',
     'status': 'status',
+    'audiobookAssetPath': 'audiobook_asset_path',
   };
 
   Future<int> importRows(
@@ -99,16 +72,9 @@ class ExcelBibliographyImporter {
 
     for (final record in records) {
       final bookId = _value(record, 'bookId').toUpperCase();
-      final title = _value(record, 'translatedTitle');
 
       if (bookId.isEmpty) {
         throw StateError('A row has an empty Book ID.');
-      }
-
-      if (title.isEmpty) {
-        throw StateError(
-          'Book $bookId has no translated title.',
-        );
       }
 
       if (!seenBookIds.add(bookId)) {
@@ -203,49 +169,16 @@ class ExcelBibliographyImporter {
         ? null
         : existingRows.first;
 
-    final incomingRecordId = _value(record, 'recordId');
-    late final String recordId;
+    // Internal database IDs are implementation details, not Excel keys.
+    // Book ID is the sole import identity; preserve internal IDs on updates.
+    final recordId = existing != null
+        ? existing['id'] as String
+        : _newId(languageCode, 'edition');
 
-    if (existing != null) {
-      recordId = existing['id'] as String;
-    } else {
-      recordId = incomingRecordId.isNotEmpty
-          ? incomingRecordId
-          : _newId(languageCode, 'edition');
-
-      final idConflict = await txn.query(
-        'editions',
-        columns: ['id'],
-        where: 'id = ?',
-        whereArgs: [recordId],
-        limit: 1,
-      );
-
-      if (idConflict.isNotEmpty) {
-        throw StateError(
-          'Record ID "$recordId" already belongs to another record. '
-          'Book ID: $bookId',
-        );
-      }
-    }
-
-    final incomingWorkId = _value(record, 'workId');
-    final existingWorkId =
-        existing?['work_id'] as String?;
-
-    String workId;
-
-    if (incomingWorkId.isNotEmpty) {
-      workId = incomingWorkId;
-    } else if (existingWorkId != null &&
-        existingWorkId.trim().isNotEmpty) {
-      workId = existingWorkId;
-    } else {
-      workId = await _findOrCreateWork(
-        txn,
-        persianTitle,
-      );
-    }
+    final existingWorkId = existing?['work_id'] as String?;
+    final workId = existingWorkId != null && existingWorkId.trim().isNotEmpty
+        ? existingWorkId
+        : await _findOrCreateWork(txn, persianTitle);
 
     final workRows = await txn.query(
       'works',
@@ -254,6 +187,8 @@ class ExcelBibliographyImporter {
       whereArgs: [workId],
       limit: 1,
     );
+
+    final clearFields = _clearFields(record);
 
     if (workRows.isEmpty) {
       await txn.insert(
@@ -264,32 +199,32 @@ class ExcelBibliographyImporter {
               persianTitle.isEmpty ? null : persianTitle,
         },
       );
-    } else {
-      final clearFields = _clearFields(record);
-
-      if (persianTitle.isNotEmpty ||
-          clearFields.contains('persianTitle')) {
-        await txn.update(
-          'works',
-          {
-            'persian_title':
-                clearFields.contains('persianTitle')
-                    ? null
-                    : persianTitle,
-          },
-          where: 'id = ?',
-          whereArgs: [workId],
-        );
-      }
+    } else if (persianTitle.isNotEmpty ||
+        clearFields.contains('persianTitle')) {
+      await txn.update(
+        'works',
+        {
+          'persian_title':
+              clearFields.contains('persianTitle')
+                  ? null
+                  : persianTitle,
+        },
+        where: 'id = ?',
+        whereArgs: [workId],
+      );
     }
-
-    final clearFields = _clearFields(record);
 
     final values = <String, Object?>{
       'language_code': languageCode,
-      'title': title,
       'work_id': workId,
     };
+    if (existing == null) {
+      // The schema requires a title. Do not add a second validation rule;
+      // use Book ID as a safe visible placeholder when Excel title is blank.
+      values['title'] = title.isEmpty ? bookId : title;
+    } else if (title.isNotEmpty || clearFields.contains('title')) {
+      values['title'] = clearFields.contains('title') ? bookId : title;
+    }
 
     for (final entry in _textColumns.entries) {
       var value = _value(record, entry.key);
@@ -300,8 +235,7 @@ class ExcelBibliographyImporter {
         value = _normaliseHashtags(value);
       }
 
-      final shouldClear =
-          clearFields.contains(entry.key);
+      final shouldClear = clearFields.contains(entry.key);
 
       if (existing == null) {
         values[entry.value] =
@@ -314,30 +248,18 @@ class ExcelBibliographyImporter {
     }
 
     _applyNumberField(
-      values,
-      existing,
-      record,
-      clearFields,
-      'publicationYear',
-      'publication_year',
+      values, existing, record, clearFields,
+      'publicationYear', 'publication_year',
     );
 
     _applyNumberField(
-      values,
-      existing,
-      record,
-      clearFields,
-      'pageCount',
-      'page_count',
+      values, existing, record, clearFields,
+      'pageCount', 'page_count',
     );
 
     _applyNumberField(
-      values,
-      existing,
-      record,
-      clearFields,
-      'sourcePage',
-      'source_page',
+      values, existing, record, clearFields,
+      'sourcePage', 'source_page',
     );
 
     if (existing != null) {
@@ -404,27 +326,17 @@ class ExcelBibliographyImporter {
     final raw = _value(record, inputKey);
     final shouldClear = clearFields.contains(inputKey);
 
-    if (existing == null) {
-      if (shouldClear || raw.isEmpty) {
-        values[databaseColumn] = null;
-        return;
-      }
-
-      values[databaseColumn] = _parseInteger(
-        raw,
-        inputKey,
-      );
+    if (shouldClear) {
+      values[databaseColumn] = null;
       return;
     }
 
-    if (shouldClear) {
-      values[databaseColumn] = null;
-    } else if (raw.isNotEmpty) {
-      values[databaseColumn] = _parseInteger(
-        raw,
-        inputKey,
-      );
-    }
+    if (raw.isEmpty) return;
+
+    // Non-Book-ID fields are not import blockers. Keep the existing value
+    // when a supplied numeric cell is not parseable; new rows remain null.
+    final parsed = int.tryParse(raw.trim());
+    if (parsed != null) values[databaseColumn] = parsed;
   }
 
   String _normaliseSubjects(String value) {
@@ -435,8 +347,9 @@ class ExcelBibliographyImporter {
       final cleaned = item.trim();
       if (cleaned.isEmpty) continue;
 
-      final key = cleaned.toLowerCase();
-      if (seen.add(key)) result.add(cleaned);
+      if (seen.add(cleaned.toLowerCase())) {
+        result.add(cleaned);
+      }
     }
 
     return result.join(', ');
@@ -455,61 +368,38 @@ class ExcelBibliographyImporter {
 
       if (cleaned.isEmpty) continue;
 
-      final key = cleaned.toLowerCase();
-      if (seen.add(key)) result.add('#$cleaned');
+      if (seen.add(cleaned.toLowerCase())) {
+        result.add('#$cleaned');
+      }
     }
 
     return result.join(' ');
   }
 
-  int _parseInteger(String value, String field) {
-    final parsed = int.tryParse(value.trim());
-
-    if (parsed == null) {
-      throw FormatException(
-        'Invalid numeric value for $field: "$value".',
-      );
-    }
-
-    return parsed;
-  }
 
   String _resolveLanguageCode(
     Map<String, String> record,
     String bookId,
   ) {
-    final suppliedCode =
-        _value(record, 'languageCode').toLowerCase();
+    final normalizedId = bookId.trim().toUpperCase();
 
     final match = RegExp(
-      r'^([A-Z]{2})(\d{4})$',
-    ).firstMatch(bookId);
+      r'^([A-Z]{2,8})(\d{4})$',
+    ).firstMatch(normalizedId);
 
     if (match == null) {
       throw FormatException(
         'Invalid Book ID "$bookId". '
-        'Expected a format such as UR0068.',
+        'Expected a language prefix followed by four digits.',
       );
     }
 
-    final prefix = match.group(1)!;
-    final expectedCode = _prefixToLanguage[prefix];
-
-    if (expectedCode == null) {
-      throw FormatException(
-        'Unsupported Book ID language prefix: $prefix',
-      );
-    }
-
-    if (suppliedCode.isNotEmpty &&
-        suppliedCode != expectedCode) {
-      throw FormatException(
-        'Book ID $bookId does not match languageCode '
-        '$suppliedCode.',
-      );
-    }
-
-    return expectedCode;
+    // Language codes are supplied by Excel when available. There is no
+    // hard-coded language/prefix registry: new language prefixes are accepted.
+    // If Excel omits languageCode, the Book ID prefix is used as the code.
+    final suppliedCode = _value(record, 'languageCode').toLowerCase();
+    final prefix = match.group(1)!.toLowerCase();
+    return suppliedCode.isNotEmpty ? suppliedCode : prefix;
   }
 
   Set<String> _clearFields(
@@ -527,9 +417,7 @@ class ExcelBibliographyImporter {
       final key = _normalise(item);
       final mapped = _clearAliases[key];
 
-      if (mapped != null) {
-        result.add(mapped);
-      }
+      if (mapped != null) result.add(mapped);
     }
 
     return result;
