@@ -165,7 +165,7 @@ class CatalogExportService {
       sheet.setAutoFilter(
         CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2),
         CellIndex.indexByColumnRow(
-          columnIndex: widths.length - 1,
+          columnIndex: headers.length - 1,
           rowIndex: books.length + 2,
         ),
       );
