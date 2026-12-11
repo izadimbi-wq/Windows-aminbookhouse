@@ -173,11 +173,9 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
         );
       }
 
-      if (!headers.containsKey('translatedTitle')) {
-        throw StateError(
-          'ستون عنوان در زبان ترجمه در فایل اکسل وجود ندارد.',
-        );
-      }
+      if (translatedTitle.isEmpty) {
+  problems.add('عنوان در زبان ترجمه وارد نشده است.');
+}
 
       final seen = <String>{};
       final parsed = <_ImportRow>[];
