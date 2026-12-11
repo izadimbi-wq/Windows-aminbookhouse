@@ -37,7 +37,6 @@ class AttachmentFolderScanResult {
   final List<AttachmentScanIssue> issues;
 
   int get acceptedCount => attachments.length;
-
   int get rejectedCount => issues.length;
 }
 
@@ -85,19 +84,15 @@ class BookAttachmentScanResult {
 }
 
 /// Read-only attachment scanner.
-///
-/// This service never:
-/// - Deletes source files.
-/// - Renames source files.
-/// - Moves or copies source files.
-/// - Changes the database.
-/// - Uploads files to GitHub.
 class BookAttachmentScanService {
-  /// Scans the three attachment folders independently.
+  /// Scans only the selected source folders.
+  ///
+  /// A null folder means that the user does not have files
+  /// for that attachment category. It is not an error.
   Future<BookAttachmentScanResult> scanAll({
-    required String coverDirectory,
-    required String textDirectory,
-    required String audiobookDirectory,
+    String? coverDirectory,
+    String? textDirectory,
+    String? audiobookDirectory,
     required Iterable<String> bookIds,
   }) async {
     final knownBookIds = bookIds
@@ -108,15 +103,22 @@ class BookAttachmentScanService {
     final destinations = <String>{};
     final results = <AttachmentFolderScanResult>[];
 
-    final sources = <BookAttachmentType, String>{
+    final sources = <BookAttachmentType, String?>{
       BookAttachmentType.cover: coverDirectory,
       BookAttachmentType.text: textDirectory,
       BookAttachmentType.audiobook: audiobookDirectory,
     };
 
     for (final entry in sources.entries) {
+      final directoryPath = entry.value;
+
+      // Unselected categories are intentionally skipped.
+      if (directoryPath == null || directoryPath.trim().isEmpty) {
+        continue;
+      }
+
       final result = await scanFolder(
-        directoryPath: entry.value,
+        directoryPath: directoryPath,
         type: entry.key,
         bookIds: knownBookIds,
         usedDestinations: destinations,
@@ -170,9 +172,7 @@ class BookAttachmentScanService {
 
         try {
           final fileName = entity.uri.pathSegments.isNotEmpty
-              ? Uri.decodeComponent(
-                  entity.uri.pathSegments.last,
-                )
+              ? Uri.decodeComponent(entity.uri.pathSegments.last)
               : '';
 
           final match = BookAttachmentNameParser.parse(
@@ -183,11 +183,7 @@ class BookAttachmentScanService {
 
           if (match == null) {
             final extension = _extensionOf(fileName);
-
-            final allowed = _isAllowedExtension(
-              extension,
-              type,
-            );
+            final allowed = _isAllowedExtension(extension, type);
 
             issues.add(
               AttachmentScanIssue(
@@ -196,21 +192,18 @@ class BookAttachmentScanService {
                     ? AttachmentScanIssueType.unmatchedBookId
                     : AttachmentScanIssueType.unsupportedExtension,
                 message: allowed
-                    ? 'No matching catalog BookID was found.'
+                    ? 'No matching selected BookID was found.'
                     : 'Unsupported file extension for ${type.key}.',
               ),
             );
-
             continue;
           }
 
           final size = await entity.length();
 
-          // Keep the original filename.
-          // Never silently overwrite an existing destination.
+          // Keep the original filename and never silently overwrite.
           final destination =
               'assets/Attachments/${type.key}/$fileName';
-
           final destinationKey = destination.toLowerCase();
 
           if (!destinations.add(destinationKey)) {
@@ -222,7 +215,6 @@ class BookAttachmentScanService {
                     'Another file has the same repository destination.',
               ),
             );
-
             continue;
           }
 
@@ -269,7 +261,6 @@ class BookAttachmentScanService {
       );
     }
 
-    // Sort audio chapters BEFORE creating immutable lists.
     if (type == BookAttachmentType.audiobook) {
       accepted.sort(_compareAudioChapters);
     }
@@ -284,11 +275,7 @@ class BookAttachmentScanService {
 
   static String _extensionOf(String fileName) {
     final index = fileName.lastIndexOf('.');
-
-    if (index <= 0 || index == fileName.length - 1) {
-      return '';
-    }
-
+    if (index <= 0 || index == fileName.length - 1) return '';
     return fileName.substring(index + 1).toLowerCase();
   }
 
@@ -298,16 +285,11 @@ class BookAttachmentScanService {
   ) {
     switch (type) {
       case BookAttachmentType.cover:
-        return BookAttachmentNameParser.coverExtensions
-            .contains(extension);
-
+        return BookAttachmentNameParser.coverExtensions.contains(extension);
       case BookAttachmentType.text:
-        return BookAttachmentNameParser.textExtensions
-            .contains(extension);
-
+        return BookAttachmentNameParser.textExtensions.contains(extension);
       case BookAttachmentType.audiobook:
-        return BookAttachmentNameParser.audioExtensions
-            .contains(extension);
+        return BookAttachmentNameParser.audioExtensions.contains(extension);
     }
   }
 
@@ -318,19 +300,14 @@ class BookAttachmentScanService {
     final idComparison =
         a.normalizedBookId.compareTo(b.normalizedBookId);
 
-    if (idComparison != 0) {
-      return idComparison;
-    }
+    if (idComparison != 0) return idComparison;
 
     final chapterA = a.chapterNumber;
     final chapterB = b.chapterNumber;
 
     if (chapterA != null && chapterB != null) {
       final comparison = chapterA.compareTo(chapterB);
-
-      if (comparison != 0) {
-        return comparison;
-      }
+      if (comparison != 0) return comparison;
     } else if (chapterA != null) {
       return -1;
     } else if (chapterB != null) {
