@@ -4,7 +4,6 @@ import 'dart:io';
 import '../models/book_attachment.dart';
 import 'book_attachment_name_parser.dart';
 
-/// Reason why a file was not accepted during scanning.
 enum AttachmentScanIssueType {
   unmatchedBookId,
   unsupportedExtension,
@@ -12,7 +11,6 @@ enum AttachmentScanIssueType {
   unreadableFile,
 }
 
-/// A file that could not be included in the upload preview.
 class AttachmentScanIssue {
   const AttachmentScanIssue({
     required this.filePath,
@@ -25,7 +23,6 @@ class AttachmentScanIssue {
   final String message;
 }
 
-/// Result of scanning one attachment source directory.
 class AttachmentFolderScanResult {
   const AttachmentFolderScanResult({
     required this.type,
@@ -44,7 +41,6 @@ class AttachmentFolderScanResult {
   int get rejectedCount => issues.length;
 }
 
-/// Complete preview result for all attachment folders.
 class BookAttachmentScanResult {
   const BookAttachmentScanResult({
     required this.folders,
@@ -60,11 +56,15 @@ class BookAttachmentScanResult {
         for (final folder in folders) ...folder.issues,
       ];
 
-  int get acceptedCount =>
-      folders.fold(0, (sum, folder) => sum + folder.acceptedCount);
+  int get acceptedCount => folders.fold(
+        0,
+        (sum, folder) => sum + folder.acceptedCount,
+      );
 
-  int get rejectedCount =>
-      folders.fold(0, (sum, folder) => sum + folder.rejectedCount);
+  int get rejectedCount => folders.fold(
+        0,
+        (sum, folder) => sum + folder.rejectedCount,
+      );
 
   int get totalCount => acceptedCount + rejectedCount;
 
@@ -77,27 +77,23 @@ class BookAttachmentScanResult {
         for (final type in BookAttachmentType.values)
           type.key: folders
               .where((folder) => folder.type == type)
-              .fold(0, (sum, folder) => sum + folder.acceptedCount),
+              .fold(
+                0,
+                (sum, folder) => sum + folder.acceptedCount,
+              ),
       };
 }
 
-/// Scans COVER, TEXT and AUDIOBOOK source folders.
+/// Read-only attachment scanner.
 ///
-/// This service is read-only:
-/// - Does not rename files.
-/// - Does not move or copy files.
-/// - Does not delete files.
-/// - Does not modify the database.
-/// - Does not upload anything to GitHub.
-///
-/// BookID matching is delegated to BookAttachmentNameParser.
+/// This service never:
+/// - Deletes source files.
+/// - Renames source files.
+/// - Moves or copies source files.
+/// - Changes the database.
+/// - Uploads files to GitHub.
 class BookAttachmentScanService {
-  /// Scans all three attachment folders independently.
-  ///
-  /// The [bookIds] collection must contain the real BookIDs
-  /// from the current catalog.
-  ///
-  /// Folder paths are supplied by the caller.
+  /// Scans the three attachment folders independently.
   Future<BookAttachmentScanResult> scanAll({
     required String coverDirectory,
     required String textDirectory,
@@ -109,9 +105,8 @@ class BookAttachmentScanService {
         .where((id) => id.isNotEmpty)
         .toSet();
 
-    final results = <AttachmentFolderScanResult>[];
-
     final destinations = <String>{};
+    final results = <AttachmentFolderScanResult>[];
 
     final sources = <BookAttachmentType, String>{
       BookAttachmentType.cover: coverDirectory,
@@ -130,15 +125,12 @@ class BookAttachmentScanService {
       results.add(result);
     }
 
-       return BookAttachmentScanResult(
+    return BookAttachmentScanResult(
       folders: List.unmodifiable(results),
     );
   }
 
-  /// Scans one attachment folder.
-  ///
-  /// Subdirectories are also scanned, but original filenames
-  /// and source paths are preserved.
+  /// Scans one directory, including its subdirectories.
   Future<AttachmentFolderScanResult> scanFolder({
     required String directoryPath,
     required BookAttachmentType type,
@@ -159,16 +151,13 @@ class BookAttachmentScanService {
         ),
       );
 
-      if (type == BookAttachmentType.audiobook) {
-  accepted.sort(_compareAudioChapters);
-}
-
-return AttachmentFolderScanResult(
-  type: type,
-  sourceDirectory: directoryPath,
-  attachments: List.unmodifiable(accepted),
-  issues: List.unmodifiable(issues),
-);
+      return AttachmentFolderScanResult(
+        type: type,
+        sourceDirectory: directoryPath,
+        attachments: List.unmodifiable(accepted),
+        issues: List.unmodifiable(issues),
+      );
+    }
 
     final destinations = usedDestinations ?? <String>{};
 
@@ -181,7 +170,9 @@ return AttachmentFolderScanResult(
 
         try {
           final fileName = entity.uri.pathSegments.isNotEmpty
-              ? Uri.decodeComponent(entity.uri.pathSegments.last)
+              ? Uri.decodeComponent(
+                  entity.uri.pathSegments.last,
+                )
               : '';
 
           final match = BookAttachmentNameParser.parse(
@@ -206,7 +197,7 @@ return AttachmentFolderScanResult(
                     : AttachmentScanIssueType.unsupportedExtension,
                 message: allowed
                     ? 'No matching catalog BookID was found.'
-                    : 'File extension is not supported for ${type.key}.',
+                    : 'Unsupported file extension for ${type.key}.',
               ),
             );
 
@@ -215,8 +206,8 @@ return AttachmentFolderScanResult(
 
           final size = await entity.length();
 
-          // The repository destination uses the original filename.
-          // Duplicate destination paths must never be silently overwritten.
+          // Keep the original filename.
+          // Never silently overwrite an existing destination.
           final destination =
               'assets/Attachments/${type.key}/$fileName';
 
@@ -227,7 +218,8 @@ return AttachmentFolderScanResult(
               AttachmentScanIssue(
                 filePath: entity.path,
                 type: AttachmentScanIssueType.duplicateDestination,
-                message: 'Another file has the same repository destination.',
+                message:
+                    'Another file has the same repository destination.',
               ),
             );
 
@@ -277,6 +269,11 @@ return AttachmentFolderScanResult(
       );
     }
 
+    // Sort audio chapters BEFORE creating immutable lists.
+    if (type == BookAttachmentType.audiobook) {
+      accepted.sort(_compareAudioChapters);
+    }
+
     return AttachmentFolderScanResult(
       type: type,
       sourceDirectory: directoryPath,
@@ -287,9 +284,11 @@ return AttachmentFolderScanResult(
 
   static String _extensionOf(String fileName) {
     final index = fileName.lastIndexOf('.');
+
     if (index <= 0 || index == fileName.length - 1) {
       return '';
     }
+
     return fileName.substring(index + 1).toLowerCase();
   }
 
@@ -301,9 +300,11 @@ return AttachmentFolderScanResult(
       case BookAttachmentType.cover:
         return BookAttachmentNameParser.coverExtensions
             .contains(extension);
+
       case BookAttachmentType.text:
         return BookAttachmentNameParser.textExtensions
             .contains(extension);
+
       case BookAttachmentType.audiobook:
         return BookAttachmentNameParser.audioExtensions
             .contains(extension);
@@ -317,14 +318,19 @@ return AttachmentFolderScanResult(
     final idComparison =
         a.normalizedBookId.compareTo(b.normalizedBookId);
 
-    if (idComparison != 0) return idComparison;
+    if (idComparison != 0) {
+      return idComparison;
+    }
 
     final chapterA = a.chapterNumber;
     final chapterB = b.chapterNumber;
 
     if (chapterA != null && chapterB != null) {
       final comparison = chapterA.compareTo(chapterB);
-      if (comparison != 0) return comparison;
+
+      if (comparison != 0) {
+        return comparison;
+      }
     } else if (chapterA != null) {
       return -1;
     } else if (chapterB != null) {
@@ -336,4 +342,3 @@ return AttachmentFolderScanResult(
         );
   }
 }
-
