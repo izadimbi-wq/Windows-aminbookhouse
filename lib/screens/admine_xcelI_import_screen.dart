@@ -245,6 +245,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           'pdfAssetPath': field('pdfAssetPath'),
           'pdfRemoteId': field('pdfRemoteId'),
           'coverImagePath': field('coverImagePath'),
+          'audiobookAssetPath': field('audiobookAssetPath'),
           'status': field('status'),
           'sourcePage': field('sourcePage'),
           'clearFields': field('clearFields'),
