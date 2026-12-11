@@ -173,11 +173,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
         );
       }
 
-      if (translatedTitle.isEmpty) {
-  problems.add('عنوان در زبان ترجمه وارد نشده است.');
-}
-
-      final seen = <String>{};
+            final seen = <String>{};
       final parsed = <_ImportRow>[];
 
       for (var i = headerIndex + 1; i < allRows.length; i++) {
@@ -206,11 +202,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           problems.add('شناسه کتاب وارد نشده است.');
         }
 
-        if (translatedTitle.isEmpty) {
-          problems.add('عنوان در زبان ترجمه وارد نشده است.');
-        }
-
-        // کد زبان می‌تواند جدید و دارای طول متفاوت باشد.
+               // کد زبان می‌تواند جدید و دارای طول متفاوت باشد.
         // فقط قالب کلی شناسه بررسی می‌شود:
         // پیشوند زبان با ۲ تا ۸ حرف انگلیسی + چهار رقم.
         final idMatch =
