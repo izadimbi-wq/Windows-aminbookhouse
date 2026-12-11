@@ -73,35 +73,20 @@ class CatalogDatabase {
 Bu eser, Ayetullah Seyyid Ali Hamenei'nin birinci tekil şahıs anlatımıyla kaleme alınmış, on beş bölümden oluşan hatıra ve belgesel nitelikli bir kitaptır. Yazar, kendi hayatından kesitleri, tanıklıklarını ve yaşadığı tarihî olayları samimi ve doğrudan bir anlatımla aktarır. Her bölüm, ele aldığı dönemi ve olayları yansıtan alt başlıklara ayrılmıştır.
 
 Birinci Bölüm: O Günler (İkinci Kattaki Hücre - Çarşı Camii'nin İmamı - Necef Lehçesi - Katı Öğretmen - O Unutulmaz Gün - Kur'an Eğitimi - Dinî Kıyafet - Peki Siz Neden, Seyyid?! - Söylenti Savaşları)
-
 İkinci Bölüm: Üstatların Huzurunda (Havza Eğitiminin Merhaleleri ve Medreseler - Aynı Zamanda Üstadım Olan Babam - İlgi Alanlarım)
-
 Üçüncü Bölüm: Dicle Kıyısında (Arapçaya Duyulan İlgi - Fasih ve Günlük Dil - Arapçadan Çeviri - Arap Edebiyatını Öğrenmek - Ebu Ziyye - Şair Cevahiri)
-
 Dördüncü Bölüm: İlk Kıvılcım (Dünyanın Öncüsü - Nevvab'la Görüşme Özlemi - Sönmeyen Bir Alev - Allah Resulü'nün Evlatlarına Böyle mi Davranılır?! - İlk Siyasi Girişim - Değişim Düşüncesi - Mücadele ve Bilinçlendirme Yolu)
-
 Beşinci Bölüm: Devrim Yanardağı (Hacı Ağa Ruhullah - Devrim Nasıl Başladı? - Bu Yıl Bayram Yapmayacağız - İmam'ın Muharrem Ayı İçin Planı)
-
 Altıncı Bölüm: Güneşin Gölgesinde (Hareketin İlk Günleri - Teşkilat Sorumlulukları - Şah Rejiminin Hapishaneleri)
-
 Yedinci Bölüm: Gözyaşlarının Destanı (Rejim Aleyhindeki İfşaatlar - Alam Kalesi - Siyasi Ağlayış - İlk Gözaltı Deneyimim - Kışla Hapishanesi - Şeyh! Sakalını mı Kestiler?! - Oğlum, Seninle Gurur Duyuyorum)
-
 Sekizinci Bölüm: Kızıl Kale (Teşkilat Faaliyetleri - Zahidan Yolundaki Duraklar - İşbirlikçi Şeyh - Haşim'in Annesi ve Kasım'ın Annesi - Saray Uleması - Beni Neyle Korkutmaya Çalışıyorsun?! - SAVAK'la İlk Deneyimim - İlk Uçak Yolculuğum - Şiir Gemisi - Saltanatabad Kışlası - O Karlı Gün - Başçavuş Zamani - SAVAK'ın Elindeki Arap Tutuklular - Hapishanede Ramazan Meclisleri - Saf Bir Mahkûm - Başçavuş Sakı - Tanınmış Mahkûmlar - Seyyid, Deden Bizim Yanımızda - Hapisten Sonra İmam'la Görüşme)
-
 Dokuzuncu Bölüm: Beyaz Saray (Çifte Yenilgi - Belirli Bir Amaca Yönelik Kitap - Takip Altındasın - Takipten Gözaltına - Askerî Mahkûmlar - Hapishanede Hüseyni Vaazı - Oğlum Beni Tanımadı - Tamamlanmamış Notlar)
-
 Onuncu Bölüm: Eskimiş Halı (Filistin'in Sesi - Dirençli Eşime Duyduğum Takdir - Evinin Eşyalarla Dolu Olduğunu Sanmıştım! - Kilimden Daha Ucuz Bir Halı - İmam Hasan'ın Barışı Üzerine Kitap)
-
 On Birinci Bölüm: Askerî Mahkeme (Aslan Gibi Bir Anne - Sorgu Odasında - Zıt Duygular - Dedenin Hatırı İçin Seni Öldüreceğim - Maqut - Askerî Mahkemedeki Savunmam - Yakın Bir Dostun Şaşırtıcı Davranışı - Âlimlerin Tutumu ve Mücadelesi - Temyiz Mahkemesi)
-
 On İkinci Bölüm: 14 Numaralı Hücre (Şifre - Teşkilatın Ortaya Çıkarılması - Notlarımın ve Yazılarımın Yağmalanması - Meşhed'deki Siyasi Mahkûmlar - Mahkûmların Moralini Yükseltmek - Gözlük Yasak! - İşkence Yatağında - En Sevdiğim Hücre! - Dünün Gardiyanı, Bugünün Mahkûmu - Kur'an'a Böyle Ulaştım - Kıskanç Şeyh - Öğrencilerime İşkence Ettiler - 2500. Yıl Kutlamaları)
-
 On Üçüncü Bölüm: Şifreli Kod (Cami İmamlığı - Dersler ve Konuşmalar - Mazenderan'a Yolculuk - Keşke Gençlerin Davetini Kabul Etseydim - Trenle Tahran'a Nakil - Ortak Komite Hapishanesinde - İşkence Görenlerin İnlemeleri - Anne - Mors Alfabesi - Zeki Bir Mahkûm - Kötü Niyetli Bir Mahkûm - Senin Gibisini Hiç Görmedim! - Bir Işık Hüzmesi - Şaşırtıcı Bir Rüya - Meşhedli Humeyni! - Benim ve Hücre Arkadaşımın Rüyası - Sen Yusuf Olacaksın! - İslam'ın İzzeti - Artık Özgürsün!)
-
 On Dördüncü Bölüm: Sürgünde Sel (Hacı Ağa Mustafa Humeyni'nin Vefatı - Kartal! Kartal! Yakaladık! - Hapishane Değil, Sürgün - Ağa, Benim İçin İstihare Yapın! - Allah'a Yöneliş - Dostlarla Yeniden Buluşma - Ehlisünnet Mensuplarıyla Tanışma ve İş Birliği - Peygamber'in Doğumunun Birlik Sembolü Oluşu - Sel ve İmam Hüseyin'in Toprağı - Yardım Merkezi - Sürgündekilerin Halk Arasındaki Sevgisi)
-
 On Beşinci Bölüm: Zorluktan Sonra Zafer (Arabam - Yeni Sürgün Yerine Doğru - Kahvehanede Namaz - Ciroft - Sürgündekilerin En Yaşlısı - Devrime Dair İlk Haberler - Sürgünün Sona Ermesi)
-
 Konular: Siyaset Bilimi ve Uluslararası İlişkiler; Çağdaş İran Tarihi
 Yazar: Seyyid Ali Hamenei
 Derleyen: Muhammed Ali Azerşeb
