@@ -451,6 +451,14 @@ void _openAttachmentManagement() {
           ),
 
           _dashboardCard(
+            icon: Icons.attach_file,
+            title: 'Book Attachment Management',
+            description: 'Select cover, text and audiobook folders, scan files by BookID and preview integrity checks.',
+            onTap: _openAttachmentManagement,
+            color: Colors.teal,
+          ),
+          
+          _dashboardCard(
             icon: Icons.fact_check_outlined,
             title: 'Catalog Import Preview',
             description:
