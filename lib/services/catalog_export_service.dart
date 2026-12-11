@@ -50,6 +50,7 @@ class CatalogExportService {
             : IntCellValue(b.publicationYear!),
         b.pageCount == null ? TextCellValue('') : IntCellValue(b.pageCount!),
         TextCellValue(_clean(b.summaryText) ?? ''),
+    TextCellValue(_clean(b.audiobookAssetPath) ?? '',),
       ];
 
   static Future<void> saveExcel(List<Book> books) async {
