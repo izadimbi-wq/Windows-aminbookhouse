@@ -32,6 +32,7 @@ class CatalogExportService {
         'Publication Year',
         'Page Count',
         'Summary',
+    'Audiobook Attachment Path',
       ];
 
   static List<CellValue> _excelRow(Book b) => [
