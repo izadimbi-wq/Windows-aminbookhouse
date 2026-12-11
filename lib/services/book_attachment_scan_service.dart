@@ -158,7 +158,9 @@ class BookAttachmentScanService {
           message: 'Attachment source directory does not exist.',
         ),
       );
-
+if (type == BookAttachmentType.audiobook) {
+  accepted.sort(_compareAudioChapters);
+}
       return AttachmentFolderScanResult(
         type: type,
         sourceDirectory: directoryPath,
