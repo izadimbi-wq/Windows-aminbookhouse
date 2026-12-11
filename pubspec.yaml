@@ -43,14 +43,9 @@ flutter:
   assets:
     - Aminbookhouse_Bibliographical_Import.xlsx
     - lib/Audiobook/06-KhooneDel-Bangali_64.mp3
-    - assets/books/
-    - assets/books/pdfs/
-    - lib/pdf/خون دل قزاق.PDF
-    - lib/pdf/منتخب خون دل هوسا.PDF
-    - lib/pdf/منتخب سلول شماره ۱۴ .PDF
-    - lib/pdf/منتخب خون دل سواحیلی.PDF
-    - lib/pdf/منتخب خون دل پشتو.PDF
-    - lib/pdf/منتخب خون دل کوردی.PDF
+    - assets/Attachments/COVERS/
+    - assets/Attachments/TEXT/
+    - assets/Attachments/AUDIOBOOK/
     - assets/data/catalog_seed.json
     - assets/data/catalog_additions.json
     - assets/brand/
