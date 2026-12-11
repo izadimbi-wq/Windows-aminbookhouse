@@ -82,6 +82,7 @@ class AdminBibliographyExportService {
       'coverImagePath',
       'مسیر تصویر جلد',
     ],
+    'audiobookAssetPath': ['Audiobook Attachment Path','Audiobook Asset Path','Audio Path','مسیر پیوست صوتی','مسیر فایل صوتی',],
     'status': ['Status', 'status', 'وضعیت'],
     'sourcePage': ['Source Page', 'sourcePage', 'صفحه منبع'],
     'clearFields': ['Clear Fields', 'clearFields'],
