@@ -32,6 +32,7 @@ class CatalogExportService {
         'Publication Year',
         'Page Count',
         'Summary',
+    'Audiobook Attachment Path',
       ];
 
   static List<CellValue> _excelRow(Book b) => [
@@ -49,6 +50,7 @@ class CatalogExportService {
             : IntCellValue(b.publicationYear!),
         b.pageCount == null ? TextCellValue('') : IntCellValue(b.pageCount!),
         TextCellValue(_clean(b.summaryText) ?? ''),
+    TextCellValue(_clean(b.audiobookAssetPath) ?? '',),
       ];
 
   static Future<void> saveExcel(List<Book> books) async {
@@ -151,6 +153,7 @@ class CatalogExportService {
       16,
       13,
       48,
+      18, // Audiobook Attachment Path
     ];
 
     for (var column = 0; column < widths.length; column++) {
@@ -163,7 +166,7 @@ class CatalogExportService {
       sheet.setAutoFilter(
         CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2),
         CellIndex.indexByColumnRow(
-          columnIndex: widths.length - 1,
+          columnIndex: headers.length - 1,
           rowIndex: books.length + 2,
         ),
       );
