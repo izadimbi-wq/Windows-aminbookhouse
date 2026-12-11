@@ -162,13 +162,13 @@ class BookAttachmentScanService {
       if (type == BookAttachmentType.audiobook) {
   accepted.sort(_compareAudioChapters);
 }
-      return AttachmentFolderScanResult(
-        type: type,
-        sourceDirectory: directoryPath,
-        attachments: accepted,
-        issues: issues,
-      );
-    }
+
+return AttachmentFolderScanResult(
+  type: type,
+  sourceDirectory: directoryPath,
+  attachments: List.unmodifiable(accepted),
+  issues: List.unmodifiable(issues),
+);
 
     final destinations = usedDestinations ?? <String>{};
 
