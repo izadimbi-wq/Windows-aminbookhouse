@@ -129,6 +129,7 @@ class AdminBibliographyExportService {
      'isbn': 'TEXT',
      'status': 'TEXT',
      'audiobook_asset_path': 'TEXT',
+     'subject_categories': 'TEXT',
 };
 
     for (final entry in optionalColumns.entries) {
@@ -218,6 +219,7 @@ class AdminBibliographyExportService {
         l.name AS language_name,
         e.language_code AS language_code,
         e.subjects AS subjects,
+        e.subject_categories AS subject_categories,
         e.hashtags AS hashtags,
         e.summary_text AS summary_text,
         e.work_id AS work_id,
@@ -325,6 +327,8 @@ class AdminBibliographyExportService {
           return row['language_code'];
         case 'subjects':
           return row['subjects'];
+        case 'subjectCategories':
+          return row['subject_categories'];
         case 'hashtags':
           return row['hashtags'];
         case 'summary':
