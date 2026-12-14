@@ -233,12 +233,13 @@ class ExcelBibliographyImporter {
     for (final entry in _textColumns.entries) {
       var value = _value(record, entry.key);
 
-      if (entry.key == 'subjects') {
-        value = _normaliseSubjects(value);
-      } else if (entry.key == 'hashtags') {
-        value = _normaliseHashtags(value);
-      }
-
+     if (entry.key == 'subjects') {
+  value = _normaliseSubjects(value);
+} else if (entry.key == 'hashtags') {
+  value = _normaliseHashtags(value);
+} else if (entry.key == 'subjectCategories') {
+  value = _normaliseSubjectCategories(value);
+}
       final shouldClear = clearFields.contains(entry.key);
 
       if (existing == null) {
@@ -359,6 +360,27 @@ class ExcelBibliographyImporter {
     return result.join(', ');
   }
 
+  String _normaliseSubjectCategories(String value) {
+  final seen = <String>{};
+  final result = <String>[];
+
+  for (final item in value.split('/')) {
+    final cleaned = item
+        .replaceAll('\u200c', ' ')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ');
+
+    if (cleaned.isEmpty) continue;
+
+    final key = cleaned.toLowerCase();
+
+    if (seen.add(key)) {
+      result.add(cleaned);
+    }
+  }
+
+  return result.join(' / ');
+}
   String _normaliseHashtags(String value) {
     final seen = <String>{};
     final result = <String>[];
