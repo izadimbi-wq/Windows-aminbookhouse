@@ -107,6 +107,7 @@ class CatalogDatabase {
         summary_text TEXT,
         subjects TEXT,
         hashtags TEXT,
+        subject_categories TEXT,
         audiobook_asset_path TEXT,
         isbn TEXT,
         status TEXT
@@ -133,7 +134,7 @@ class CatalogDatabase {
       'author', 'editor', 'publisher', 'publication_place',
       'publication_year', 'page_count', 'source_page', 'pdf_asset_path',
       'pdf_remote_id', 'cover_image_path', 'summary_text', 'subjects',
-      'hashtags', 'audiobook_asset_path', 'isbn', 'status',
+      'hashtags', 'audiobook_asset_path', 'isbn', 'status','subject_categories': 'TEXT',
     ];
     final copyColumns = columns.where(oldColumns.contains).toList();
 
