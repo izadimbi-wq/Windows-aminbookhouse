@@ -135,7 +135,6 @@ class CatalogDatabase {
       'publication_year', 'page_count', 'source_page', 'pdf_asset_path',
       'pdf_remote_id', 'cover_image_path', 'summary_text', 'subjects',
       'hashtags', 'audiobook_asset_path', 'isbn', 'status','subject_categories': 'TEXT',
-    ];
     final copyColumns = columns.where(oldColumns.contains).toList();
 
     await db.execute('DROP TABLE IF EXISTS editions_new');
