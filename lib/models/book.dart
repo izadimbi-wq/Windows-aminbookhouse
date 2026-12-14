@@ -24,6 +24,7 @@ class Book {
     this.summaryText,
     this.subjects,
     this.hashtags,
+    this.subjectCategories,
   });
 
   /// Internal database identifier.
@@ -64,4 +65,7 @@ class Book {
 
   /// Bibliographic hashtags, usually written with # and separated by spaces.
   final String? hashtags;
+  
+  /// Dynamic subject categories assigned to this edition.
+final String? subjectCategories;
 }
