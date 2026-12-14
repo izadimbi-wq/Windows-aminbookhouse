@@ -28,6 +28,8 @@ class ExcelBibliographyImporter {
     'isbn': 'isbn',
     'subjects': 'subjects',
     'subject': 'subjects',
+    'subjectcategory': 'subjectCategories',
+    'subjectcategories': 'subjectCategories',
     'hashtags': 'hashtags',
     'hashtag': 'hashtags',
     'summary': 'summary',
@@ -50,6 +52,7 @@ class ExcelBibliographyImporter {
     'publicationPlace': 'publication_place',
     'isbn': 'isbn',
     'subjects': 'subjects',
+    'subjectCategories': 'subject_categories',
     'hashtags': 'hashtags',
     'summary': 'summary_text',
     'pdfAssetPath': 'pdf_asset_path',
@@ -113,6 +116,7 @@ class ExcelBibliographyImporter {
       'isbn': 'TEXT',
       'hashtags': 'TEXT',
       'status': 'TEXT',
+      'subject_categories': 'TEXT',
     };
 
     for (final entry in optionalColumns.entries) {
