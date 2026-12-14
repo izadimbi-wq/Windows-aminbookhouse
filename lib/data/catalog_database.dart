@@ -116,36 +116,80 @@ class CatalogDatabase {
     ''';
   }
 
-  Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
-    final table = await db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'editions'",
-    );
-    if (table.isEmpty) {
-      await db.execute(_editionsCreateSql('editions', includeLanguageForeignKey: false));
-      return;
-    }
 
-    // Add any columns introduced by earlier releases before copying rows.
-    await _ensureEditionColumns(db);
-    final info = await db.rawQuery('PRAGMA table_info(editions)');
-    final oldColumns = info.map((row) => row['name'] as String).toSet();
-    const columns = <String>[
-      'id', 'catalog_id', 'work_id', 'language_code', 'title', 'translator',
-      'author', 'editor', 'publisher', 'publication_place',
-      'publication_year', 'page_count', 'source_page', 'pdf_asset_path',
-      'pdf_remote_id', 'cover_image_path', 'summary_text', 'subjects',
-      'hashtags', 'audiobook_asset_path', 'isbn', 'status','subject_categories': 'TEXT',
-    final copyColumns = columns.where(oldColumns.contains).toList();
+Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
+  final table = await db.rawQuery(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'editions'",
+  );
 
-    await db.execute('DROP TABLE IF EXISTS editions_new');
+  if (table.isEmpty) {
     await db.execute(
-      _editionsCreateSql('editions_new', includeLanguageForeignKey: false),
+      _editionsCreateSql(
+        'editions',
+        includeLanguageForeignKey: false,
+      ),
     );
-    final names = copyColumns.map((column) => '"$column"').join(', ');
-    await db.execute('INSERT INTO editions_new ($names) SELECT $names FROM editions');
-    await db.execute('DROP TABLE editions');
-    await db.execute('ALTER TABLE editions_new RENAME TO editions');
+    return;
   }
+
+  await _ensureEditionColumns(db);
+
+  final info = await db.rawQuery('PRAGMA table_info(editions)');
+  final oldColumns =
+      info.map((row) => row['name'] as String).toSet();
+
+  const columns = <String>[
+    'id',
+    'catalog_id',
+    'work_id',
+    'language_code',
+    'title',
+    'translator',
+    'author',
+    'editor',
+    'publisher',
+    'publication_place',
+    'publication_year',
+    'page_count',
+    'source_page',
+    'pdf_asset_path',
+    'pdf_remote_id',
+    'cover_image_path',
+    'summary_text',
+    'subjects',
+    'hashtags',
+    'subject_categories',
+    'audiobook_asset_path',
+    'isbn',
+    'status',
+  ];
+
+  final copyColumns =
+      columns.where(oldColumns.contains).toList();
+
+  await db.execute('DROP TABLE IF EXISTS editions_new');
+
+  await db.execute(
+    _editionsCreateSql(
+      'editions_new',
+      includeLanguageForeignKey: false,
+    ),
+  );
+
+  final names =
+      copyColumns.map((column) => '"$column"').join(', ');
+
+  await db.execute(
+    'INSERT INTO editions_new ($names) SELECT $names FROM editions',
+  );
+
+  await db.execute('DROP TABLE editions');
+
+  await db.execute(
+    'ALTER TABLE editions_new RENAME TO editions',
+  );
+}
+
 
   Future<void> _ensureEditionColumns(DatabaseExecutor db) async {
     final table = await db.rawQuery(
