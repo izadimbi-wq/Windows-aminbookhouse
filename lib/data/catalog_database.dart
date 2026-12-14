@@ -216,6 +216,7 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
       'summary_text': 'TEXT',
       'subjects': 'TEXT',
       'hashtags': 'TEXT',
+      'subject_categories': 'TEXT',
       'audiobook_asset_path': 'TEXT',
       'isbn': 'TEXT',
       'status': 'TEXT',
