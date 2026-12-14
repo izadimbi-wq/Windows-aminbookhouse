@@ -56,6 +56,11 @@ class AdminBibliographyExportService {
     'language': ['Language', 'Book Language', 'زبان کتاب'],
     'languageCode': ['Language Code', 'languageCode', 'کد زبان'],
     'subjects': ['Subjects', 'موضوعات', 'موضوع'],
+        'subjectCategories': [
+      'SubjectCategory',
+      'Subject Categories',
+      'Subject Category',
+    ],
     'hashtags': [
       'Hashtags',
       'Hashtag',
