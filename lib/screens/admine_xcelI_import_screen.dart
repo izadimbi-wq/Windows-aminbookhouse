@@ -74,10 +74,8 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
     'isbn': ['ISBN', 'شابک', 'شابک (ISBN)'],
     'language': ['Language', 'Book Language', 'زبان کتاب'],
     'subjects': ['Subjects', 'موضوعات', 'موضوع'],
-    'hashtags': [
-      'Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ',
-      'Keywords', 'Keyword', 'کلیدواژه‌ها', 'کلیدواژه ها',
-    ],
+    'subjectCategory': ['SubjectCategory', 'Subject Category', 'دسته موضوعی', 'دسته‌بندی موضوعی',],
+    'hashtags': ['Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ','Keywords', 'Keyword', 'کلیدواژه‌ها', 'کلیدواژه ها',],
     'summary': [
       'Summary', 'Book Summary', 'Introduction',
       'خلاصه کتاب', 'خلاصه',
@@ -234,6 +232,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           'شابک': field('isbn'),
           'زبان کتاب': field('language'),
           'موضوعات': field('subjects'),
+          'دسته موضوعی': field('subjectCategory'),
           'کلیدواژه‌ها': field('hashtags'),
           'خلاصه کتاب': field('summary'),
         };
@@ -343,6 +342,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           'isbn': row.fields['شابک'] ?? '',
           'language': row.fields['زبان کتاب'] ?? '',
           'subjects': row.fields['موضوعات'] ?? '',
+          'subjectCategories': row.fields['دسته موضوعی'] ?? '',
           'hashtags': row.fields['کلیدواژه‌ها'] ?? '',
           'summary': row.fields['خلاصه کتاب'] ?? '',
           ...row.technicalFields,
