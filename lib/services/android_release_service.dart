@@ -272,8 +272,6 @@ class AndroidReleaseService {
   }
 
   // Ensure optional columns exist before building the snapshot.
-  // The importer also creates these columns, but this service
-  // must be safe when synchronization is started independently.
   Future<void> _ensureSnapshotColumns(
     DatabaseExecutor db,
   ) async {
@@ -286,10 +284,11 @@ class AndroidReleaseService {
         .toSet();
 
     const optionalColumns = <String, String>{
-  'isbn': 'TEXT',
-  'status': 'TEXT',
-  'audiobook_asset_path': 'TEXT',
-};
+      'isbn': 'TEXT',
+      'status': 'TEXT',
+      'audiobook_asset_path': 'TEXT',
+      'subject_categories': 'TEXT',
+    };
 
     for (final entry in optionalColumns.entries) {
       if (existing.contains(entry.key)) continue;
@@ -330,6 +329,7 @@ class AndroidReleaseService {
         e.cover_image_path AS coverImagePath,
         e.summary_text AS summaryText,
         e.subjects,
+        e.subject_categories AS subjectCategories,
         e.hashtags,
         e.audiobook_asset_path AS audiobookAssetPath
       FROM editions e
@@ -377,6 +377,7 @@ class AndroidReleaseService {
         'coverImagePath': row['coverImagePath'],
         'summaryText': row['summaryText'],
         'subjects': row['subjects'],
+        'subjectCategories': row['subjectCategories'],
         'hashtags': row['hashtags'],
         'audiobookAssetPath': row['audiobookAssetPath'],
       });
