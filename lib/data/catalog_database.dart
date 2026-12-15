@@ -259,7 +259,7 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
 e.hashtags LIKE ? OR l.name LIKE ? OR
          e.language_code LIKE ? OR CAST(e.publication_year AS TEXT) LIKE ?)
       ''');
-      args.addAll(List<Object?>.filled(13, pattern));
+      args.addAll(List<Object?>.filled(14, pattern));
     }
     if (languageCode != null && languageCode.isNotEmpty) {
       conditions.add('e.language_code = ?');
