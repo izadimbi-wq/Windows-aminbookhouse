@@ -291,6 +291,7 @@ e.hashtags LIKE ? OR l.name LIKE ? OR
     String years = '',
     String keywords = '',
     String subjects = '',
+    String subjectCategories = '',
   }) async {
     final db = await database;
     final conditions = <String>[];
