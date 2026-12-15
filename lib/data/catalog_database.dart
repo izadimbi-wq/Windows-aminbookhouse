@@ -317,6 +317,7 @@ e.hashtags LIKE ? OR l.name LIKE ? OR
     }
     addCondition('e.publisher', publisher);
     addCondition('e.publication_place', publicationPlace);
+    addCondition('e.subject_categories', subjectCategories);
     addCondition('e.subjects', subjects);
     addCondition('e.hashtags', keywords);
 
