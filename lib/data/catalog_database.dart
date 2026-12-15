@@ -255,7 +255,8 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
         (e.catalog_id LIKE ? OR e.title LIKE ? OR
          w.persian_title LIKE ? OR e.author LIKE ? OR e.translator LIKE ? OR
          e.editor LIKE ? OR e.publisher LIKE ? OR e.publication_place LIKE ? OR
-         e.subjects LIKE ? OR e.hashtags LIKE ? OR l.name LIKE ? OR
+         e.subjects LIKE ? OR e.subject_categories LIKE ? OR
+e.hashtags LIKE ? OR l.name LIKE ? OR
          e.language_code LIKE ? OR CAST(e.publication_year AS TEXT) LIKE ?)
       ''');
       args.addAll(List<Object?>.filled(13, pattern));
