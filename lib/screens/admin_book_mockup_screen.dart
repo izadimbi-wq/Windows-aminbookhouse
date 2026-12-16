@@ -1,7 +1,6 @@
-
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
@@ -9,682 +8,413 @@ import 'package:flutter/rendering.dart';
 
 class AdminBookMockupScreen extends StatefulWidget {
   const AdminBookMockupScreen({super.key});
-
   @override
-  State<AdminBookMockupScreen> createState() =>
-      _AdminBookMockupScreenState();
+  State<AdminBookMockupScreen> createState() => _AdminBookMockupScreenState();
 }
 
-class _AdminBookMockupScreenState
-    extends State<AdminBookMockupScreen> {
-  final GlobalKey _previewKey = GlobalKey();
-
-  Uint8List? _coverBytes;
+class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
+  final _previewKey = GlobalKey();
+  final _spine = TextEditingController(text: '1.20');
+  final _pages = TextEditingController(text: '200');
+  ui.Image? _cover;
   String _fileName = 'book_mockup';
-
-  bool _rtl = true;
-  bool _realistic = true;
-  bool _busy = false;
-
-  final TextEditingController _spineController = TextEditingController(text: '1.5');
-  final TextEditingController _widthController = TextEditingController(text: '14.5');
-  final TextEditingController _heightController = TextEditingController(text: '21.5');
-  String _bookFormat = 'رقعی';
-  double _thicknessCm = 1.5;
-  int _scene = 2;
-  int _background = 0;
-
+  bool _rtl = true, _busy = false;
+  String _cut = 'roqei';
+  int _scene = 2, _background = 0;
+  double _yaw = -0.42, _pitch = 0.34;
   String? _message;
+
+  static const Map<String, ({String label, double width, double height})> _cuts = {
+    'pocket': (label: 'جیبی', width: 10.5, height: 17.5),
+    'paltoei': (label: 'پالتویی', width: 12, height: 19),
+    'roqei': (label: 'رقعی', width: 14, height: 21),
+    'vaziri': (label: 'وزیری', width: 17, height: 24),
+  };
+  double get _w => _cuts[_cut]!.width;
+  double get _h => _cuts[_cut]!.height;
+  double get _d {
+    final value = double.tryParse(_spine.text.trim().replaceAll(',', '.'));
+    return value == null || !value.isFinite ? 1.2 : value.clamp(.2, 5).toDouble();
+  }
+  Color get _bg => switch (_background) {
+    1 => const Color(0xFFE8E0D4), 2 => const Color(0xFF263445),
+    3 => Colors.white, _ => Colors.transparent,
+  };
+
+  @override
+  void dispose() { _spine.dispose(); _pages.dispose(); _cover?.dispose(); super.dispose(); }
 
   Future<void> _pickCover() async {
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const [
-        'png',
-        'jpg',
-        'jpeg',
-        'webp',
-      ],
-      withData: true,
+      type: FileType.custom, allowedExtensions: const ['png','jpg','jpeg','webp'], withData: true,
     );
-
     if (result == null || result.files.isEmpty) return;
-
     final file = result.files.single;
-
-    if (file.bytes == null) {
-      setState(() {
-        _message = 'خواندن تصویر انتخاب‌شده ناموفق بود.';
-      });
-      return;
-    }
-
-    setState(() {
-      _coverBytes = file.bytes;
-      _fileName =
-          file.name.replaceAll(RegExp(r'\.[^.]+$'), '');
-      _message = null;
-    });
-  }
-
-  double get _bookWidthCm => double.tryParse(_widthController.text.replaceAll(',', '.')) ?? 14.5;
-  double get _bookHeightCm => double.tryParse(_heightController.text.replaceAll(',', '.')) ?? 21.5;
-
-  void _selectFormat(String? format) {
-    if (format == null) return;
-    const sizes = <String, List<double>>{'جیبی':[11,15], 'پالتویی':[11.5,21], 'رقعی':[14.5,21.5], 'وزیری':[16.8,24]};
-    setState(() { _bookFormat = format; if (format != 'سفارشی') { _widthController.text = sizes[format]![0].toString(); _heightController.text = sizes[format]![1].toString(); } });
-  }
-
-  Color get _backgroundColor {
-    switch (_background) {
-      case 1:
-        return const Color(0xFFE8E0D4);
-      case 2:
-        return const Color(0xFF263445);
-      case 3:
-        return Colors.white;
-      default:
-        return Colors.transparent;
-    }
-  }
-
-  Widget _bookFace({
-    required double width,
-    required double height,
-  }) {
-    final pixelsPerCm = height / _bookHeightCm.clamp(1.0, 60.0);
-    final spineWidth = (_thicknessCm * pixelsPerCm).clamp(3.0, height * 0.45);
-
-    final spine = Container(
-      width: spineWidth,
-      height: height,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: _realistic
-              ? const [
-                  Color(0xFF171717),
-                  Color(0xFF777777),
-                  Color(0xFF202020),
-                ]
-              : const [
-                  Color(0xFF555555),
-                  Color(0xFF777777),
-                ],
-        ),
-      ),
-    );
-
-    final cover = ClipRRect(
-      borderRadius: BorderRadius.circular(
-        _realistic ? 3 : 0,
-      ),
-      child: Image.memory(
-        _coverBytes!,
-        width: width,
-        height: height,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-      ),
-    );
-
-    return Row(
-      textDirection:
-          _rtl ? TextDirection.rtl : TextDirection.ltr,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_rtl) spine,
-        cover,
-        if (!_rtl) spine,
-      ],
-    );
-  }
-
-  Widget _standingBook() {
-    return Transform(
-      alignment:
-          _rtl ? Alignment.centerRight : Alignment.centerLeft,
-      transform: Matrix4.identity()
-        ..setEntry(
-          3,
-          2,
-          _realistic ? 0.0015 : 0.0005,
-        )
-        ..rotateY(_rtl ? -0.10 : 0.10)
-        ..rotateZ(_realistic ? -0.025 : 0),
-      child: Container(
-        decoration: BoxDecoration(
-          boxShadow: _realistic
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.30),
-                    blurRadius: 20,
-                    offset: const Offset(10, 14),
-                  ),
-                ]
-              : null,
-        ),
-        child: _bookFace(
-          width: 178 * (_bookWidthCm / 14.5),
-          height: 255 * (_bookHeightCm / 21.5),
-        ),
-      ),
-    );
-  }
-
-  Widget _stackedBooks() {
-    return SizedBox(
-      width: 245,
-      height: 190,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: List.generate(
-          3,
-          (index) => Positioned(
-            bottom: index * 42.0,
-            child: Transform.rotate(
-              angle: _realistic
-                  ? (index.isEven ? -0.025 : 0.018)
-                  : 0,
-              child: Container(
-                decoration: BoxDecoration(
-                  boxShadow: _realistic
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.22),
-                            blurRadius: 10,
-                            offset: const Offset(5, 7),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: _bookFace(
-                  width: 215 * (_bookWidthCm / 14.5),
-                  height: 92 * (_bookHeightCm / 21.5),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _mockupCanvas() {
-    final color = _backgroundColor;
-
-    return RepaintBoundary(
-      key: _previewKey,
-      child: Container(
-        width: 650,
-        height: 470,
-        decoration: BoxDecoration(
-          color: _background == 0 ? null : color,
-          gradient: _realistic && _background != 0
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    color,
-                    Color.lerp(
-                      color,
-                      Colors.black,
-                      0.12,
-                    )!,
-                  ],
-                )
-              : null,
-        ),
-        child: Stack(
-          children: [
-            if (_realistic && _background != 0)
-              Positioned(
-                left: 55,
-                right: 55,
-                bottom: 25,
-                child: Container(
-                  height: 2,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.16),
-                        blurRadius: 18,
-                        spreadRadius: 5,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-            // Scene 1: three horizontal books stacked together.
-            if (_scene == 1)
-              Positioned(
-                left: 150,
-                bottom: 35,
-                child: Transform.scale(
-                  scale: _realistic ? 1.12 : 1.05,
-                  alignment: Alignment.bottomCenter,
-                  child: _stackedBooks(),
-                ),
-              ),
-
-            // Scene 0: one upright book on its own.
-            if (_scene == 0)
-              Positioned(
-                right: 225,
-                bottom: 40,
-                child: _standingBook(),
-              ),
-
-            // Scene 2: the upright book is placed ON TOP OF the
-            // three horizontal books, not beside them.
-            if (_scene == 2) ...[
-              Positioned(
-                left: 145,
-                bottom: 28,
-                child: Transform.scale(
-                  scale: _realistic ? 1.18 : 1.10,
-                  alignment: Alignment.bottomCenter,
-                  child: _stackedBooks(),
-                ),
-              ),
-              Positioned(
-                left: 236,
-                bottom: 188,
-                child: _standingBook(),
-              ),
-            ],
-
-            if (!_realistic)
-              Positioned(
-                left: 18,
-                top: 18,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.88),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text(
-                    'BOOK MOCKUP',
-                    style: TextStyle(
-                      color: Colors.black87,
-                      fontSize: 10,
-                      letterSpacing: 1.4,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
+    if (file.bytes == null) { setState(() => _message = 'خواندن تصویر ناموفق بود.'); return; }
+    try {
+      final codec = await ui.instantiateImageCodec(file.bytes!);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      if (!mounted) { frame.image.dispose(); return; }
+      final old = _cover;
+      setState(() { _cover = frame.image; _fileName = file.name.replaceAll(RegExp(r'\.[^.]+$'), ''); _message = null; });
+      old?.dispose();
+    } catch (e) { if (mounted) setState(() => _message = 'تصویر قابل خواندن نیست: ' + e.toString()); }
   }
 
   Future<void> _savePng() async {
-    if (_coverBytes == null || _busy) return;
-
-    setState(() {
-      _busy = true;
-      _message = null;
-    });
-
+    if (_cover == null || _busy) return;
+    setState(() { _busy = true; _message = null; });
     try {
       await WidgetsBinding.instance.endOfFrame;
-
-      final renderObject =
-          _previewKey.currentContext?.findRenderObject();
-
-      if (renderObject is! RenderRepaintBoundary) {
-        throw StateError('پیش‌نمایش آماده نیست.');
-      }
-
-      final image = await renderObject.toImage(
-        pixelRatio: 1.6,
-      );
-
+      final object = _previewKey.currentContext?.findRenderObject();
+      if (object is! RenderRepaintBoundary) throw StateError('پیش‌نمایش آماده نیست.');
+      final image = await object.toImage(pixelRatio: 3);
       try {
-        final data = await image.toByteData(
-          format: ui.ImageByteFormat.png,
-        );
-
-        if (data == null) {
-          throw StateError('ساخت تصویر PNG ناموفق بود.');
-        }
-
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null) throw StateError('ساخت PNG ناموفق بود.');
         await FileSaver.instance.saveFile(
-          name: '${_fileName}_mockup',
-          bytes: data.buffer.asUint8List(),
-          fileExtension: 'png',
-          mimeType: MimeType.png,
+          name: _fileName + '_3d_mockup', bytes: data.buffer.asUint8List(),
+          fileExtension: 'png', mimeType: MimeType.png,
         );
-      } finally {
-        image.dispose();
-      }
-
-      if (mounted) {
-        setState(() {
-          _message = 'فایل PNG موکاپ ذخیره شد.';
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _message = 'ذخیره‌سازی ناموفق بود: $error';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-        });
-      }
-    }
+      } finally { image.dispose(); }
+      if (mounted) setState(() => _message = 'فایل PNG موکاپ ذخیره شد.');
+    } catch (e) { if (mounted) setState(() => _message = 'ذخیره‌سازی ناموفق بود: ' + e.toString()); }
+    finally { if (mounted) setState(() => _busy = false); }
   }
 
-  Widget _sectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.bold,
-        ),
+  Widget _preview() => RepaintBoundary(
+    key: _previewKey,
+    child: SizedBox(
+      width: 720, height: 500,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanUpdate: (d) => setState(() {
+          _yaw += d.delta.dx * .009;
+          _pitch = (_pitch - d.delta.dy * .007).clamp(-.85, .85).toDouble();
+        }),
+        child: CustomPaint(painter: _Book3DPainter(
+          cover: _cover!, rtl: _rtl, scene: _scene, background: _bg,
+          transparent: _background == 0, widthCm: _w, heightCm: _h,
+          spineCm: _d, yaw: _yaw, pitch: _pitch,
+        )),
       ),
-    );
-  }
+    ),
+  );
 
-  @override
-  void dispose() { _spineController.dispose(); _widthController.dispose(); _heightController.dispose(); super.dispose(); }
+  Widget _field(String label, TextEditingController c, String suffix, {ValueChanged<String>? changed}) =>
+    TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      onChanged: changed, decoration: InputDecoration(labelText: label, suffixText: suffix,
+      border: const OutlineInputBorder(), isDense: true));
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('ساخت موکاپ سه‌بعدی جلد کتاب'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('کارگاه ساخت موکاپ جلد کتاب'), centerTitle: true),
       body: Directionality(
         textDirection: TextDirection.rtl,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 1120,
-            ),
-            child: ListView(
-              padding: const EdgeInsets.all(22),
-              children: [
-                Card(
-                  elevation: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                      children: [
-                        _sectionTitle('۱. انتخاب تصویر جلد'),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 8,
-                          crossAxisAlignment:
-                              WrapCrossAlignment.center,
-                          children: [
-                            FilledButton.icon(
-                              onPressed:
-                                  _busy ? null : _pickCover,
-                              icon: const Icon(
-                                Icons.image_outlined,
-                              ),
-                              label: const Text(
-                                'بارگذاری تصویر جلد',
-                              ),
-                            ),
-                            Text(
-                              _coverBytes == null
-                                  ? 'هنوز تصویری انتخاب نشده است'
-                                  : 'تصویر انتخاب شد: $_fileName',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-
-                        const Divider(height: 28),
-
-                        _sectionTitle('۲. انتخاب سبک موکاپ'),
-
-                        SegmentedButton<bool>(
-                          segments: const [
-                            ButtonSegment<bool>(
-                              value: true,
-                              label: Text('واقع‌گرایانه'),
-                              icon: Icon(Icons.view_in_ar),
-                            ),
-                            ButtonSegment<bool>(
-                              value: false,
-                              label: Text('ساده و سبک'),
-                              icon: Icon(Icons.layers_outlined),
-                            ),
-                          ],
-                          selected: <bool>{_realistic},
-                          onSelectionChanged: (value) {
-                            setState(() {
-                              _realistic = value.first;
-                            });
-                          },
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        _sectionTitle('۳. چیدمان کتاب'),
-
-                        DropdownButtonFormField<int>(
-                          value: _scene,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 0,
-                              child: Text('یک کتاب ایستاده'),
-                            ),
-                            DropdownMenuItem(
-                              value: 1,
-                              child: Text('کتاب‌های روی‌هم'),
-                            ),
-                            DropdownMenuItem(
-                              value: 2,
-                              child: Text(
-                                'ترکیبی؛ ایستاده و روی‌هم',
-                              ),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() {
-                                _scene = value;
-                              });
-                            }
-                          },
-                        ),
-
-                        const Divider(height: 28),
-
-                        _sectionTitle('۴. ابعاد واقعی و ضخامت عطف'),
-                        DropdownButtonFormField<String>(value: _bookFormat, decoration: const InputDecoration(labelText: 'قطع کتاب', border: OutlineInputBorder()), items: const ['جیبی','پالتویی','رقعی','وزیری','سفارشی'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: _selectFormat),
-                        const SizedBox(height: 12),
-                        Row(children: [Expanded(child: TextField(controller: _widthController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عرض جلد (cm)', border: OutlineInputBorder()), onChanged: (_) => setState(() {}))), const SizedBox(width: 10), Expanded(child: TextField(controller: _heightController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ارتفاع جلد (cm)', border: OutlineInputBorder()), onChanged: (_) => setState(() {})))]),
-                        const SizedBox(height: 12),
-                        TextField(controller: _spineController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ضخامت عطف (سانتی‌متر)', helperText: 'مقدار واردشده مستقیماً در محاسبه عرض عطف استفاده می‌شود.', border: OutlineInputBorder()), onChanged: (v) { final n = double.tryParse(v.replaceAll(',', '.')); if (n != null && n >= 0.1 && n <= 10) setState(() => _thicknessCm = n); }),
-                        const SizedBox(height: 12),
-
-                        SegmentedButton<bool>(
-                          segments: const [
-                            ButtonSegment<bool>(
-                              value: true,
-                              label: Text('راست‌چین'),
-                              icon: Icon(
-                                Icons.format_textdirection_r_to_l,
-                              ),
-                            ),
-                            ButtonSegment<bool>(
-                              value: false,
-                              label: Text('چپ‌چین'),
-                              icon: Icon(
-                                Icons.format_textdirection_l_to_r,
-                              ),
-                            ),
-                          ],
-                          selected: <bool>{_rtl},
-                          onSelectionChanged: (value) {
-                            setState(() {
-                              _rtl = value.first;
-                            });
-                          },
-                        ),
-
-                        Text('عطف اعمال‌شده: ${_thicknessCm.toStringAsFixed(2)} سانتی‌متر'),
-
-                        const Divider(height: 28),
-
-                        _sectionTitle('۵. پس‌زمینه خروجی'),
-
-                        DropdownButtonFormField<int>(
-                          value: _background,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 0,
-                              child: Text('شفاف'),
-                            ),
-                            DropdownMenuItem(
-                              value: 1,
-                              child: Text('کرم استودیویی'),
-                            ),
-                            DropdownMenuItem(
-                              value: 2,
-                              child: Text('سرمه‌ای تیره'),
-                            ),
-                            DropdownMenuItem(
-                              value: 3,
-                              child: Text('سفید'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() {
-                                _background = value;
-                              });
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+        child: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: ListView(padding: const EdgeInsets.all(22), children: [
+            Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(18),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('۱. انتخاب تصویر جلد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  FilledButton.icon(onPressed: _busy ? null : _pickCover,
+                    icon: const Icon(Icons.image_outlined), label: const Text('بارگذاری تصویر جلد')),
+                  Text(_cover == null ? 'هنوز تصویری انتخاب نشده است' : 'تصویر انتخاب شد: ' + _fileName),
+                ]),
+                const Divider(height: 28),
+                const Text('۲. مشخصات واقعی کتاب', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                LayoutBuilder(builder: (context, c) {
+                  final cut = DropdownButtonFormField<String>(
+                    value: _cut, isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'قطع کتاب', border: OutlineInputBorder()),
+                    items: _cuts.entries.map((e) => DropdownMenuItem(value: e.key,
+                      child: Text(e.value.label + ' (' + e.value.width.toString() + ' × ' + e.value.height.toString() + ' cm)'))).toList(),
+                    onChanged: (v) { if (v != null) setState(() => _cut = v); },
+                  );
+                  final spine = _field('ضخامت واقعی عطف', _spine, 'cm', changed: (_) => setState(() {}));
+                  final pages = _field('تعداد صفحات', _pages, 'صفحه');
+                  if (c.maxWidth < 650) return Column(children: [cut, const SizedBox(height: 12), spine, const SizedBox(height: 12), pages]);
+                  return Row(children: [Expanded(child: cut), const SizedBox(width: 12),
+                    Expanded(child: spine), const SizedBox(width: 12), Expanded(child: pages)]);
+                }),
+                const SizedBox(height: 10),
+                Text('ابعاد: ' + _w.toStringAsFixed(1) + ' × ' + _h.toStringAsFixed(1) + ' سانتی‌متر | عطف: ' + _d.toStringAsFixed(2) + ' سانتی‌متر'),
+                const Text('ضخامت عطف مستقیماً در عمق هندسی کتاب اعمال می‌شود؛ تعداد صفحات جایگزین اندازه‌گیری عطف نیست.', style: TextStyle(fontSize: 12)),
+                const Divider(height: 28),
+                const Text('۳. چیدمان موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<int>(
+                  value: _scene, decoration: const InputDecoration(border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
+                    DropdownMenuItem(value: 1, child: Text('سه کتاب افقی روی‌هم')),
+                    DropdownMenuItem(value: 2, child: Text('ترکیبی؛ سه کتاب افقی و یک کتاب ایستاده')),
+                  ],
+                  onChanged: (v) { if (v != null) setState(() => _scene = v); },
                 ),
-
-                const SizedBox(height: 18),
-
-                Card(
-                  elevation: 0,
-                  color: colors.surfaceContainerHighest
-                      .withOpacity(0.55),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        _sectionTitle('۶. پیش‌نمایش موکاپ'),
-
-                        Center(
-                          child: FittedBox(
-                            fit: BoxFit.contain,
-                            child: _coverBytes == null
-                                ? Container(
-                                    width: 650,
-                                    height: 470,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      border: Border.all(
-                                        color: colors.outlineVariant,
-                                      ),
-                                      borderRadius:
-                                          BorderRadius.circular(14),
-                                    ),
-                                    child: const Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.menu_book_outlined,
-                                          size: 64,
-                                        ),
-                                        SizedBox(height: 10),
-                                        Text(
-                                          'پس از بارگذاری جلد، پیش‌نمایش ساخته می‌شود',
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : _mockupCanvas(),
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        FilledButton.icon(
-                          onPressed:
-                              _coverBytes == null || _busy
-                                  ? null
-                                  : _savePng,
-                          icon: _busy
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child:
-                                      CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.save_alt),
-                          label: Text(
-                            _busy
-                                ? 'در حال ساخت PNG...'
-                                : 'ذخیره خروجی PNG',
-                          ),
-                        ),
-
-                        if (_message != null) ...[
-                          const SizedBox(height: 12),
-                          SelectableText(
-                            _message!,
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                const Divider(height: 28),
+                const Text('۴. جهت صحافی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('راست‌صحافی'), icon: Icon(Icons.format_textdirection_r_to_l)),
+                    ButtonSegment(value: false, label: Text('چپ‌صحافی'), icon: Icon(Icons.format_textdirection_l_to_r)),
+                  ],
+                  selected: <bool>{_rtl},
+                  onSelectionChanged: (v) => setState(() { _rtl = v.first; _yaw = _rtl ? -.42 : .42; }),
                 ),
-
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text(
-                    'انتخاب سبک، چیدمان و پس‌زمینه در خروجی PNG اعمال می‌شود. برای پس‌زمینه شفاف، گزینه شفاف را انتخاب کنید.',
-                    textAlign: TextAlign.center,
-                  ),
+                const Divider(height: 28),
+                const Text('۵. پس‌زمینه خروجی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<int>(
+                  value: _background, decoration: const InputDecoration(border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 0, child: Text('شفاف واقعی (PNG Alpha)')),
+                    DropdownMenuItem(value: 1, child: Text('کرم استودیویی')),
+                    DropdownMenuItem(value: 2, child: Text('سرمه‌ای تیره')),
+                    DropdownMenuItem(value: 3, child: Text('سفید')),
+                  ],
+                  onChanged: (v) { if (v != null) setState(() => _background = v); },
                 ),
-              ],
-            ),
-          ),
-        ),
+              ]),
+            )),
+            const SizedBox(height: 18),
+            Card(elevation: 0, color: colors.surfaceContainerHighest.withOpacity(.55),
+              child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+                const Text('۶. پیش‌نمایش سه‌بعدی قابل چرخش', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                const Text('برای چرخاندن کتاب، نشانگر را روی تصویر بکشید.', style: TextStyle(fontSize: 12)),
+                const SizedBox(height: 10),
+                Center(child: FittedBox(fit: BoxFit.contain, child: _cover == null
+                  ? Container(width: 720, height: 500, alignment: Alignment.center,
+                    decoration: BoxDecoration(border: Border.all(color: colors.outlineVariant), borderRadius: BorderRadius.circular(14)),
+                    child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.view_in_ar_outlined, size: 64), SizedBox(height: 10),
+                      Text('پس از بارگذاری جلد، مدل سه‌بعدی قابل چرخش ساخته می‌شود'),
+                    ]))
+                  : _preview())),
+                Row(children: [
+                  const Text('چرخش افقی'),
+                  Expanded(child: Slider(value: _yaw.clamp(-1.2, 1.2).toDouble(), min: -1.2, max: 1.2,
+                    onChanged: (v) => setState(() => _yaw = v))),
+                ]),
+                Row(children: [
+                  const Text('زاویه عمودی'),
+                  Expanded(child: Slider(value: _pitch, min: -.85, max: .85,
+                    onChanged: (v) => setState(() => _pitch = v))),
+                  IconButton(tooltip: 'بازنشانی زاویه دید', onPressed: () => setState(() {
+                    _yaw = _rtl ? -.42 : .42; _pitch = .34;
+                  }), icon: const Icon(Icons.center_focus_strong)),
+                ]),
+                FilledButton.icon(
+                  onPressed: _cover == null || _busy ? null : _savePng,
+                  icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.save_alt),
+                  label: Text(_busy ? 'در حال ساخت PNG...' : 'ذخیره خروجی PNG'),
+                ),
+                if (_message != null) ...[const SizedBox(height: 12), SelectableText(_message!, textAlign: TextAlign.center)],
+              ]))),
+            const Padding(padding: EdgeInsets.only(top: 12), child: Text(
+              'مدل با مختصات سه‌بعدی، دوربین پرسپکتیو و سطوح مستقل جلد، عطف، پشت جلد و صفحات رندر می‌شود. تصویر جلد بدون کشیدگی یا برش روی سطح جلو نگاشت می‌شود.',
+              textAlign: TextAlign.center)),
+          ]),
+        )),
       ),
     );
   }
+}
+
+class _V3 {
+  const _V3(this.x, this.y, this.z);
+  final double x, y, z;
+  _V3 operator +(_V3 b) => _V3(x + b.x, y + b.y, z + b.z);
+}
+class _P3 {
+  const _P3(this.point, this.depth);
+  final Offset point;
+  final double depth;
+}
+class _Face3 {
+  const _Face3(this.vertices, this.color, {this.texture = false});
+  final List<_V3> vertices;
+  final Color color;
+  final bool texture;
+}
+class _Book3 {
+  const _Book3(this.position, this.flat, this.width, this.height, this.depth);
+  final _V3 position;
+  final bool flat;
+  final double width, height, depth;
+}
+
+class _Book3DPainter extends CustomPainter {
+  const _Book3DPainter({
+    required this.cover, required this.rtl, required this.scene,
+    required this.background, required this.transparent,
+    required this.widthCm, required this.heightCm, required this.spineCm,
+    required this.yaw, required this.pitch,
+  });
+  final ui.Image cover;
+  final bool rtl, transparent;
+  final int scene;
+  final Color background;
+  final double widthCm, heightCm, spineCm, yaw, pitch;
+  static const double _focal = 760, _camera = 900;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!transparent) {
+      canvas.drawRect(Offset.zero & size, Paint()..shader = ui.Gradient.linear(
+        Offset.zero, Offset(size.width, size.height),
+        [background, Color.lerp(background, Colors.black, .10)!]));
+    }
+    final renderFaces = <({List<_P3> points, _Face3 face})>[];
+    final books = _books();
+    for (final book in books) {
+      for (final face in _faces(book)) {
+        final points = face.vertices.map((v) => _project(_cameraPoint(_world(v, book)))).toList();
+        if (points.every((p) => p.depth >= _camera - 2)) continue;
+        renderFaces.add((points: points, face: face));
+      }
+    }
+    renderFaces.sort((a, b) => _averageDepth(a.points).compareTo(_averageDepth(b.points)));
+    for (final item in renderFaces) {
+      final points = item.points.map((p) => p.point).toList();
+      final path = Path()..addPolygon(points, true);
+      if (item.face.texture) {
+        _drawTexture(canvas, points);
+      } else {
+        final paint = Paint()..color = item.face.color;
+        if (item.face.color == const Color(0xFF37312D)) {
+          paint.shader = ui.Gradient.linear(points.first, points.last,
+            const [Color(0xFF17191D), Color(0xFF756B60), Color(0xFF252321)]);
+        }
+        canvas.drawPath(path, paint);
+        canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = .7..color = Colors.black.withOpacity(.18));
+      }
+    }
+    _pageLines(canvas, books);
+  }
+
+  double _averageDepth(List<_P3> p) => p.fold<double>(0, (s, v) => s + v.depth) / p.length;
+
+  List<_Book3> _books() {
+    final w = widthCm * 10, h = heightCm * 10, d = spineCm * 10;
+    if (scene == 0) return [_Book3(const _V3(0, -8, 0), false, w, h, d)];
+    if (scene == 1) {
+      return List.generate(
+        3,
+        (i) => _Book3(_V3(0, -42 + i * (d + 1), 0), true, w, h, d),
+      );
+    }
+    return [
+      for (var i = 0; i < 3; i++)
+        _Book3(_V3(-145, -62 + i * (d + 1), -5), true, w, h, d),
+      _Book3(const _V3(150, -5, 0), false, w, h, d),
+    ];
+  }
+
+  List<_Face3> _faces(_Book3 b) {
+    final x = b.width / 2, y = b.height / 2, z = b.depth / 2;
+    final front = [_V3(-x,-y,z), _V3(x,-y,z), _V3(x,y,z), _V3(-x,y,z)];
+    final back = [_V3(x,-y,-z), _V3(-x,-y,-z), _V3(-x,y,-z), _V3(x,y,-z)];
+    final left = [_V3(-x,-y,z), _V3(-x,-y,-z), _V3(-x,y,-z), _V3(-x,y,z)];
+    final right = [_V3(x,-y,-z), _V3(x,-y,z), _V3(x,y,z), _V3(x,y,-z)];
+    final top = [_V3(-x,y,z), _V3(x,y,z), _V3(x,y,-z), _V3(-x,y,-z)];
+    final bottom = [_V3(-x,-y,-z), _V3(x,-y,-z), _V3(x,-y,z), _V3(-x,-y,z)];
+    return [
+      _Face3(front, const Color(0xFF302B27), texture: true),
+      _Face3(back, const Color(0xFF39332F)),
+      _Face3(rtl ? right : left, const Color(0xFF37312D)),
+      _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
+      _Face3(top, const Color(0xFFF0E9DA)),
+      _Face3(bottom, const Color(0xFFD8CFBF)),
+    ];
+  }
+
+  _V3 _world(_V3 v, _Book3 b) {
+    var p = v;
+    if (b.flat) {
+      const a = -math.pi / 2;
+      final c = math.cos(a), s = math.sin(a);
+      p = _V3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+    }
+    return p + b.position;
+  }
+
+  _V3 _cameraPoint(_V3 p) {
+    final cy = math.cos(yaw), sy = math.sin(yaw);
+    final x = p.x * cy + p.z * sy;
+    final z = -p.x * sy + p.z * cy;
+    final cp = math.cos(pitch), sp = math.sin(pitch);
+    return _V3(x, p.y * cp - z * sp, p.y * sp + z * cp);
+  }
+
+  _P3 _project(_V3 p) {
+    final divisor = math.max(120.0, _camera - p.z);
+    final scale = _focal / divisor;
+    return _P3(Offset(360 + p.x * scale, 258 - p.y * scale), p.z);
+  }
+
+  void _drawTexture(Canvas canvas, List<Offset> q) {
+    final faceW = _len(q[0], q[1]), faceH = math.max(1.0, _len(q[0], q[3]));
+    final imageRatio = cover.width / cover.height, faceRatio = faceW / faceH;
+    var l = 0.0, r = 1.0, t = 0.0, b = 1.0;
+    if (imageRatio > faceRatio) {
+      final fit = faceRatio / imageRatio; t = (1 - fit) / 2; b = 1 - t;
+    } else {
+      final fit = imageRatio / faceRatio; l = (1 - fit) / 2; r = 1 - l;
+    }
+    Offset point(double u, double v) {
+      final top = Offset.lerp(q[0], q[1], u)!;
+      final bottom = Offset.lerp(q[3], q[2], u)!;
+      return Offset.lerp(top, bottom, v)!;
+    }
+    final p0 = point(l,t), p1 = point(r,t), p2 = point(r,b), p3 = point(l,b);
+    final clip = Path()..addPolygon(q, true);
+    canvas.drawPath(clip, Paint()..color = const Color(0xFF292522));
+    final vertices = ui.Vertices(ui.VertexMode.triangles,
+      [p0,p1,p2,p0,p2,p3],
+      textureCoordinates: [
+        Offset(0,cover.height.toDouble()), Offset(cover.width.toDouble(),cover.height.toDouble()),
+        Offset(cover.width.toDouble(),0),
+        Offset(0,cover.height.toDouble()), Offset(cover.width.toDouble(),0),
+        const Offset(0,0),
+      ]);
+    final shader = ui.ImageShader(cover, ui.TileMode.clamp, ui.TileMode.clamp,
+      Float64List.fromList([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
+    canvas.save();
+    canvas.clipPath(clip);
+    canvas.drawVertices(vertices, ui.BlendMode.srcOver, Paint()..shader = shader);
+    canvas.restore();
+    canvas.drawPath(clip, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1..color = Colors.black.withOpacity(.28));
+  }
+
+  double _len(Offset a, Offset b) => math.sqrt(math.pow(a.dx-b.dx,2) + math.pow(a.dy-b.dy,2));
+
+  void _pageLines(Canvas canvas, List<_Book3> books) {
+    final paint = Paint()..color = const Color(0xFFB8AD9B).withOpacity(.48)..strokeWidth = .65;
+    for (final book in books) {
+      final x = rtl ? -book.width / 2 : book.width / 2;
+      for (var i = 1; i < 16; i++) {
+        final y = -book.height / 2 + book.height * i / 16;
+        final a = _project(_cameraPoint(_world(_V3(x,y,-book.depth/2), book)));
+        final b = _project(_cameraPoint(_world(_V3(x,y,book.depth/2), book)));
+        canvas.drawLine(a.point, b.point, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Book3DPainter old) =>
+    old.cover != cover || old.rtl != rtl || old.scene != scene ||
+    old.background != background || old.transparent != transparent ||
+    old.widthCm != widthCm || old.heightCm != heightCm ||
+    old.spineCm != spineCm || old.yaw != yaw || old.pitch != pitch;
 }
