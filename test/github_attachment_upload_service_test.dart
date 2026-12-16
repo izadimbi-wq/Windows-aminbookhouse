@@ -37,6 +37,19 @@ void main() {
       );
     });
 
+    test('preserves attachment filenames containing spaces', () {
+      expect(
+        validateAttachmentRepositoryPath(
+          attachment(
+            type: BookAttachmentType.audiobook,
+            path: 'assets/Attachments/AUDIOBOOK/UR0001 chapter1.mp3',
+            fileName: 'UR0001 chapter1.mp3',
+          ),
+        ),
+        'assets/Attachments/AUDIOBOOK/UR0001 chapter1.mp3',
+      );
+    });
+
     test('accepts COVER and AUDIOBOOK destinations', () {
       expect(
         validateAttachmentRepositoryPath(
