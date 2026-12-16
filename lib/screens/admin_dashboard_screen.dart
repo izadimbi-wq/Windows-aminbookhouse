@@ -430,22 +430,6 @@ void _openAttachmentManagement() {
                           Text('LOCAL DATABASE', style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSecondaryContainer, fontWeight: FontWeight.w800)),
                         ])),
                     ]),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: SizedBox(height: 150, width: double.infinity,
-                        child: ColoredBox(
-                          color: scheme.surfaceContainerHighest,
-                          child: Image.asset('assets/brand/Khamenei.jpg', fit: BoxFit.contain,
-                          alignment: Alignment.center,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: scheme.surfaceContainerHighest,
-                            alignment: Alignment.center,
-                            child: Text('Khamenei.jpg not found at assets/brand/Khamenei.jpg',
-                              style: theme.textTheme.bodySmall)),
-                        )),
-                        ),
-                    ),
                     const SizedBox(height: 16),
                     FutureBuilder<_DashboardStats>(
                       future: _stats,
