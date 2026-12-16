@@ -139,7 +139,7 @@ String validateAttachmentRepositoryPath(BookAttachment attachment) {
       parts.any((part) => part.isEmpty || part == '.' || part == '..') ||
       parts.last != attachment.fileName ||
       attachment.fileName.contains('/') ||
-      attachment.fileName.contains('\\\\')) {
+      attachment.fileName.contains('\\')) {
     throw const AttachmentUploadException(
       'Invalid destination. Only files directly inside COVER, TEXT, or AUDIOBOOK are allowed.',
     );
