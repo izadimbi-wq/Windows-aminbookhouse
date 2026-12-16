@@ -393,7 +393,7 @@ class _AdminBookMockupScreenState
               ),
               Positioned(
                 left: 236,
-                bottom: 188,
+                bottom: 285,
                 child: _standingBook(),
               ),
             ],
