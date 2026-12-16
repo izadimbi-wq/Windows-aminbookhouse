@@ -25,7 +25,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
   String _language = 'fa';
   bool _rightToLeft = true;
   bool _isWorking = false;
-  String _status = 'برای شروع، یک فایل Word (DOCX) یا PDF یا PDF انتخاب کنید.';
+  String _status = 'برای شروع، یک فایل Word (DOCX) یا PDF انتخاب کنید.';
   bool _hasError = false;
 
   static const Map<String, String> _languages = {
