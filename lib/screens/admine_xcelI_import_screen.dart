@@ -98,9 +98,13 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
     'audiobookAssetPath': [
   'audiobookAssetPath',  'Audiobook Asset Path',  'Audiobook Attachment Path',  'Audio Path',  'مسیر پیوست صوتی',  'مسیر فایل صوتی', 'پیوست صوتی',
 ],
-    'status': ['status', 'وضعیت'],
+    'status': ['status', 'Status', 'وضعیت'],
     'sourcePage': ['sourcePage', 'Source Page', 'صفحه منبع'],
-    'clearFields': ['clearFields', 'Clear Fields'],
+    'clearFields': [
+      'clearFields', 'Clear Fields', 'clearfield',
+      'پاک کردن فیلدها', 'پاکسازی فیلدها', 'فیلدهای قابل پاکسازی',
+      'کلیرفیلد', 'پاک کردن فیلد',
+    ],
   };
 
   Future<void> _selectFile() async {
