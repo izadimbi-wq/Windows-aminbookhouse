@@ -304,7 +304,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           content: Text(
             'تعداد ${validRows.length} رکورد معتبر به پایگاه داده محلی وارد یا به‌روزرسانی می‌شود.\n\n'
             'تطبیق رکوردها فقط با شناسه کتاب (Book ID) انجام می‌شود. '
-            'خانه‌های خالی اطلاعات قبلی را تغییر نمی‌دهند.',
+            'خانه‌های خالی اطلاعات قبلی را تغییر نمی‌دهند؛ مگر فیلدی که صریحاً در clearFields مشخص شده باشد.',
           ),
           actions: [
             TextButton(
