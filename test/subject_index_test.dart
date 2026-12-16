@@ -33,6 +33,29 @@ void main() {
     );
   });
 
+  test('preserves multi-word hashtags and splits subjects on slash', () {
+    const book = Book(
+      id: 'test-phrases',
+      title: 'Phrase test',
+      subjects: 'سیاست/اقتصاد/خانواده',
+      hashtags: '#نامه ها #ادبیات کودک',
+    );
+
+    final index = classifyBooks(const [book]);
+    final allTags = index.allHashtags.toSet();
+
+    expect(allTags, contains('#نامه ها'));
+    expect(allTags, contains('#ادبیات کودک'));
+    expect(allTags, isNot(contains('#نامه')));
+    expect(allTags, isNot(contains('#ها')));
+
+    final politics = index.subjectsByCategory['politics_and_economics']!;
+    expect(politics.keys.map((item) => item.title),
+        containsAll(['سیاست', 'اقتصاد']));
+    final family = index.subjectsByCategory['family_and_society']!;
+    expect(family.keys.map((item) => item.title), contains('خانواده'));
+  });
+
   test('does not confuse Hajj with Hijab', () {
     const hajj = Book(
       id: 'hajj-book',
