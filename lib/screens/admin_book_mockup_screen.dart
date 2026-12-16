@@ -7,6 +7,22 @@ import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+
+class _BookTopClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..moveTo(size.width * 0.04, size.height * 0.12)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width * 0.96, size.height * 0.88)
+      ..lineTo(0, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
 class AdminBookMockupScreen extends StatefulWidget {
   const AdminBookMockupScreen({super.key});
 
@@ -173,39 +189,125 @@ class _AdminBookMockupScreenState
   }
 
   Widget _stackedBooks() {
-    return SizedBox(
-      width: 245,
-      height: 190,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: List.generate(
-          3,
-          (index) => Positioned(
-            bottom: index * 42.0,
-            child: Transform.rotate(
-              angle: _realistic
-                  ? (index.isEven ? -0.025 : 0.018)
-                  : 0,
-              child: Container(
-                decoration: BoxDecoration(
-                  boxShadow: _realistic
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.22),
-                            blurRadius: 10,
-                            offset: const Offset(5, 7),
-                          ),
-                        ]
-                      : null,
+    // A horizontal book is rendered as a perspective-compressed top cover
+    // over a visible page block. This avoids squeezing the portrait artwork
+    // into a thin strip, which was the main source of the old flat appearance.
+    final bookW = (250 * (_bookWidthCm / 14.5)).clamp(190.0, 310.0);
+    final bookH = (300 * (_bookHeightCm / 21.5)).clamp(220.0, 390.0);
+    final projectedH = (bookH * 0.34).clamp(78.0, 132.0);
+    final depth = (bookW * 0.075).clamp(14.0, 24.0);
+
+    Widget oneBook(int index) {
+      final angle = _realistic ? (index.isEven ? -0.018 : 0.014) : 0.0;
+      return Positioned(
+        left: 10 + (index.isOdd ? 5.0 : 0.0),
+        bottom: index * (depth + 27),
+        child: Transform.rotate(
+          angle: angle,
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: bookW + 22,
+            height: projectedH + depth + 10,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 5,
+                  right: 0,
+                  bottom: 0,
+                  height: depth + 8,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8DFC9),
+                      border: Border.all(
+                        color: const Color(0xFFB8AA91),
+                        width: 0.7,
+                      ),
+                      boxShadow: _realistic
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.22),
+                                blurRadius: 9,
+                                offset: const Offset(4, 6),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Container(
+                          height: 1,
+                          color: const Color(0xFFB7A98F).withOpacity(0.7),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                child: _bookFace(
-                  width: 215 * (_bookWidthCm / 14.5),
-                  height: 92 * (_bookHeightCm / 21.5),
+                Positioned(
+                  left: 0,
+                  right: 10,
+                  bottom: depth + 3,
+                  height: projectedH,
+                  child: ClipPath(
+                    clipper: _BookTopClipper(),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF292929),
+                        boxShadow: _realistic
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.28),
+                                  blurRadius: 8,
+                                  offset: const Offset(3, 5),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: Image.memory(
+                          _coverBytes!,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.center,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (_realistic)
+                  Positioned(
+                    left: 9,
+                    right: 18,
+                    bottom: depth + 4,
+                    height: 3,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.white.withOpacity(0.55),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
+      );
+    }
+
+    return SizedBox(
+      width: bookW + 42,
+      height: (projectedH + depth + 10) + 2 * (depth + 27),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: List.generate(3, oneBook),
       ),
     );
   }
@@ -345,7 +447,7 @@ class _AdminBookMockupScreenState
       }
 
       final image = await renderObject.toImage(
-        pixelRatio: 1.6,
+        pixelRatio: 3.0,
       );
 
       try {
@@ -409,7 +511,7 @@ class _AdminBookMockupScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ساخت موکاپ سه‌بعدی جلد کتاب'),
+        title: const Text('Book Cover Mockup'),
         centerTitle: true,
       ),
       body: Directionality(
