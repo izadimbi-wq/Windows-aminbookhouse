@@ -31,7 +31,7 @@ void main() {
     test('normalizes Windows separators', () {
       expect(
         validateAttachmentRepositoryPath(
-          attachment(path: r'assets\\Attachments\\TEXT\\UR0001.pdf'),
+          attachment(path: String.raw`assets\Attachments\TEXT\UR0001.pdf`),
         ),
         'assets/Attachments/TEXT/UR0001.pdf',
       );
