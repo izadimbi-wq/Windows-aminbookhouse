@@ -348,7 +348,7 @@ class ExcelBibliographyImporter {
     final seen = <String>{};
     final result = <String>[];
 
-    for (final item in value.split(RegExp(r'[,،;؛|\n]+'))) {
+    for (final item in value.split(RegExp(r'[/,،;؛|\n]+'))) {
       final cleaned = item.trim();
       if (cleaned.isEmpty) continue;
 
@@ -357,7 +357,7 @@ class ExcelBibliographyImporter {
       }
     }
 
-    return result.join(', ');
+    return result.join(' / ');
   }
 
   String _normaliseSubjectCategories(String value) {
@@ -385,12 +385,8 @@ class ExcelBibliographyImporter {
     final seen = <String>{};
     final result = <String>[];
 
-    for (final item in value.split(RegExp(r'[\s,،;؛|\n]+'))) {
-      var cleaned = item.trim();
-
-      if (cleaned.startsWith('#')) {
-        cleaned = cleaned.substring(1);
-      }
+    for (final item in value.split('#')) {
+      final cleaned = item.trim();
 
       if (cleaned.isEmpty) continue;
 
