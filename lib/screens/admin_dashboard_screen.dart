@@ -9,8 +9,6 @@ import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
-import 'admin_cover_designer_screen.dart';
-import 'admin_catalog_preview_screen.dart';
 import 'book_attachment_management_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -195,14 +193,6 @@ class _AdminDashboardScreenState
     );
   }
 
-  void _openCatalogPreview() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const AdminCatalogPreviewScreen(),
-      ),
-    );
-  }
-
   void _openAndroidRelease() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -227,14 +217,6 @@ class _AdminDashboardScreenState
     );
   }
 
-  void _openCoverDesigner() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AdminCoverDesignerScreen(),
-      ),
-    );
-  }
-  
 void _openAttachmentManagement() {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -413,48 +395,37 @@ void _openAttachmentManagement() {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(children: [
-                      Container(
-                        width: 46, height: 46,
-                        decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(Icons.local_library_rounded,
-                            color: scheme.onPrimaryContainer, size: 26),
-                      ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Aminbookhouse',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w800)),
-                            Text('Manage your digital library',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant)),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: scheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
+                      Image.asset('assets/brand/amin_publication_logo.png',
+                        width: 54, height: 54, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Icon(Icons.local_library_rounded,
+                          size: 42, color: scheme.primary)),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Aminbookhouse', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                          Text('Manage your digital library', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                        ])),
+                      Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                        decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(20)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.computer_rounded, size: 15,
-                              color: scheme.onSecondaryContainer),
+                          Icon(Icons.computer_rounded, size: 15, color: scheme.onSecondaryContainer),
                           const SizedBox(width: 6),
-                          Text('LOCAL DATABASE',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                  color: scheme.onSecondaryContainer,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: .3)),
-                        ]),
-                      ),
+                          Text('LOCAL DATABASE', style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSecondaryContainer, fontWeight: FontWeight.w800)),
+                        ])),
                     ]),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: SizedBox(height: 112, width: double.infinity,
+                        child: Image.asset('assets/Khamenei.jpg', fit: BoxFit.cover,
+                          alignment: Alignment.center,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: scheme.surfaceContainerHighest,
+                            alignment: Alignment.center,
+                            child: Text('Khamenei.jpg not found at assets/Khamenei.jpg',
+                              style: theme.textTheme.bodySmall)),
+                        )),
+                    ),
                     const SizedBox(height: 16),
                     FutureBuilder<_DashboardStats>(
                       future: _stats,
@@ -489,45 +460,39 @@ void _openAttachmentManagement() {
                         'Core catalog records and data operations'),
                     _dashboardGrid([
                       _dashboardCard(icon: Icons.library_books_rounded,
-                          title: 'Manage Book Records',
-                          description: 'View, add, edit and delete book records.',
-                          onTap: _openBookRecords, color: Colors.blue),
-                      _dashboardCard(icon: Icons.auto_awesome_rounded,
-                          title: 'Book Cover Mockup',
-                          description: 'Create transparent PNG mockups with standing and stacked books.',
-                          onTap: _openBookMockup, color: Colors.deepPurple),
-                      _dashboardCard(icon: Icons.file_upload_rounded,
-                          title: 'Import Excel',
-                          description: 'Import and update catalog information from Excel.',
-                          onTap: _openExcelImport, color: Colors.green),
+                        title: 'Manage Book Records',
+                        description: 'View, add, edit and delete book records.',
+                        onTap: _openBookRecords, color: Colors.blue),
                       _dashboardCard(icon: Icons.attach_file_rounded,
-                          title: 'Book Attachment Management',
-                          description: 'Manage cover, text and audiobook files; scan by BookID.',
-                          onTap: _openAttachmentManagement, color: Colors.teal),
-                      _dashboardCard(icon: Icons.fact_check_outlined,
-                          title: 'Catalog Import Preview',
-                          description: 'Preview Excel records, Book IDs and attachments before import.',
-                          onTap: _openCatalogPreview, color: Colors.indigo),
-                      _dashboardCard(icon: Icons.file_download_rounded,
-                          title: 'Export Excel',
-                          description: 'Export catalog information to an Excel workbook.',
-                          onTap: _openExcelExport, color: Colors.orange),
-                    ]),
-                    _sectionHeading('Document Production',
-                        'Tools for preparing digital book files'),
-                    _dashboardGrid([
-                      _dashboardCard(icon: Icons.menu_book_rounded,
-                          title: 'EPUB Conversion Workshop',
-                          description: 'Convert DOCX book documents to EPUB locally.',
-                          onTap: _openEpubWorkshop, color: Colors.indigo),
-                    ]),
-                    _sectionHeading('Android Publication',
-                        'Prepare and synchronize the Windows catalog'),
-                    _dashboardGrid([
+                        title: 'Book Attachment Management',
+                        description: 'Manage cover, text and audiobook files; scan by BookID.',
+                        onTap: _openAttachmentManagement, color: Colors.teal),
                       _dashboardCard(icon: Icons.phone_android_rounded,
-                          title: 'Android Release and Synchronization',
-                          description: 'Prepare updated catalog data and manage Android release information.',
-                          onTap: _openAndroidRelease, color: Colors.teal),
+                        title: 'Android Release and Synchronization',
+                        description: 'Prepare updated catalog data and manage Android release information.',
+                        onTap: _openAndroidRelease, color: Colors.teal),
+                    ]),
+                    _dashboardGrid([
+                      _dashboardCard(icon: Icons.file_upload_rounded,
+                        title: 'Import Excel',
+                        description: 'Import and update catalog information from Excel.',
+                        onTap: _openExcelImport, color: Colors.green),
+                      _dashboardCard(icon: Icons.file_download_rounded,
+                        title: 'Export Excel',
+                        description: 'Export catalog information to an Excel workbook.',
+                        onTap: _openExcelExport, color: Colors.orange),
+                    ]),
+                    _sectionHeading('Production Workshops',
+                        'Create book mockups and prepare digital editions'),
+                    _dashboardGrid([
+                      _dashboardCard(icon: Icons.auto_awesome_rounded,
+                        title: 'Book Cover Mockup',
+                        description: 'Create transparent PNG mockups with standing and stacked books.',
+                        onTap: _openBookMockup, color: Colors.deepPurple),
+                      _dashboardCard(icon: Icons.menu_book_rounded,
+                        title: 'EPUB Conversion Workshop',
+                        description: 'Convert DOCX book documents to EPUB locally.',
+                        onTap: _openEpubWorkshop, color: Colors.indigo),
                     ]),
                     const SizedBox(height: 18),
                     Card(
