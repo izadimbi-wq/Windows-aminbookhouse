@@ -251,310 +251,312 @@ void _openAttachmentManagement() {
     Color? color,
   }) {
     final theme = Theme.of(context);
-    final cardColor = color ?? theme.colorScheme.primary;
-
+    final accent = color ?? theme.colorScheme.primary;
     return Card(
-      elevation: 2,
+      elevation: 0,
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
+        child: SizedBox(
+          height: 100,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            child: Row(children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: cardColor.withAlpha(25),
+                  color: accent.withAlpha(22),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  size: 29,
-                  color: cardColor,
-                ),
+                child: Icon(icon, color: accent, size: 24),
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: 13),
               Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      description,
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(description, maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.2)),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 17),
-            ],
+              const SizedBox(width: 7),
+              Icon(Icons.arrow_forward_ios_rounded, size: 14,
+                  color: theme.colorScheme.onSurfaceVariant),
+            ]),
           ),
         ),
       ),
     );
   }
 
-  Widget _statisticsCard(
-    String title,
-    String value,
-    IconData icon,
-  ) {
+  Widget _statisticsCard(String title, String value, IconData icon,
+      {required Color accent}) {
+    final theme = Theme.of(context);
     return Expanded(
       child: Card(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        color: accent.withAlpha(13),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: BorderSide(color: accent.withAlpha(45)),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                size: 30,
-                color: Theme.of(context).colorScheme.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: accent.withAlpha(25),
+                borderRadius: BorderRadius.circular(11),
               ),
-              const SizedBox(height: 10),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.headlineMedium,
+              child: Icon(icon, color: accent, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(value, style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800, height: 1)),
+                  const SizedBox(height: 4),
+                  Text(title, style: theme.textTheme.bodySmall),
+                ],
               ),
-              const SizedBox(height: 5),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+            ),
+          ]),
         ),
       ),
     );
+  }
+
+  Widget _sectionHeading(String title, String subtitle) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10, top: 19),
+      child: Row(children: [
+        Container(width: 4, height: 27,
+            decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(4))),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800)),
+            Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _dashboardGrid(List<Widget> cards) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 850 ? 2 : 1;
+      const gap = 12.0;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: cards.map((card) => SizedBox(width: width, child: card))
+            .toList(),
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Administration Dashboard'),
         actions: [
-          IconButton(
-            tooltip: 'Refresh statistics',
-            onPressed: _refreshStats,
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            tooltip: 'Change password',
-            onPressed: _changePassword,
-            icon: const Icon(Icons.password),
-          ),
-          IconButton(
-            tooltip: 'Sign out',
-            onPressed: _logout,
-            icon: const Icon(Icons.logout),
-          ),
+          IconButton(tooltip: 'Refresh statistics', onPressed: _refreshStats,
+              icon: const Icon(Icons.refresh_rounded)),
+          IconButton(tooltip: 'Change password', onPressed: _changePassword,
+              icon: const Icon(Icons.password_rounded)),
+          IconButton(tooltip: 'Sign out', onPressed: _logout,
+              icon: const Icon(Icons.logout_rounded)),
           const SizedBox(width: 8),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            'Local Database Overview',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Statistics are read from the database stored on this computer.',
-          ),
-          const SizedBox(height: 20),
-
-          FutureBuilder<_DashboardStats>(
-            future: _stats,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(30),
-                    child: CircularProgressIndicator(),
-                  ),
-                );
-              }
-
-              if (snapshot.hasError) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      'Could not read local database: ${snapshot.error}',
+      body: ColoredBox(
+        color: scheme.surface,
+        child: LayoutBuilder(builder: (context, viewport) {
+          final horizontal = viewport.maxWidth >= 1100 ? 28.0 : 18.0;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1440),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Container(
+                        width: 46, height: 46,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(Icons.local_library_rounded,
+                            color: scheme.onPrimaryContainer, size: 26),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Aminbookhouse',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800)),
+                            Text('Manage your digital library',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.computer_rounded, size: 15,
+                              color: scheme.onSecondaryContainer),
+                          const SizedBox(width: 6),
+                          Text('LOCAL DATABASE',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSecondaryContainer,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: .3)),
+                        ]),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                    FutureBuilder<_DashboardStats>(
+                      future: _stats,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return const SizedBox(height: 76,
+                              child: Center(child: CircularProgressIndicator()));
+                        }
+                        if (snapshot.hasError) {
+                          return Card(child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Text(
+                                'Could not read local database: \${snapshot.error}'),
+                          ));
+                        }
+                        final stats = snapshot.data;
+                        if (stats == null) {
+                          return const Text('No statistics available.');
+                        }
+                        return Row(children: [
+                          _statisticsCard('Books in catalog',
+                              stats.books.toString(), Icons.menu_book_rounded,
+                              accent: Colors.blue.shade700),
+                          const SizedBox(width: 12),
+                          _statisticsCard('Available languages',
+                              stats.languages.toString(), Icons.language_rounded,
+                              accent: Colors.green.shade700),
+                        ]);
+                      },
                     ),
-                  ),
-                );
-              }
-
-              final stats = snapshot.data;
-
-              if (stats == null) {
-                return const Text('No statistics available.');
-              }
-
-              return Row(
-                children: [
-                  _statisticsCard(
-                    'Books',
-                    stats.books.toString(),
-                    Icons.menu_book,
-                  ),
-                  _statisticsCard(
-                    'Languages',
-                    stats.languages.toString(),
-                    Icons.language,
-                  ),
-                ],
-              );
-            },
-          ),
-
-          const SizedBox(height: 30),
-
-          Text(
-            'Catalog Management',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-
-          _dashboardCard(
-            icon: Icons.library_books,
-            title: 'Manage Book Records',
-            description: 'View, add, edit and delete book records.',
-            onTap: _openBookRecords,
-          ),
-
-          _dashboardCard(
-            icon: Icons.auto_awesome,
-            title: 'Book Cover Mockup',
-            description:
-                'Create a transparent PNG mockup with one standing book and three stacked books; configure spine direction and thickness.',
-            onTap: _openBookMockup,
-            color: Colors.deepPurple,
-          ),
-
-          _dashboardCard(
-            icon: Icons.file_upload,
-            title: 'Import Excel',
-            description: 'Import and update catalog information from Excel.',
-            onTap: _openExcelImport,
-            color: Colors.green,
-          ),
-
-          _dashboardCard(
-            icon: Icons.attach_file,
-            title: 'Book Attachment Management',
-            description: 'Select cover, text and audiobook folders, scan files by BookID and preview integrity checks.',
-            onTap: _openAttachmentManagement,
-            color: Colors.teal,
-          ),
-          
-          _dashboardCard(
-            icon: Icons.fact_check_outlined,
-            title: 'Catalog Import Preview',
-            description:
-                'Preview Excel records, Book IDs and attachment folders without changing the database.',
-            onTap: _openCatalogPreview,
-            color: Colors.blue,
-          ),
-
-          _dashboardCard(
-            icon: Icons.file_download,
-            title: 'Export Excel',
-            description: 'Export catalog information to Excel.',
-            onTap: _openExcelExport,
-            color: Colors.orange,
-          ),
-
-          const SizedBox(height: 30),
-
-          Text(
-            'Book Production Workshops',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-
-          _dashboardCard(
-            icon: Icons.menu_book_rounded,
-            title: 'EPUB Conversion Workshop',
-            description:
-                'Convert DOCX book documents to EPUB locally on this computer.',
-            onTap: _openEpubWorkshop,
-            color: Colors.indigo,
-          ),
-
-          _dashboardCard(
-            icon: Icons.design_services,
-            title: 'Book Cover Design Workshop',
-            description:
-                'Design book front covers, back covers and spines, then export PNG or PDF.',
-            onTap: _openCoverDesigner,
-            color: Colors.pink,
-          ),
-
-          const SizedBox(height: 30),
-
-          Text(
-            'Android Publication',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-
-          _dashboardCard(
-            icon: Icons.phone_android,
-            title: 'Android Release and Synchronization',
-            description:
-                'Prepare updated catalog data for the Android repository and manage release information.',
-            onTap: _openAndroidRelease,
-            color: Colors.teal,
-          ),
-
-          const SizedBox(height: 24),
-
-          Card(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: const Padding(
-              padding: EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Publication Workflow',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                    _sectionHeading('Catalog Management',
+                        'Core catalog records and data operations'),
+                    _dashboardGrid([
+                      _dashboardCard(icon: Icons.library_books_rounded,
+                          title: 'Manage Book Records',
+                          description: 'View, add, edit and delete book records.',
+                          onTap: _openBookRecords, color: Colors.blue),
+                      _dashboardCard(icon: Icons.auto_awesome_rounded,
+                          title: 'Book Cover Mockup',
+                          description: 'Create transparent PNG mockups with standing and stacked books.',
+                          onTap: _openBookMockup, color: Colors.deepPurple),
+                      _dashboardCard(icon: Icons.file_upload_rounded,
+                          title: 'Import Excel',
+                          description: 'Import and update catalog information from Excel.',
+                          onTap: _openExcelImport, color: Colors.green),
+                      _dashboardCard(icon: Icons.attach_file_rounded,
+                          title: 'Book Attachment Management',
+                          description: 'Manage cover, text and audiobook files; scan by BookID.',
+                          onTap: _openAttachmentManagement, color: Colors.teal),
+                      _dashboardCard(icon: Icons.fact_check_outlined,
+                          title: 'Catalog Import Preview',
+                          description: 'Preview Excel records, Book IDs and attachments before import.',
+                          onTap: _openCatalogPreview, color: Colors.indigo),
+                      _dashboardCard(icon: Icons.file_download_rounded,
+                          title: 'Export Excel',
+                          description: 'Export catalog information to an Excel workbook.',
+                          onTap: _openExcelExport, color: Colors.orange),
+                    ]),
+                    _sectionHeading('Book Production',
+                        'Tools for preparing and designing book files'),
+                    _dashboardGrid([
+                      _dashboardCard(icon: Icons.menu_book_rounded,
+                          title: 'EPUB Conversion Workshop',
+                          description: 'Convert DOCX book documents to EPUB locally.',
+                          onTap: _openEpubWorkshop, color: Colors.indigo),
+                      _dashboardCard(icon: Icons.design_services_rounded,
+                          title: 'Book Cover Design Workshop',
+                          description: 'Design front covers, back covers and spines; export PNG or PDF.',
+                          onTap: _openCoverDesigner, color: Colors.pink),
+                    ]),
+                    _sectionHeading('Android Publication',
+                        'Prepare and synchronize the Windows catalog'),
+                    _dashboardGrid([
+                      _dashboardCard(icon: Icons.phone_android_rounded,
+                          title: 'Android Release and Synchronization',
+                          description: 'Prepare updated catalog data and manage Android release information.',
+                          onTap: _openAndroidRelease, color: Colors.teal),
+                    ]),
+                    const SizedBox(height: 18),
+                    Card(
+                      elevation: 0,
+                      color: scheme.surfaceContainerHighest,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15)),
+                      child: const Padding(
+                        padding: EdgeInsets.all(15),
+                        child: Row(children: [
+                          Icon(Icons.account_tree_outlined),
+                          SizedBox(width: 12),
+                          Expanded(child: Text(
+                            'Workflow: Import and validate Excel → update the Windows catalog → prepare Android synchronization → publish and build the Android app.',
+                            style: TextStyle(height: 1.3),
+                          )),
+                        ]),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    '1. Import and validate the Excel catalog.',
-                  ),
-                  Text(
-                    '2. Update the Windows catalog database.',
-                  ),
-                  Text(
-                    '3. Prepare the Android synchronization package.',
-                  ),
-                  Text(
-                    '4. Publish the updated information to the Android repository.',
-                  ),
-                  Text(
-                    '5. Build the Android APK in the Aminbookhouse repository.',
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          );
+        }),
       ),
     );
   }
