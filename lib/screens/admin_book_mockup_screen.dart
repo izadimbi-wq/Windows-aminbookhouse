@@ -145,10 +145,25 @@ class _AdminBookMockupScreenState
         return;
       }
       final previousImage = _coverImage;
+      final extensionIndex = file.name.lastIndexOf('.');
+      final cleanName = extensionIndex > 0
+          ? file.name.substring(0, extensionIndex)
+          : file.name;
       setState(() {
         _coverBytes = bytes;
         _coverImage = frame.image;
-        _fileName = file.name.replaceAll(RegExp(r'\.[^.]+
+        _fileName = cleanName;
+        _message = null;
+      });
+      previousImage?.dispose();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _message = 'رمزگشایی تصویر ناموفق بود: $error');
+      }
+    } finally {
+      codec?.dispose();
+    }
+  }
 
   double get _bookWidthCm => double.tryParse(_widthController.text.replaceAll(',', '.')) ?? 14.5;
   double get _bookHeightCm => double.tryParse(_heightController.text.replaceAll(',', '.')) ?? 21.5;
