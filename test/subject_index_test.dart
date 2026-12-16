@@ -1,146 +1,133 @@
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aminbookhouse/models/book.dart';
 import 'package:aminbookhouse/services/subject_index.dart';
 
 void main() {
-  test('extracts subjects and hashtags from Persian titles', () {
+  test('indexes imported subjects and hashtags independently of titles', () {
     const book = Book(
       id: 'test-1',
       title: 'A Book',
       languageCode: 'en',
-      persianTitle: 'احکام خمس',
+      persianTitle: 'عنوانی که نباید مبنای موضوع باشد',
+      subjects: 'احکام, خمس',
+      hashtags: '#فقه #عبادات',
     );
 
     final index = classifyBooks(const [book]);
+    final branches = index.subjectsByCategory['branches_of_religion']!;
 
-    final subjects = index.subjectsByCategory['branches']!;
-
-    expect(subjects.keys.map((item) => item.title),
-        containsAll(['احکام', 'خمس']));
-
-    final rulings = subjects.keys.firstWhere(
-      (item) => item.title == 'احکام',
+    expect(
+      branches.keys.map((item) => item.title),
+      containsAll(['احکام', 'خمس']),
     );
 
+    final rulings = branches.keys.firstWhere((item) => item.title == 'احکام');
     expect(rulings.tags, contains('#احکام'));
-    expect(subjects[rulings]!.single.id, 'test-1');
+    expect(branches[rulings]!.single.id, 'test-1');
+
+    final other = index.subjectsByCategory['other']!;
+    expect(
+      other.keys.map((item) => item.title),
+      containsAll(['فقه', 'عبادات']),
+    );
   });
 
   test('does not confuse Hajj with Hijab', () {
-    const book = Book(
-      id: 'test-hijab',
+    const hajj = Book(
+      id: 'hajj-book',
+      title: 'Hajj',
+      subjects: 'حج',
+    );
+    const hijab = Book(
+      id: 'hijab-book',
       title: 'Hijab',
-      persianTitle: 'حجاب',
+      subjects: 'حجاب',
     );
 
-    final index = classifyBooks(const [book]);
+    final index = classifyBooks(const [hajj, hijab]);
+    final branches = index.subjectsByCategory['branches_of_religion']!;
+    final other = index.subjectsByCategory['other']!;
 
-    final branchSubjects =
-        index.subjectsByCategory['branches'] ?? const {};
-
-    expect(
-      branchSubjects.keys.any((item) => item.title == 'حج'),
-      isFalse,
-    );
-
-    final cultureSubjects =
-        index.subjectsByCategory['culture'] ?? const {};
-
-    expect(
-      cultureSubjects.keys.any((item) => item.title == 'زن و خانواده'),
-      isTrue,
-    );
+    expect(branches.keys.any((item) => item.title == 'حج'), isTrue);
+    expect(other.keys.any((item) => item.title == 'حجاب'), isTrue);
+    expect(branches.values.expand((books) => books).map((b) => b.id),
+        isNot(contains('hijab-book')));
   });
 
-  test('does not invent subjects for unmatched titles', () {
+  test('does not infer subjects from unmatched titles', () {
     const book = Book(
       id: 'test-2',
       title: 'An Unclassified Book',
-      persianTitle: 'عنوانی بدون کلیدواژه موضوعی مشخص',
+      persianTitle: 'احکام خمس',
     );
 
     final index = classifyBooks(const [book]);
-
     expect(index.subjectsByCategory, isEmpty);
   });
 
-  test('keeps editions with the same Persian title independent', () {
-    const arabicBook = Book(
+  test('keeps editions with the same imported subject independent', () {
+    const first = Book(
       id: 'ar-edition-1',
       title: 'Arabic Edition',
       languageCode: 'ar',
-      persianTitle: 'احکام خمس',
+      subjects: 'احکام',
     );
-
-    const englishBook = Book(
+    const second = Book(
       id: 'en-edition-1',
       title: 'English Edition',
       languageCode: 'en',
-      persianTitle: 'احکام خمس',
+      subjects: 'احکام',
     );
 
-    final index = classifyBooks(
-      const [arabicBook, englishBook],
-    );
+    final index = classifyBooks(const [first, second]);
+    final branches = index.subjectsByCategory['branches_of_religion']!;
+    final rulings = branches.keys.firstWhere((item) => item.title == 'احکام');
 
-    final subjects = index.subjectsByCategory['branches']!;
-
-    final rulings = subjects.keys.firstWhere(
-      (item) => item.title == 'احکام',
-    );
-
-    final relatedBooks = subjects[rulings]!;
-
-    expect(relatedBooks, hasLength(2));
+    expect(branches[rulings], hasLength(2));
     expect(
-      relatedBooks.map((book) => book.id).toSet(),
+      branches[rulings]!.map((book) => book.id).toSet(),
       containsAll(['ar-edition-1', 'en-edition-1']),
     );
   });
 
-  test('supports multiple subjects for one book', () {
+  test('supports multiple imported subjects for one book', () {
     const book = Book(
       id: 'test-multiple',
       title: 'A Book',
-      persianTitle: 'سیاست و اقتصاد',
+      subjects: 'سیاست, اقتصاد',
     );
 
     final index = classifyBooks(const [book]);
-
-    final subjects = index.subjectsByCategory['politics']!;
+    final politics = index.subjectsByCategory['politics_and_economics']!;
 
     expect(
-      subjects.keys.map((item) => item.title),
+      politics.keys.map((item) => item.title),
       containsAll(['سیاست', 'اقتصاد']),
     );
+    expect(politics.values.expand((books) => books).map((b) => b.id).toSet(),
+        {'test-multiple'});
   });
 
   test('does not merge books with different record IDs', () {
     const first = Book(
       id: 'record-1',
       title: 'First edition',
-      persianTitle: 'خانواده',
+      subjects: 'خانواده',
     );
-
     const second = Book(
       id: 'record-2',
       title: 'Second edition',
-      persianTitle: 'خانواده',
+      subjects: 'خانواده',
     );
 
     final index = classifyBooks(const [first, second]);
+    final culture = index.subjectsByCategory['family_and_society']!;
+    final family = culture.keys.firstWhere((item) => item.title == 'خانواده');
 
-    final subjects = index.subjectsByCategory['culture']!;
-
-    final family = subjects.keys.firstWhere(
-      (item) => item.title == 'خانواده',
-    );
-
-    expect(subjects[family], hasLength(2));
+    expect(culture[family], hasLength(2));
     expect(
-      subjects[family]!.map((book) => book.id).toSet(),
+      culture[family]!.map((book) => book.id).toSet(),
       containsAll(['record-1', 'record-2']),
     );
   });
