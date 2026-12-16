@@ -26,7 +26,11 @@ class _AdminBookMockupScreenState
   bool _realistic = true;
   bool _busy = false;
 
-  double _thickness = 0.16;
+  final TextEditingController _spineController = TextEditingController(text: '1.5');
+  final TextEditingController _widthController = TextEditingController(text: '14.5');
+  final TextEditingController _heightController = TextEditingController(text: '21.5');
+  String _bookFormat = 'رقعی';
+  double _thicknessCm = 1.5;
   int _scene = 2;
   int _background = 0;
 
@@ -63,6 +67,15 @@ class _AdminBookMockupScreenState
     });
   }
 
+  double get _bookWidthCm => double.tryParse(_widthController.text.replaceAll(',', '.')) ?? 14.5;
+  double get _bookHeightCm => double.tryParse(_heightController.text.replaceAll(',', '.')) ?? 21.5;
+
+  void _selectFormat(String? format) {
+    if (format == null) return;
+    const sizes = <String, List<double>>{'جیبی':[11,15], 'پالتویی':[11.5,21], 'رقعی':[14.5,21.5], 'وزیری':[16.8,24]};
+    setState(() { _bookFormat = format; if (format != 'سفارشی') { _widthController.text = sizes[format]![0].toString(); _heightController.text = sizes[format]![1].toString(); } });
+  }
+
   Color get _backgroundColor {
     switch (_background) {
       case 1:
@@ -80,7 +93,8 @@ class _AdminBookMockupScreenState
     required double width,
     required double height,
   }) {
-    final spineWidth = 18 + (_thickness * 38);
+    final pixelsPerCm = height / _bookHeightCm.clamp(1.0, 60.0);
+    final spineWidth = (_thicknessCm * pixelsPerCm).clamp(3.0, height * 0.45);
 
     final spine = Container(
       width: spineWidth,
@@ -109,7 +123,7 @@ class _AdminBookMockupScreenState
         _coverBytes!,
         width: width,
         height: height,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
       ),
     );
@@ -151,8 +165,8 @@ class _AdminBookMockupScreenState
               : null,
         ),
         child: _bookFace(
-          width: 178,
-          height: 255,
+          width: 178 * (_bookWidthCm / 14.5),
+          height: 255 * (_bookHeightCm / 21.5),
         ),
       ),
     );
@@ -185,8 +199,8 @@ class _AdminBookMockupScreenState
                       : null,
                 ),
                 child: _bookFace(
-                  width: 215,
-                  height: 92,
+                  width: 215 * (_bookWidthCm / 14.5),
+                  height: 92 * (_bookHeightCm / 21.5),
                 ),
               ),
             ),
@@ -243,23 +257,44 @@ class _AdminBookMockupScreenState
                 ),
               ),
 
-            if (_scene == 1 || _scene == 2)
+            // Scene 1: three horizontal books stacked together.
+            if (_scene == 1)
               Positioned(
-                left: 20,
-                bottom: 28,
+                left: 150,
+                bottom: 35,
                 child: Transform.scale(
-                  scale: _realistic ? 0.92 : 0.88,
-                  alignment: Alignment.bottomLeft,
+                  scale: _realistic ? 1.12 : 1.05,
+                  alignment: Alignment.bottomCenter,
                   child: _stackedBooks(),
                 ),
               ),
 
-            if (_scene == 0 || _scene == 2)
+            // Scene 0: one upright book on its own.
+            if (_scene == 0)
               Positioned(
-                right: 68,
+                right: 225,
                 bottom: 40,
                 child: _standingBook(),
               ),
+
+            // Scene 2: the upright book is placed ON TOP OF the
+            // three horizontal books, not beside them.
+            if (_scene == 2) ...[
+              Positioned(
+                left: 145,
+                bottom: 28,
+                child: Transform.scale(
+                  scale: _realistic ? 1.18 : 1.10,
+                  alignment: Alignment.bottomCenter,
+                  child: _stackedBooks(),
+                ),
+              ),
+              Positioned(
+                left: 236,
+                bottom: 188,
+                child: _standingBook(),
+              ),
+            ],
 
             if (!_realistic)
               Positioned(
@@ -310,7 +345,7 @@ class _AdminBookMockupScreenState
       }
 
       final image = await renderObject.toImage(
-        pixelRatio: 3,
+        pixelRatio: 1.6,
       );
 
       try {
@@ -364,6 +399,9 @@ class _AdminBookMockupScreenState
       ),
     );
   }
+
+  @override
+  void dispose() { _spineController.dispose(); _widthController.dispose(); _heightController.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -479,7 +517,13 @@ class _AdminBookMockupScreenState
 
                         const Divider(height: 28),
 
-                        _sectionTitle('۴. تنظیمات عطف'),
+                        _sectionTitle('۴. ابعاد واقعی و ضخامت عطف'),
+                        DropdownButtonFormField<String>(value: _bookFormat, decoration: const InputDecoration(labelText: 'قطع کتاب', border: OutlineInputBorder()), items: const ['جیبی','پالتویی','رقعی','وزیری','سفارشی'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: _selectFormat),
+                        const SizedBox(height: 12),
+                        Row(children: [Expanded(child: TextField(controller: _widthController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عرض جلد (cm)', border: OutlineInputBorder()), onChanged: (_) => setState(() {}))), const SizedBox(width: 10), Expanded(child: TextField(controller: _heightController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ارتفاع جلد (cm)', border: OutlineInputBorder()), onChanged: (_) => setState(() {})))]),
+                        const SizedBox(height: 12),
+                        TextField(controller: _spineController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ضخامت عطف (سانتی‌متر)', helperText: 'مقدار واردشده مستقیماً در محاسبه عرض عطف استفاده می‌شود.', border: OutlineInputBorder()), onChanged: (v) { final n = double.tryParse(v.replaceAll(',', '.')); if (n != null && n >= 0.1 && n <= 10) setState(() => _thicknessCm = n); }),
+                        const SizedBox(height: 12),
 
                         SegmentedButton<bool>(
                           segments: const [
@@ -506,26 +550,7 @@ class _AdminBookMockupScreenState
                           },
                         ),
 
-                        Row(
-                          children: [
-                            const Text('ضخامت عطف'),
-                            Expanded(
-                              child: Slider(
-                                value: _thickness,
-                                min: 0,
-                                max: 1,
-                                divisions: 20,
-                                label:
-                                    '${(_thickness * 100).round()}%',
-                                onChanged: (value) {
-                                  setState(() {
-                                    _thickness = value;
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
+                        Text('عطف اعمال‌شده: ${_thicknessCm.toStringAsFixed(2)} سانتی‌متر'),
 
                         const Divider(height: 28),
 
