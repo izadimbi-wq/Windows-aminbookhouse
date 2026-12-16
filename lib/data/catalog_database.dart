@@ -110,7 +110,8 @@ class CatalogDatabase {
         subject_categories TEXT,
         audiobook_asset_path TEXT,
         isbn TEXT,
-        status TEXT
+        status TEXT,
+        sync_clear_fields TEXT
         $languageForeignKey
       )
     ''';
@@ -162,6 +163,7 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
     'audiobook_asset_path',
     'isbn',
     'status',
+    'sync_clear_fields',
   ];
 
   final copyColumns =
@@ -220,6 +222,7 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
       'audiobook_asset_path': 'TEXT',
       'isbn': 'TEXT',
       'status': 'TEXT',
+      'sync_clear_fields': 'TEXT',
     };
 
     for (final entry in columns.entries) {
