@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'assets/**'
       - 'windows/**'
       - 'pubspec.yaml'
@@ -18,6 +19,7 @@ on:
       - main
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'assets/**'
       - 'windows/**'
       - 'pubspec.yaml'
@@ -157,8 +159,10 @@ jobs:
       - name: Install PDFium for Windows
         run: dart run pdfx:install_windows
       - name: Analyze Project
-        continue-on-error: true
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run Flutter Tests
+        run: flutter test
 
       - name: Build Windows Release
         run: flutter build windows --release

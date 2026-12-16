@@ -60,10 +60,10 @@ class Book {
   /// User-editable summary for this specific translated edition.
   final String? summaryText;
 
-  /// Bibliographic subjects, usually separated by commas.
+  /// Bibliographic subjects, preferably separated by slashes.
   final String? subjects;
 
-  /// Bibliographic hashtags, usually written with # and separated by spaces.
+  /// Bibliographic hashtags: # starts each keyword phrase; spaces inside a phrase are preserved.
   final String? hashtags;
   
   /// Dynamic subject categories assigned to this edition.
