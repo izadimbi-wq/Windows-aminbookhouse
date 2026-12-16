@@ -90,14 +90,12 @@ class EpubConversionService {
     try {
       final metadata = await document.getMetadata();
       final paragraphs = <EpubParagraph>[];
-      var pagesWithText = 0;
 
       await for (final page in document.extractPlainText()) {
         if (!page.hasTextLayer) continue;
         final pageText = page.text.trim();
         if (pageText.isEmpty) continue;
 
-        pagesWithText++;
         paragraphs.addAll(_pdfTextToParagraphs(pageText));
       }
 
@@ -132,12 +130,12 @@ class EpubConversionService {
 
     if (normalized.isEmpty) return const [];
 
-    final blocks = normalized.split(RegExp(r'\n[\\t ]*\n+'));
+    final blocks = normalized.split(RegExp(r'\n[\t ]*\n+'));
     final result = <EpubParagraph>[];
     for (final block in blocks) {
       final text = block
-          .replaceAll(RegExp(r'[\\t ]*\n[\\t ]*'), ' ')
-          .replaceAll(RegExp(r'\\s+'), ' ')
+          .replaceAll(RegExp(r'[\t ]*\n[\t ]*'), ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
       if (text.isNotEmpty) {
         result.add(EpubParagraph(text: text));
