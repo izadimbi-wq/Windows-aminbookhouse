@@ -47,8 +47,7 @@ class GitHubAttachmentUploadService {
     if (sizeBeforeRead > _maximumFileSize) throw const AttachmentUploadException('The file exceeds GitHub Contents API limit (50 MB).');
     if (sizeBeforeRead != attachment.fileSize) throw const AttachmentUploadException('The local file changed after scanning. Scan the folders again.');
 
-    final encodedPath = repositoryPath.split('/').map(Uri.encodeComponent).join('/');
-    final apiPath = '/repos/$_owner/$_repository/contents/$encodedPath';
+    final apiPath = '/repos/$_owner/$_repository/contents/$repositoryPath';
 
     onProgress?.call('Checking whether the destination already exists...');
     final existing = await _request(method: 'GET', path: apiPath, token: token, query: {'ref': _branch}, allowNotFound: true);
@@ -78,7 +77,7 @@ class GitHubAttachmentUploadService {
   }
 
   String _validateRepositoryPath(BookAttachment attachment) {
-    final path = attachment.repositoryPath.replaceAll('\\\\', '/');
+    final path = attachment.repositoryPath.replaceAll('\\', '/');
     const roots = ['assets/Attachments/COVER/', 'assets/Attachments/TEXT/', 'assets/Attachments/AUDIOBOOK/'];
     final parts = path.split('/');
     if (!roots.any(path.startsWith) || path.endsWith('/') || parts.length != 3 ||
