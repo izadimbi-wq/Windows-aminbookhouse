@@ -19,6 +19,7 @@ on:
       - main
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'assets/**'
       - 'windows/**'
       - 'pubspec.yaml'
