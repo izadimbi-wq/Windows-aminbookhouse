@@ -135,7 +135,7 @@ String validateAttachmentRepositoryPath(BookAttachment attachment) {
   final parts = path.split('/');
   if (!roots.any(path.startsWith) ||
       path.endsWith('/') ||
-      parts.length != 3 ||
+      parts.length != 4 ||
       parts.any((part) => part.isEmpty || part == '.' || part == '..') ||
       parts.last != attachment.fileName ||
       attachment.fileName.contains('/') ||
