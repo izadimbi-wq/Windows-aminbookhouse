@@ -338,7 +338,7 @@ class _BookMockupPainter extends CustomPainter {
     _poly(canvas, rear, const Color(0xFF282522));
     _poly(canvas, [front[0], front[1], rear[1], rear[0]], const Color(0xFFF0E9DA));
 
-    final edge = rtl ? 1 : 0;
+    final edge = rtl ? 0 : 1;
     final edgeBottom = edge == 1 ? 2 : 3;
     final edgeA = front[edge], edgeB = front[edgeBottom];
     final rearA = rear[edge], rearB = rear[edgeBottom];
@@ -349,8 +349,8 @@ class _BookMockupPainter extends CustomPainter {
       canvas.drawLine(Offset.lerp(edgeA, edgeB, f)!, Offset.lerp(rearA, rearB, f)!, lines);
     }
 
-    final spineA = rtl ? 0 : 1;
-    final spineB = rtl ? 3 : 2;
+    final spineA = rtl ? 1 : 0;
+    final spineB = rtl ? 2 : 3;
     final spinePaint = Paint()..shader = ui.Gradient.linear(
       front[spineA], rear[spineA],
       const [Color(0xFF17191D), Color(0xFF77716A), Color(0xFF292725)],
