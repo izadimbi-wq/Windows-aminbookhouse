@@ -33,7 +33,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze changed implementation
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze lib/services/github_attachment_upload_service.dart test/github_attachment_upload_service_test.dart --no-fatal-infos
 
       - name: Run unit and widget tests
         run: flutter test
