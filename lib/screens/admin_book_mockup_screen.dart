@@ -75,7 +75,6 @@ class _PerspectiveBookCoverPainter extends CustomPainter {
     canvas.clipPath(path);
     canvas.drawVertices(vertices, BlendMode.srcOver, paint);
     canvas.restore();
-    vertices.dispose();
 
     canvas.drawPath(
       path,
