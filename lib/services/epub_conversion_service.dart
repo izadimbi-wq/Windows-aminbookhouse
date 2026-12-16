@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:betto_pdfium/betto_pdfium.dart' as pdfium;
 import 'package:xml/xml.dart';
 
 /// A small, platform-independent EPUB 3 generator and DOCX text reader.
@@ -63,6 +64,86 @@ class EpubConversionService {
       rightToLeft: rightToLeft ?? _isRtlLanguage(language),
       paragraphs: paragraphs,
     );
+  }
+
+
+  /// Extracts selectable text from a PDF and creates an EPUB 3 archive.
+  ///
+  /// Scanned/image-only PDFs are reported explicitly; OCR is not performed.
+  static Future<Uint8List> convertPdfToEpub({
+    required Uint8List pdfBytes,
+    required String bookTitle,
+    String? author,
+    String language = 'fa',
+    bool? rightToLeft,
+  }) async {
+    if (pdfBytes.length < 5 ||
+        pdfBytes[0] != 0x25 ||
+        pdfBytes[1] != 0x50 ||
+        pdfBytes[2] != 0x44 ||
+        pdfBytes[3] != 0x46 ||
+        pdfBytes[4] != 0x2D) {
+      throw const FormatException('فایل انتخاب‌شده PDF معتبر نیست.');
+    }
+
+    final document = await pdfium.PdfDocument.fromBytes(pdfBytes);
+    try {
+      final metadata = await document.getMetadata();
+      final paragraphs = <EpubParagraph>[];
+      var pagesWithText = 0;
+
+      await for (final page in document.extractPlainText()) {
+        if (!page.hasTextLayer) continue;
+        final pageText = page.text.trim();
+        if (pageText.isEmpty) continue;
+
+        pagesWithText++;
+        paragraphs.addAll(_pdfTextToParagraphs(pageText));
+      }
+
+      if (paragraphs.isEmpty) {
+        throw const FormatException(
+          'در این PDF متن قابل انتخاب پیدا نشد. احتمالاً فایل اسکن‌شده یا تصویری است؛ برای چنین فایل‌هایی باید قابلیت OCR جداگانه اضافه شود.',
+        );
+      }
+
+      final pdfAuthor = author?.trim().isNotEmpty == true
+          ? author!.trim()
+          : metadata.author?.trim();
+
+      return createEpub(
+        title: bookTitle,
+        author: pdfAuthor?.isEmpty == true ? null : pdfAuthor,
+        language: language,
+        rightToLeft: rightToLeft ?? _isRtlLanguage(language),
+        paragraphs: paragraphs,
+      );
+    } finally {
+      await document.close();
+    }
+  }
+
+  static List<EpubParagraph> _pdfTextToParagraphs(String pageText) {
+    final normalized = pageText
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n')
+        .replaceAll('\u0000', '')
+        .trim();
+
+    if (normalized.isEmpty) return const [];
+
+    final blocks = normalized.split(RegExp(r'\n[\\t ]*\n+'));
+    final result = <EpubParagraph>[];
+    for (final block in blocks) {
+      final text = block
+          .replaceAll(RegExp(r'[\\t ]*\n[\\t ]*'), ' ')
+          .replaceAll(RegExp(r'\\s+'), ' ')
+          .trim();
+      if (text.isNotEmpty) {
+        result.add(EpubParagraph(text: text));
+      }
+    }
+    return result;
   }
 
   /// Creates an EPUB 3 file from already-extracted paragraphs.
