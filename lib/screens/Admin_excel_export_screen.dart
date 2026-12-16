@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/admin_bibliography_export_service.dart';
+import '../services/catalog_windows_sync_export_service.dart';
 
 class AdminExcelExportScreen extends StatefulWidget {
   const AdminExcelExportScreen({super.key});
@@ -62,6 +63,33 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
       if (!mounted) return;
       setState(() {
         _message = 'فایل اکسل با موفقیت ساخته شد؛ تعداد رکوردها: $count';
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString().replaceFirst('Bad state: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _exportSyncJson() async {
+    if (_loading) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _message = null;
+      _error = null;
+    });
+    try {
+      final count =
+          await CatalogWindowsSyncExportService.exportSnapshot();
+      if (!mounted) return;
+      setState(() {
+        _message =
+            'فایل همگام‌سازی اندروید با $count رکورد ساخته شد. '
+            'آن را در مخزن اندروید جایگزین فایل catalog_windows_sync.json کنید.';
         _loading = false;
       });
     } catch (error) {
@@ -242,6 +270,32 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
                                 ),
                               ),
                             ]),
+                            const SizedBox(height: 10),
+                            Row(children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _loading ? null : _exportSyncJson,
+                                  icon: _loading
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        )
+                                      : const Icon(Icons.sync_alt),
+                                  label: const Text('ساخت فایل همگام‌سازی اندروید (JSON)'),
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                  ),
+                                ),
+                              ),
+                            ]),
+                            const SizedBox(height: 6),
+                            Text(
+                              'این فایل شامل وضعیت رکوردها نیز هست. پس از ساخت، فایل را در مخزن اندروید در مسیر assets/data/catalog_windows_sync.json جایگزین کنید.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
                             if (_message != null) ...[
                               const SizedBox(height: 12),
                               _notice(_message!, false),
