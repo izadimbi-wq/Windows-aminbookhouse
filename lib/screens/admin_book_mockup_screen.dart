@@ -192,16 +192,16 @@ class _AdminBookMockupScreenState
     // A horizontal book is rendered as a perspective-compressed top cover
     // over a visible page block. This avoids squeezing the portrait artwork
     // into a thin strip, which was the main source of the old flat appearance.
-    final bookW = (250 * (_bookWidthCm / 14.5)).clamp(190.0, 310.0);
-    final bookH = (300 * (_bookHeightCm / 21.5)).clamp(220.0, 390.0);
-    final projectedH = (bookH * 0.34).clamp(78.0, 132.0);
-    final depth = (bookW * 0.075).clamp(14.0, 24.0);
+    final double bookW = (250 * (_bookWidthCm / 14.5)).clamp(190.0, 310.0).toDouble();
+    final double bookH = (300 * (_bookHeightCm / 21.5)).clamp(220.0, 390.0).toDouble();
+    final double projectedH = (bookH * 0.34).clamp(78.0, 132.0).toDouble();
+    final double depth = (bookW * 0.075).clamp(14.0, 24.0).toDouble();
 
     Widget oneBook(int index) {
       final angle = _realistic ? (index.isEven ? -0.018 : 0.014) : 0.0;
       return Positioned(
-        left: 10 + (index.isOdd ? 5.0 : 0.0),
-        bottom: index * (depth + 27),
+        left: 10.0 + (index.isOdd ? 5.0 : 0.0),
+        bottom: index.toDouble() * (depth + 27),
         child: Transform.rotate(
           angle: angle,
           alignment: Alignment.bottomCenter,
