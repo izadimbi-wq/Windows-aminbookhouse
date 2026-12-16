@@ -78,35 +78,6 @@ class GitHubAttachmentUploadService {
 
   String _validateRepositoryPath(BookAttachment attachment) =>
       validateAttachmentRepositoryPath(attachment);
-}
-
-/// Validates a repository destination independently so it can be unit-tested.
-String validateAttachmentRepositoryPath(BookAttachment attachment) {
-  final path = attachment.repositoryPath.replaceAll('\\', '/');
-  const roots = [
-    'assets/Attachments/COVER/',
-    'assets/Attachments/TEXT/',
-    'assets/Attachments/AUDIOBOOK/',
-  ];
-  final parts = path.split('/');
-  if (!roots.any(path.startsWith) ||
-      path.endsWith('/') ||
-      parts.length != 3 ||
-      parts.any((part) => part.isEmpty || part == '.' || part == '..') ||
-      parts.last != attachment.fileName ||
-      attachment.fileName.contains('/') ||
-      attachment.fileName.contains('\\\\')) {
-    throw const AttachmentUploadException(
-      'Invalid destination. Only files directly inside COVER, TEXT, or AUDIOBOOK are allowed.',
-    );
-  }
-  if (!path.startsWith('assets/Attachments/${attachment.type.key}/')) {
-    throw const AttachmentUploadException(
-      'Attachment type does not match its repository folder.',
-    );
-  }
-  return path;
-}
 
   Future<Map<String, dynamic>?> _request({
     required String method,
@@ -152,3 +123,32 @@ String validateAttachmentRepositoryPath(BookAttachment attachment) {
 
   void close() => _httpClient.close(force: true);
 }
+
+/// Validates a repository destination independently so it can be unit-tested.
+String validateAttachmentRepositoryPath(BookAttachment attachment) {
+  final path = attachment.repositoryPath.replaceAll('\\', '/');
+  const roots = [
+    'assets/Attachments/COVER/',
+    'assets/Attachments/TEXT/',
+    'assets/Attachments/AUDIOBOOK/',
+  ];
+  final parts = path.split('/');
+  if (!roots.any(path.startsWith) ||
+      path.endsWith('/') ||
+      parts.length != 3 ||
+      parts.any((part) => part.isEmpty || part == '.' || part == '..') ||
+      parts.last != attachment.fileName ||
+      attachment.fileName.contains('/') ||
+      attachment.fileName.contains('\\\\')) {
+    throw const AttachmentUploadException(
+      'Invalid destination. Only files directly inside COVER, TEXT, or AUDIOBOOK are allowed.',
+    );
+  }
+  if (!path.startsWith('assets/Attachments/${attachment.type.key}/')) {
+    throw const AttachmentUploadException(
+      'Attachment type does not match its repository folder.',
+    );
+  }
+  return path;
+}
+
