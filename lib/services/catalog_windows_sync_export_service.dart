@@ -55,8 +55,9 @@ class CatalogWindowsSyncExportService {
     String requiredText(Map<String, Object?> row, String column) {
       final value = row[column]?.toString().trim() ?? '';
       if (value.isEmpty) {
+        final catalogId = row['catalog_id']?.toString() ?? '?';
         throw FormatException(
-          'فیلد الزامی "$column" برای رکورد ${row['catalog_id'] ?? '?'} خالی است.',
+          'فیلد الزامی "$column" برای رکورد $catalogId خالی است.',
         );
       }
       return value;
