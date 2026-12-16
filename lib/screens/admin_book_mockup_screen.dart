@@ -152,7 +152,7 @@ class _AdminBookMockupScreenState
     setState(() {
       _coverImage = frame.image;
       _coverBytes = file.bytes;
-      _fileName = file.name.replaceAll(RegExp(r'\.[^.]+, '');
+      _fileName = file.name.replaceAll(RegExp(r'[.][^.]*$'), '');
       _message = null;
     });
     oldImage?.dispose();
