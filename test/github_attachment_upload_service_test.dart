@@ -108,8 +108,8 @@ void main() {
       expect(
         () => validateAttachmentRepositoryPath(
           attachment(
-            path: 'assets/Attachments/TEXT/bad\\\\name.pdf',
-            fileName: 'bad\\\\name.pdf',
+            path: 'assets/Attachments/TEXT/bad\\name.pdf',
+            fileName: 'bad\\name.pdf',
           ),
         ),
         throwsA(isA<AttachmentUploadException>()),
