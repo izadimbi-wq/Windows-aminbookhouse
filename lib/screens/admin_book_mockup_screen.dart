@@ -345,7 +345,7 @@ class _AdminBookMockupScreenState
       }
 
       final image = await renderObject.toImage(
-        pixelRatio: 3,
+        pixelRatio: 1.6,
       );
 
       try {
