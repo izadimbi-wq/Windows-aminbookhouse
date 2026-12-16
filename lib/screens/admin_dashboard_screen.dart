@@ -417,12 +417,12 @@ void _openAttachmentManagement() {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: SizedBox(height: 112, width: double.infinity,
-                        child: Image.asset('assets/Khamenei.jpg', fit: BoxFit.cover,
+                        child: Image.asset('assets/brand/Khamenei.jpg', fit: BoxFit.cover,
                           alignment: Alignment.center,
                           errorBuilder: (_, __, ___) => Container(
                             color: scheme.surfaceContainerHighest,
                             alignment: Alignment.center,
-                            child: Text('Khamenei.jpg not found at assets/Khamenei.jpg',
+                            child: Text('Khamenei.jpg not found at assets/brand/Khamenei.jpg',
                               style: theme.textTheme.bodySmall)),
                         )),
                     ),
