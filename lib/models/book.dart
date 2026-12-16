@@ -14,6 +14,7 @@ class Book {
     this.author,
     this.editor,
     this.publisher,
+    this.isbn,
     this.publicationPlace,
     this.publicationYear,
     this.pageCount,
@@ -46,6 +47,7 @@ class Book {
   final String? author;
   final String? editor;
   final String? publisher;
+  final String? isbn;
   final String? publicationPlace;
   final int? publicationYear;
   final int? pageCount;
