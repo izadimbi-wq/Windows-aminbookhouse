@@ -1,0 +1,93 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:aminbookhouse/models/book_attachment.dart';
+import 'package:aminbookhouse/services/github_attachment_upload_service.dart';
+
+BookAttachment attachment({
+  BookAttachmentType type = BookAttachmentType.text,
+  String path = 'assets/Attachments/TEXT/UR0001.pdf',
+  String fileName = 'UR0001.pdf',
+}) {
+  return BookAttachment(
+    attachmentId: 'test-1',
+    bookId: 'UR0001',
+    type: type,
+    fileName: fileName,
+    sourcePath: r'C:\\temp\\UR0001.pdf',
+    repositoryPath: path,
+    extension: 'pdf',
+    fileSize: 10,
+  );
+}
+
+void main() {
+  group('validateAttachmentRepositoryPath', () {
+    test('accepts a direct file in TEXT', () {
+      expect(
+        validateAttachmentRepositoryPath(attachment()),
+        'assets/Attachments/TEXT/UR0001.pdf',
+      );
+    });
+
+    test('normalizes Windows separators', () {
+      expect(
+        validateAttachmentRepositoryPath(
+          attachment(path: r'assets\\Attachments\\TEXT\\UR0001.pdf'),
+        ),
+        'assets/Attachments/TEXT/UR0001.pdf',
+      );
+    });
+
+    test('accepts COVER and AUDIOBOOK destinations', () {
+      expect(
+        validateAttachmentRepositoryPath(
+          attachment(
+            type: BookAttachmentType.cover,
+            path: 'assets/Attachments/COVER/UR0001.jpg',
+            fileName: 'UR0001.jpg',
+          ),
+        ),
+        'assets/Attachments/COVER/UR0001.jpg',
+      );
+      expect(
+        validateAttachmentRepositoryPath(
+          attachment(
+            type: BookAttachmentType.audiobook,
+            path: 'assets/Attachments/AUDIOBOOK/UR0001-ch1.mp3',
+            fileName: 'UR0001-ch1.mp3',
+          ),
+        ),
+        'assets/Attachments/AUDIOBOOK/UR0001-ch1.mp3',
+      );
+    });
+
+    test('rejects nested folders and path traversal', () {
+      expect(
+        () => validateAttachmentRepositoryPath(
+          attachment(path: 'assets/Attachments/TEXT/sub/UR0001.pdf'),
+        ),
+        throwsA(isA<AttachmentUploadException>()),
+      );
+      expect(
+        () => validateAttachmentRepositoryPath(
+          attachment(path: 'assets/Attachments/TEXT/../UR0001.pdf'),
+        ),
+        throwsA(isA<AttachmentUploadException>()),
+      );
+    });
+
+    test('rejects type-folder mismatch and filename mismatch', () {
+      expect(
+        () => validateAttachmentRepositoryPath(
+          attachment(path: 'assets/Attachments/COVER/UR0001.pdf'),
+        ),
+        throwsA(isA<AttachmentUploadException>()),
+      );
+      expect(
+        () => validateAttachmentRepositoryPath(
+          attachment(path: 'assets/Attachments/TEXT/OTHER.pdf'),
+        ),
+        throwsA(isA<AttachmentUploadException>()),
+      );
+    });
+  });
+}
