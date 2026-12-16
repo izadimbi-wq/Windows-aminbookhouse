@@ -408,12 +408,17 @@ class _AdminBookMockupScreenState
     final stackLeft = (650 - stackBaseWidth) / 2;
     final standingLeft = (650 - standingWidth) / 2;
     final standingBottom = 28 + stackHeight - 4;
+    final standingHeight = 255 * (_bookHeightCm / 21.5);
+    // Keep the complete upright cover and its shadow inside the exported canvas.
+    final canvasHeight = _scene == 2
+        ? standingBottom + standingHeight + 36
+        : 470.0;
 
     return RepaintBoundary(
       key: _previewKey,
       child: Container(
         width: 650,
-        height: 470,
+        height: canvasHeight,
         decoration: BoxDecoration(
           color: _background == 0 ? null : color,
           gradient: _realistic && _background != 0
