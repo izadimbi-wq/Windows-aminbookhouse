@@ -19,6 +19,7 @@ BookAttachment attachment({
   );
 }
 
+// Focused regression tests for the GitHub attachment upload path.
 void main() {
   group('validateAttachmentRepositoryPath', () {
     test('accepts a direct file in TEXT', () {
