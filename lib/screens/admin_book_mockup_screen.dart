@@ -243,23 +243,44 @@ class _AdminBookMockupScreenState
                 ),
               ),
 
-            if (_scene == 1 || _scene == 2)
+            // Scene 1: three horizontal books stacked together.
+            if (_scene == 1)
               Positioned(
-                left: 20,
-                bottom: 28,
+                left: 150,
+                bottom: 35,
                 child: Transform.scale(
-                  scale: _realistic ? 0.92 : 0.88,
-                  alignment: Alignment.bottomLeft,
+                  scale: _realistic ? 1.12 : 1.05,
+                  alignment: Alignment.bottomCenter,
                   child: _stackedBooks(),
                 ),
               ),
 
-            if (_scene == 0 || _scene == 2)
+            // Scene 0: one upright book on its own.
+            if (_scene == 0)
               Positioned(
-                right: 68,
+                right: 225,
                 bottom: 40,
                 child: _standingBook(),
               ),
+
+            // Scene 2: the upright book is placed ON TOP OF the
+            // three horizontal books, not beside them.
+            if (_scene == 2) ...[
+              Positioned(
+                left: 145,
+                bottom: 28,
+                child: Transform.scale(
+                  scale: _realistic ? 1.18 : 1.10,
+                  alignment: Alignment.bottomCenter,
+                  child: _stackedBooks(),
+                ),
+              ),
+              Positioned(
+                left: 236,
+                bottom: 188,
+                child: _standingBook(),
+              ),
+            ],
 
             if (!_realistic)
               Positioned(
