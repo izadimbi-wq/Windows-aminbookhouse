@@ -397,7 +397,6 @@ class _BookMockupPainter extends CustomPainter {
       Float64List.fromList([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
     );
     canvas.drawVertices(vertices, BlendMode.srcOver, Paint()..shader = shader);
-    vertices.dispose();
   }
 
   Offset _point(List<Offset> q, double u, double v) {
