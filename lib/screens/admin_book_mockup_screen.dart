@@ -376,6 +376,26 @@ class _AdminBookMockupScreenState
 
   Widget _mockupCanvas() {
     final color = _backgroundColor;
+    final sceneBookW =
+        (250 * (_bookWidthCm / 14.5)).clamp(190.0, 310.0).toDouble();
+    final sceneBookH =
+        (300 * (_bookHeightCm / 21.5)).clamp(220.0, 390.0).toDouble();
+    final sceneProjectedH =
+        (sceneBookH * 0.34).clamp(78.0, 132.0).toDouble();
+    final sceneDepth =
+        (sceneBookW * 0.075).clamp(14.0, 24.0).toDouble();
+    final stackScale = _realistic ? 1.18 : 1.10;
+    final stackBaseWidth = sceneBookW + 42;
+    final stackBaseHeight = sceneProjectedH +
+        sceneDepth +
+        10 +
+        2 * (sceneDepth + 27);
+    final stackWidth = stackBaseWidth * stackScale;
+    final stackHeight = stackBaseHeight * stackScale;
+    final standingWidth = 178 * (_bookWidthCm / 14.5);
+    final stackLeft = (650 - stackBaseWidth) / 2;
+    final standingLeft = (650 - standingWidth) / 2;
+    final standingBottom = 28 + stackHeight - 4;
 
     return RepaintBoundary(
       key: _previewKey,
@@ -424,7 +444,7 @@ class _AdminBookMockupScreenState
             // Scene 1: three horizontal books stacked together.
             if (_scene == 1)
               Positioned(
-                left: 150,
+                left: stackLeft,
                 bottom: 35,
                 child: Transform.scale(
                   scale: _realistic ? 1.12 : 1.05,
@@ -436,7 +456,7 @@ class _AdminBookMockupScreenState
             // Scene 0: one upright book on its own.
             if (_scene == 0)
               Positioned(
-                right: 225,
+                left: standingLeft,
                 bottom: 40,
                 child: _standingBook(),
               ),
@@ -445,17 +465,17 @@ class _AdminBookMockupScreenState
             // three horizontal books, not beside them.
             if (_scene == 2) ...[
               Positioned(
-                left: 145,
+                left: stackLeft,
                 bottom: 28,
                 child: Transform.scale(
-                  scale: _realistic ? 1.18 : 1.10,
+                  scale: stackScale,
                   alignment: Alignment.bottomCenter,
                   child: _stackedBooks(),
                 ),
               ),
               Positioned(
-                left: 236,
-                bottom: 285,
+                left: standingLeft,
+                bottom: standingBottom,
                 child: _standingBook(),
               ),
             ],
