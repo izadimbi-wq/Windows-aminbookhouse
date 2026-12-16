@@ -293,7 +293,6 @@ void _openAttachmentManagement() {
                             height: 1.2)),
                   ],
                 ),
-              ),
               const SizedBox(height: 8),
               Icon(Icons.arrow_forward_rounded, size: 16,
                   color: theme.colorScheme.onSurfaceVariant),
