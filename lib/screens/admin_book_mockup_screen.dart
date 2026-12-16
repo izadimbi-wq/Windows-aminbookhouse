@@ -390,7 +390,6 @@ class _AdminBookMockupScreenState
         sceneDepth +
         10 +
         2 * (sceneDepth + 27);
-    final stackWidth = stackBaseWidth * stackScale;
     final stackHeight = stackBaseHeight * stackScale;
     final standingWidth = 178 * (_bookWidthCm / 14.5);
     final stackLeft = (650 - stackBaseWidth) / 2;
