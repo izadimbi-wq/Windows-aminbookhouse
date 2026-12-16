@@ -70,6 +70,9 @@ class _BookAttachmentManagementScreenState
       }
       _result = null;
       _error = null;
+      _uploadStatuses.clear();
+      _uploadedBlobShas.clear();
+      _uploadProgressMessage = '';
     });
   }
 
@@ -88,6 +91,9 @@ class _BookAttachmentManagementScreenState
       }
       _result = null;
       _error = null;
+      _uploadStatuses.clear();
+      _uploadedBlobShas.clear();
+      _uploadProgressMessage = '';
     });
   }
 
@@ -120,6 +126,9 @@ class _BookAttachmentManagementScreenState
       _error = null;
       _result = null;
       _selectedBookIds = [];
+      _uploadStatuses.clear();
+      _uploadedBlobShas.clear();
+      _uploadProgressMessage = '';
     });
 
     try {
@@ -356,11 +365,11 @@ class _BookAttachmentManagementScreenState
             if (path != null)
               IconButton(
                 tooltip: 'Clear folder',
-                onPressed: _loading ? null : onClear,
+                onPressed: _loading || _uploading ? null : onClear,
                 icon: const Icon(Icons.close),
               ),
             OutlinedButton(
-              onPressed: _loading ? null : onSelect,
+              onPressed: _loading || _uploading ? null : onSelect,
               child: Text(path == null ? 'Select' : 'Change'),
             ),
           ],
@@ -395,7 +404,7 @@ class _BookAttachmentManagementScreenState
                 ),
               ],
               selected: {_inputMode},
-              onSelectionChanged: _loading
+              onSelectionChanged: _loading || _uploading
                   ? null
                   : (selection) {
                       setState(() {
@@ -409,7 +418,7 @@ class _BookAttachmentManagementScreenState
             if (_inputMode == 0)
               TextField(
                 controller: _singleIdController,
-                enabled: !_loading,
+                enabled: !_loading && !_uploading,
                 textCapitalization: TextCapitalization.characters,
                 decoration: const InputDecoration(
                   labelText: 'BookID',
@@ -801,7 +810,7 @@ class _BookAttachmentManagementScreenState
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: _loading ? null : _runPreview,
+                      onPressed: _loading || _uploading ? null : _runPreview,
                       icon: _loading
                           ? const SizedBox(
                               width: 18,
