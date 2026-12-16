@@ -73,6 +73,21 @@ void main() {
       );
     });
 
+    test('rejects empty and dot-segment destinations', () {
+      expect(
+        () => validateAttachmentRepositoryPath(
+          attachment(path: 'assets/Attachments/TEXT/'),
+        ),
+        throwsA(isA<AttachmentUploadException>()),
+      );
+      expect(
+        () => validateAttachmentRepositoryPath(
+          attachment(path: 'assets/Attachments/TEXT/.'),
+        ),
+        throwsA(isA<AttachmentUploadException>()),
+      );
+    });
+
     test('rejects nested folders and path traversal', () {
       expect(
         () => validateAttachmentRepositoryPath(
