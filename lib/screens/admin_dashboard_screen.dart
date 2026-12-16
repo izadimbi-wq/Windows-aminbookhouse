@@ -225,6 +225,25 @@ void _openAttachmentManagement() {
   );
 }
   
+  void _showAudioWorkshopNotice() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Audio Workshop'),
+        content: const Text(
+          'کارگاه صدا در داشبورد اضافه شده است. طراحی و پیاده‌سازی امکانات آن در مرحله بعد انجام خواهد شد.',
+          textDirection: TextDirection.rtl,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('متوجه شدم'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _dashboardCard({
     required IconData icon,
     required String title,
@@ -493,6 +512,10 @@ void _openAttachmentManagement() {
                         title: 'EPUB Conversion Workshop',
                         description: 'Convert DOCX book documents to EPUB locally.',
                         onTap: _openEpubWorkshop, color: Colors.indigo),
+                      _dashboardCard(icon: Icons.headphones_rounded,
+                        title: 'Audio Workshop',
+                        description: 'کارگاه مدیریت و آماده‌سازی فایل‌های صوتی؛ امکانات در مرحله بعد.',
+                        onTap: _showAudioWorkshopNotice, color: Colors.deepOrange),
                     ]),
                     const SizedBox(height: 18),
                     Card(
