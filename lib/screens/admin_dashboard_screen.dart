@@ -264,10 +264,10 @@ void _openAttachmentManagement() {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 100,
+          height: 178,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-            child: Row(children: [
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Container(
                 width: 46,
                 height: 46,
@@ -277,17 +277,16 @@ void _openAttachmentManagement() {
                 ),
                 child: Icon(icon, color: accent, size: 24),
               ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
+              const SizedBox(height: 12),
+              Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
-                    Text(description, maxLines: 2,
+                    Text(description, textAlign: TextAlign.center, maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -295,8 +294,8 @@ void _openAttachmentManagement() {
                   ],
                 ),
               ),
-              const SizedBox(width: 7),
-              Icon(Icons.arrow_forward_ios_rounded, size: 14,
+              const SizedBox(height: 8),
+              Icon(Icons.arrow_forward_rounded, size: 16,
                   color: theme.colorScheme.onSurfaceVariant),
             ]),
           ),
@@ -372,7 +371,7 @@ void _openAttachmentManagement() {
 
   Widget _dashboardGrid(List<Widget> cards) {
     return LayoutBuilder(builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 850 ? 2 : 1;
+      final columns = constraints.maxWidth >= 1200 ? 3 : constraints.maxWidth >= 650 ? 2 : 1;
       const gap = 12.0;
       final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
       return Wrap(
@@ -414,7 +413,7 @@ void _openAttachmentManagement() {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(children: [
-                      Image.asset('assets/brand/amin_publication_logo.png',
+                      Image.asset('assets/brand/1000175512.png',
                         width: 54, height: 54, fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => Icon(Icons.local_library_rounded,
                           size: 42, color: scheme.primary)),
@@ -435,8 +434,10 @@ void _openAttachmentManagement() {
                     const SizedBox(height: 12),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: SizedBox(height: 112, width: double.infinity,
-                        child: Image.asset('assets/brand/Khamenei.jpg', fit: BoxFit.cover,
+                      child: SizedBox(height: 150, width: double.infinity,
+                        child: ColoredBox(
+                          color: scheme.surfaceContainerHighest,
+                          child: Image.asset('assets/brand/Khamenei.jpg', fit: BoxFit.contain,
                           alignment: Alignment.center,
                           errorBuilder: (_, __, ___) => Container(
                             color: scheme.surfaceContainerHighest,
@@ -444,6 +445,7 @@ void _openAttachmentManagement() {
                             child: Text('Khamenei.jpg not found at assets/brand/Khamenei.jpg',
                               style: theme.textTheme.bodySmall)),
                         )),
+                        ),
                     ),
                     const SizedBox(height: 16),
                     FutureBuilder<_DashboardStats>(
