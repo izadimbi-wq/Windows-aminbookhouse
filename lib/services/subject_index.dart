@@ -122,10 +122,11 @@ String _clean(String value) =>
 
 List<String> _split(String? raw, {required bool spaces}) {
   if (raw == null || raw.trim().isEmpty) return const [];
+  // Hashtags are complete phrases; only a new # starts another keyword.
+  // Subjects use slash as the preferred separator; commas remain accepted
+  // for backward compatibility with older workbooks.
   final parts = raw.split(
-    spaces
-        ? RegExp(r'[\s,،;؛|\n\r]+')
-        : RegExp(r'[,،;؛|\n\r]+'),
+    spaces ? '#' : RegExp(r'[/,،;؛|\n\r]+'),
   );
   final result = <String>[];
   final seen = <String>{};
