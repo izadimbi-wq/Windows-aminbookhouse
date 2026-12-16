@@ -25,6 +25,7 @@ class Book {
     this.subjects,
     this.hashtags,
     this.subjectCategories,
+    this.status,
   });
 
   /// Internal database identifier.
@@ -68,4 +69,7 @@ class Book {
   
   /// Dynamic subject categories assigned to this edition.
 final String? subjectCategories;
+
+  /// Administrative record status imported from the workbook.
+  final String? status;
 }
