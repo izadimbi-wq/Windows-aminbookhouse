@@ -146,6 +146,7 @@ class ExcelBibliographyImporter {
       'hashtags': 'TEXT',
       'status': 'TEXT',
       'subject_categories': 'TEXT',
+      'sync_clear_fields': 'TEXT',
     };
 
     for (final entry in optionalColumns.entries) {
@@ -250,6 +251,8 @@ class ExcelBibliographyImporter {
     final values = <String, Object?>{
       'language_code': languageCode,
       'work_id': workId,
+      // Preserve the clear instruction for the next Android sync snapshot.
+      'sync_clear_fields': clearFields.isEmpty ? null : clearFields.join(','),
     };
     if (existing == null) {
       // The schema requires a title. Do not add a second validation rule;
