@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aminbookhouse/models/book_attachment.dart';
 import 'package:aminbookhouse/services/github_attachment_upload_service.dart';
@@ -21,6 +24,37 @@ BookAttachment attachment({
 
 // Focused regression tests for the GitHub attachment upload path.
 void main() {
+  group('attachmentBytesMatchVerifiedChecksum', () {
+    test('accepts unchanged verified bytes', () {
+      final bytes = utf8.encode('verified attachment');
+      final verified = attachment().copyWith(
+        sha256: sha256.convert(bytes).toString(),
+      );
+      expect(
+        attachmentBytesMatchVerifiedChecksum(verified, bytes),
+        isTrue,
+      );
+    });
+
+    test('rejects changed bytes and missing checksums', () {
+      final bytes = utf8.encode('original content');
+      final verified = attachment().copyWith(
+        sha256: sha256.convert(bytes).toString(),
+      );
+      expect(
+        attachmentBytesMatchVerifiedChecksum(
+          verified,
+          utf8.encode('modified content'),
+        ),
+        isFalse,
+      );
+      expect(
+        attachmentBytesMatchVerifiedChecksum(attachment(), bytes),
+        isFalse,
+      );
+    });
+  });
+
   group('validateAttachmentRepositoryPath', () {
     test('accepts a direct file in TEXT', () {
       expect(
