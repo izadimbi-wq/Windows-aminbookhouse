@@ -115,12 +115,16 @@ class CatalogWindowsSyncExportService {
     };
 
     final json = const JsonEncoder.withIndent('  ').convert(snapshot);
-    await FileSaver.instance.saveAs(
+    final savedPath = await FileSaver.instance.saveAs(
       name: 'catalog_windows_sync',
       bytes: Uint8List.fromList(utf8.encode(json)),
       fileExtension: 'json',
       mimeType: MimeType.text,
     );
+
+    if (savedPath == null || savedPath.isEmpty) {
+      throw StateError('ذخیره فایل همگام‌سازی لغو شد.');
+    }
 
     return records.length;
   }
