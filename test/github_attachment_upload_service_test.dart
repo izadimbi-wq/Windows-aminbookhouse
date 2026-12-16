@@ -104,6 +104,18 @@ void main() {
       );
     });
 
+    test('rejects filenames containing path separators', () {
+      expect(
+        () => validateAttachmentRepositoryPath(
+          attachment(
+            path: 'assets/Attachments/TEXT/bad\\\\name.pdf',
+            fileName: 'bad\\\\name.pdf',
+          ),
+        ),
+        throwsA(isA<AttachmentUploadException>()),
+      );
+    });
+
     test('rejects type-folder mismatch and filename mismatch', () {
       expect(
         () => validateAttachmentRepositoryPath(
