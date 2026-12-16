@@ -120,7 +120,7 @@ class _AdminBookMockupScreenState
       allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
       withData: true,
     );
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) return;
 
     final file = result.files.single;
     final bytes = file.bytes;
@@ -270,7 +270,10 @@ class _AdminBookMockupScreenState
     final double bookW = (250 * (_bookWidthCm / 14.5)).clamp(190.0, 310.0).toDouble();
     final double bookH = (300 * (_bookHeightCm / 21.5)).clamp(220.0, 390.0).toDouble();
     final double projectedH = (bookH * 0.34).clamp(78.0, 132.0).toDouble();
-    final double depth = (bookW * 0.075).clamp(14.0, 24.0).toDouble();
+    final pixelsPerCm = bookH / _bookHeightCm.clamp(1.0, 60.0);
+    // The visible page block follows the selected physical spine thickness.
+    final double depth =
+        (_thicknessCm * pixelsPerCm).clamp(8.0, 60.0).toDouble();
 
     Widget oneBook(int index) {
       final angle = _realistic ? (index.isEven ? -0.018 : 0.014) : 0.0;
@@ -390,8 +393,10 @@ class _AdminBookMockupScreenState
         (300 * (_bookHeightCm / 21.5)).clamp(220.0, 390.0).toDouble();
     final sceneProjectedH =
         (sceneBookH * 0.34).clamp(78.0, 132.0).toDouble();
+    final scenePixelsPerCm =
+        sceneBookH / _bookHeightCm.clamp(1.0, 60.0);
     final sceneDepth =
-        (sceneBookW * 0.075).clamp(14.0, 24.0).toDouble();
+        (_thicknessCm * scenePixelsPerCm).clamp(8.0, 60.0).toDouble();
     final stackScale = _realistic ? 1.18 : 1.10;
     final stackBaseWidth = sceneBookW + 42;
     final stackBaseHeight = sceneProjectedH +
