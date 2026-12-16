@@ -20,7 +20,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   String _fileName = 'book_mockup';
   bool _rtl = true, _busy = false;
   String _cut = 'roqei';
-  int _background = 0;
+  int _scene = 2, _background = 0;
   double _yaw = -0.42, _pitch = 0.34;
   String? _message;
 
@@ -94,7 +94,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           _pitch = (_pitch - d.delta.dy * .007).clamp(-.85, .85).toDouble();
         }),
         child: CustomPaint(painter: _Book3DPainter(
-          cover: _cover!, rtl: _rtl, background: _bg,
+          cover: _cover!, rtl: _rtl, scene: _scene, background: _bg,
           transparent: _background == 0, widthCm: _w, heightCm: _h,
           spineCm: _d, yaw: _yaw, pitch: _pitch,
         )),
@@ -149,9 +149,14 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 const Divider(height: 28),
                 const Text('۳. چیدمان موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
-                const Text(
-                  'چیدمان ثابت: سه کتاب مستطیلی افقی روی‌هم؛ بدون کتاب عمودی.',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                DropdownButtonFormField<int>(
+                  value: _scene, decoration: const InputDecoration(border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
+                    DropdownMenuItem(value: 1, child: Text('سه کتاب افقی روی‌هم')),
+                    DropdownMenuItem(value: 2, child: Text('ترکیبی؛ سه کتاب افقی و یک کتاب ایستاده')),
+                  ],
+                  onChanged: (v) { if (v != null) setState(() => _scene = v); },
                 ),
                 const Divider(height: 28),
                 const Text('۴. جهت صحافی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -250,13 +255,14 @@ class _Book3 {
 
 class _Book3DPainter extends CustomPainter {
   const _Book3DPainter({
-    required this.cover, required this.rtl,
+    required this.cover, required this.rtl, required this.scene,
     required this.background, required this.transparent,
     required this.widthCm, required this.heightCm, required this.spineCm,
     required this.yaw, required this.pitch,
   });
   final ui.Image cover;
   final bool rtl, transparent;
+  final int scene;
   final Color background;
   final double widthCm, heightCm, spineCm, yaw, pitch;
   static const double _focal = 760, _camera = 900;
@@ -300,11 +306,18 @@ class _Book3DPainter extends CustomPainter {
 
   List<_Book3> _books() {
     final w = widthCm * 10, h = heightCm * 10, d = spineCm * 10;
-    // Exactly three horizontal books; no upright-book option.
-    return List.generate(
-      3,
-      (i) => _Book3(_V3(0, -42 + i * (d + 1), 0), true, w, h, d),
-    );
+    if (scene == 0) return [_Book3(const _V3(0, -8, 0), false, w, h, d)];
+    if (scene == 1) {
+      return List.generate(
+        3,
+        (i) => _Book3(_V3(0, -42 + i * (d + 1), 0), true, w, h, d),
+      );
+    }
+    return [
+      for (var i = 0; i < 3; i++)
+        _Book3(_V3(-145, -62 + i * (d + 1), -5), true, w, h, d),
+      _Book3(const _V3(150, -5, 0), false, w, h, d),
+    ];
   }
 
   List<_Face3> _faces(_Book3 b) {
@@ -400,7 +413,7 @@ class _Book3DPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Book3DPainter old) =>
-    old.cover != cover || old.rtl != rtl ||
+    old.cover != cover || old.rtl != rtl || old.scene != scene ||
     old.background != background || old.transparent != transparent ||
     old.widthCm != widthCm || old.heightCm != heightCm ||
     old.spineCm != spineCm || old.yaw != yaw || old.pitch != pitch;
