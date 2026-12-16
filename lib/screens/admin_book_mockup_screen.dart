@@ -200,6 +200,11 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     ]))
                   : _preview())),
                 Row(children: [
+                  const Text('چرخش افقی'),
+                  Expanded(child: Slider(value: _yaw.clamp(-1.2, 1.2).toDouble(), min: -1.2, max: 1.2,
+                    onChanged: (v) => setState(() => _yaw = v))),
+                ]),
+                Row(children: [
                   const Text('زاویه عمودی'),
                   Expanded(child: Slider(value: _pitch, min: -.85, max: .85,
                     onChanged: (v) => setState(() => _pitch = v))),
@@ -372,10 +377,10 @@ class _Book3DPainter extends CustomPainter {
     final vertices = ui.Vertices(ui.VertexMode.triangles,
       [p0,p1,p2,p0,p2,p3],
       textureCoordinates: [
-        const Offset(0,0), Offset(cover.width.toDouble(),0),
-        Offset(cover.width.toDouble(),cover.height.toDouble()),
-        const Offset(0,0), Offset(cover.width.toDouble(),cover.height.toDouble()),
-        Offset(0,cover.height.toDouble()),
+        Offset(0,cover.height.toDouble()), Offset(cover.width.toDouble(),cover.height.toDouble()),
+        Offset(cover.width.toDouble(),0),
+        Offset(0,cover.height.toDouble()), Offset(cover.width.toDouble(),0),
+        const Offset(0,0),
       ]);
     final shader = ui.ImageShader(cover, ui.TileMode.clamp, ui.TileMode.clamp,
       Float64List.fromList([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
