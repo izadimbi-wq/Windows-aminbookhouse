@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/book_attachment.dart';
 
@@ -56,6 +57,14 @@ class GitHubAttachmentUploadService {
     onProgress?.call('Reading and validating the local file...');
     final bytes = await source.readAsBytes();
     if (bytes.length != sizeBeforeRead) throw const AttachmentUploadException('The local file changed while being read. Upload was cancelled.');
+    final expectedSha256 = attachment.sha256;
+    if (expectedSha256 == null || expectedSha256.isEmpty) {
+      throw const AttachmentUploadException('The file has no verified SHA-256 checksum. Scan and verify it again.');
+    }
+    final actualSha256 = sha256.convert(bytes).toString();
+    if (actualSha256 != expectedSha256) {
+      throw const AttachmentUploadException('File content changed after integrity verification. Upload was cancelled.');
+    }
 
     onProgress?.call('Uploading $repositoryPath to GitHub...');
     final response = await _request(
