@@ -601,6 +601,7 @@ class _BookAttachmentManagementScreenState
   Widget _buildResults() {
     final result = _result;
     if (result == null) return const SizedBox.shrink();
+    final uploadable = _getUploadableAttachments().isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,21 +732,26 @@ class _BookAttachmentManagementScreenState
         Card(
           child: ListTile(
             leading: Icon(
-              result.canProceedToNextStage
+              uploadable || _uploadStatuses.isNotEmpty
                   ? Icons.check_circle
                   : Icons.info_outline,
-              color: result.canProceedToNextStage
+              color: uploadable || _uploadStatuses.isNotEmpty
                   ? Colors.green
                   : Colors.orange,
             ),
             title: Text(
-              result.canProceedToNextStage
-                  ? 'Preview passed'
-                  : 'Review required before upload',
+              _uploadStatuses.isNotEmpty
+                  ? 'Upload results available'
+                  : uploadable
+                      ? 'Preview passed — ready to upload'
+                      : 'Review required before upload',
             ),
-            subtitle: const Text(
-              'This stage only scans and verifies files. '
-              'Nothing has been uploaded or changed.',
+            subtitle: Text(
+              _uploadStatuses.isNotEmpty
+                  ? 'Per-file GitHub results are shown above. Existing repository files are not overwritten.'
+                  : uploadable
+                      ? 'Files are verified locally. Nothing is uploaded until you confirm the upload action.'
+                      : 'Resolve scan errors or duplicate files before uploading.',
             ),
           ),
         ),
