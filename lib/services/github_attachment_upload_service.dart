@@ -57,13 +57,10 @@ class GitHubAttachmentUploadService {
     onProgress?.call('Reading and validating the local file...');
     final bytes = await source.readAsBytes();
     if (bytes.length != sizeBeforeRead) throw const AttachmentUploadException('The local file changed while being read. Upload was cancelled.');
-    final expectedSha256 = attachment.sha256;
-    if (expectedSha256 == null || expectedSha256.isEmpty) {
-      throw const AttachmentUploadException('The file has no verified SHA-256 checksum. Scan and verify it again.');
-    }
-    final actualSha256 = sha256.convert(bytes).toString();
-    if (actualSha256 != expectedSha256) {
-      throw const AttachmentUploadException('File content changed after integrity verification. Upload was cancelled.');
+    if (!attachmentBytesMatchVerifiedChecksum(attachment, bytes)) {
+      throw const AttachmentUploadException(
+        'File content changed after integrity verification, or its checksum is missing. Upload was cancelled.',
+      );
     }
 
     onProgress?.call('Uploading $repositoryPath to GitHub...');
@@ -161,3 +158,14 @@ String validateAttachmentRepositoryPath(BookAttachment attachment) {
   return path;
 }
 
+
+
+/// Confirms the bytes still match the SHA-256 recorded during scanning.
+bool attachmentBytesMatchVerifiedChecksum(
+  BookAttachment attachment,
+  List<int> bytes,
+) {
+  final expectedSha256 = attachment.sha256;
+  if (expectedSha256 == null || expectedSha256.isEmpty) return false;
+  return sha256.convert(bytes).toString() == expectedSha256;
+}
