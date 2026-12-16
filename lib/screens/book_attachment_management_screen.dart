@@ -7,6 +7,7 @@ import '../models/book_attachment.dart';
 import '../services/book_attachment_scan_service.dart';
 import '../services/book_attachment_integrity_service.dart';
 import '../services/book_attachment_preview_service.dart';
+import '../services/github_attachment_upload_service.dart';
 
 class BookAttachmentManagementScreen extends StatefulWidget {
   const BookAttachmentManagementScreen({super.key});
@@ -21,6 +22,7 @@ class _BookAttachmentManagementScreenState
   final _scanner = BookAttachmentScanService();
   final _integrity = BookAttachmentIntegrityService();
   final _previewService = BookAttachmentPreviewService();
+  final _uploader = GitHubAttachmentUploadService();
 
   final _singleIdController = TextEditingController();
 
@@ -35,10 +37,15 @@ class _BookAttachmentManagementScreenState
   String? _error;
 
   List<String> _selectedBookIds = [];
+  bool _uploading = false;
+  String _uploadProgressMessage = '';
+  final Map<String, String> _uploadStatuses = {};
+  final Map<String, String> _uploadedBlobShas = {};
 
   @override
   void dispose() {
     _singleIdController.dispose();
+    _uploader.close();
     super.dispose();
   }
 
@@ -63,6 +70,9 @@ class _BookAttachmentManagementScreenState
       }
       _result = null;
       _error = null;
+      _uploadStatuses.clear();
+      _uploadedBlobShas.clear();
+      _uploadProgressMessage = '';
     });
   }
 
@@ -81,6 +91,9 @@ class _BookAttachmentManagementScreenState
       }
       _result = null;
       _error = null;
+      _uploadStatuses.clear();
+      _uploadedBlobShas.clear();
+      _uploadProgressMessage = '';
     });
   }
 
@@ -113,6 +126,9 @@ class _BookAttachmentManagementScreenState
       _error = null;
       _result = null;
       _selectedBookIds = [];
+      _uploadStatuses.clear();
+      _uploadedBlobShas.clear();
+      _uploadProgressMessage = '';
     });
 
     try {
@@ -181,6 +197,125 @@ class _BookAttachmentManagementScreenState
     }
   }
 
+  List<BookAttachment> _getUploadableAttachments() {
+    final result = _result;
+    if (result == null || result.globalIssues.isNotEmpty) return [];
+
+    final booksWithFiles = result.books
+        .where((book) => book.totalFiles > 0)
+        .toList();
+
+    if (booksWithFiles.isEmpty ||
+        booksWithFiles.any((book) => !book.canUpload)) {
+      return [];
+    }
+
+    return booksWithFiles.expand((book) => book.attachments).toList();
+  }
+
+  Future<void> _uploadVerifiedFiles() async {
+    if (_uploading) return;
+
+    final attachments = _getUploadableAttachments();
+    if (attachments.isEmpty) {
+      setState(() {
+        _error = 'Upload is blocked. Run a fresh scan and resolve all file issues and duplicates first.';
+      });
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Upload verified attachments?'),
+        content: Text(
+          'Upload ${attachments.length} verified files to '
+          'izadimbi-wq/Aminbookhouse, branch main?\n\n'
+          'Existing repository files will never be replaced. '
+          'Files with an existing destination will be skipped.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Upload files'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _uploading = true;
+      _error = null;
+      _uploadProgressMessage = 'Starting secure upload...';
+      _uploadStatuses.clear();
+      _uploadedBlobShas.clear();
+    });
+
+    var succeeded = 0;
+    var failed = 0;
+
+    for (final attachment in attachments) {
+      if (!mounted) return;
+
+      setState(() {
+        _uploadStatuses[attachment.attachmentId] = 'Checking destination...';
+        _uploadProgressMessage =
+            'Uploading ${succeeded + failed + 1} of ${attachments.length}: '
+            '${attachment.fileName}';
+      });
+
+      try {
+        final uploaded = await _uploader.upload(
+          attachment,
+          onProgress: (message) {
+            if (!mounted) return;
+            setState(() {
+              _uploadStatuses[attachment.attachmentId] = message;
+              _uploadProgressMessage = message;
+            });
+          },
+        );
+
+        succeeded++;
+        if (!mounted) return;
+        setState(() {
+          _uploadedBlobShas[attachment.attachmentId] = uploaded.gitBlobSha;
+          _uploadStatuses[attachment.attachmentId] =
+              'Uploaded • Git blob ${uploaded.gitBlobSha.substring(0, 7)}';
+        });
+      } catch (error) {
+        failed++;
+        if (!mounted) return;
+        setState(() {
+          _uploadStatuses[attachment.attachmentId] =
+              'Not uploaded • ${error.toString().replaceFirst('Exception: ', '')}';
+        });
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _uploading = false;
+      _uploadProgressMessage =
+          'Finished: $succeeded uploaded, $failed not uploaded. '
+          'No existing repository file was intentionally replaced.';
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '$succeeded files uploaded; $failed files not uploaded.',
+        ),
+      ),
+    );
+  }
+
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) {
@@ -230,11 +365,11 @@ class _BookAttachmentManagementScreenState
             if (path != null)
               IconButton(
                 tooltip: 'Clear folder',
-                onPressed: _loading ? null : onClear,
+                onPressed: _loading || _uploading ? null : onClear,
                 icon: const Icon(Icons.close),
               ),
             OutlinedButton(
-              onPressed: _loading ? null : onSelect,
+              onPressed: _loading || _uploading ? null : onSelect,
               child: Text(path == null ? 'Select' : 'Change'),
             ),
           ],
@@ -269,7 +404,7 @@ class _BookAttachmentManagementScreenState
                 ),
               ],
               selected: {_inputMode},
-              onSelectionChanged: _loading
+              onSelectionChanged: _loading || _uploading
                   ? null
                   : (selection) {
                       setState(() {
@@ -283,7 +418,7 @@ class _BookAttachmentManagementScreenState
             if (_inputMode == 0)
               TextField(
                 controller: _singleIdController,
-                enabled: !_loading,
+                enabled: !_loading && !_uploading,
                 textCapitalization: TextCapitalization.characters,
                 decoration: const InputDecoration(
                   labelText: 'BookID',
@@ -401,7 +536,8 @@ class _BookAttachmentManagementScreenState
                 subtitle: Text(
                   '${_formatSize(attachment.fileSize)}'
                   ' • SHA-256: '
-                  '${attachment.sha256 == null ? "Not verified" : "Verified"}',
+                  '${attachment.sha256 == null ? "Not verified" : "Verified"}'
+                  '${_uploadStatuses.containsKey(attachment.attachmentId) ? " • ${_uploadStatuses[attachment.attachmentId]}" : ""}',
                 ),
               );
             }).toList(),
@@ -465,6 +601,7 @@ class _BookAttachmentManagementScreenState
   Widget _buildResults() {
     final result = _result;
     if (result == null) return const SizedBox.shrink();
+    final uploadable = _getUploadableAttachments().isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,24 +677,81 @@ class _BookAttachmentManagementScreenState
         ),
         ...result.books.map(_bookCard),
         const SizedBox(height: 12),
+        if (_uploadStatuses.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'GitHub upload results',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(_uploadProgressMessage),
+                  if (_uploading) ...[
+                    const SizedBox(height: 10),
+                    const LinearProgressIndicator(),
+                  ],
+                  const SizedBox(height: 8),
+                  Text(
+                    '${_uploadedBlobShas.length} of ${_uploadStatuses.length} files confirmed by GitHub.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (_getUploadableAttachments().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _uploading ? null : _uploadVerifiedFiles,
+              icon: _uploading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cloud_upload_outlined),
+              label: Text(
+                _uploading
+                    ? 'Uploading verified files...'
+                    : 'Upload verified files to Android GitHub repository',
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Only fully verified files are eligible. Existing files are not overwritten. '
+            'Books with scan errors or duplicate content must be reviewed first.',
+            style: TextStyle(fontSize: 12),
+          ),
+        ],
         Card(
           child: ListTile(
             leading: Icon(
-              result.canProceedToNextStage
+              uploadable || _uploadStatuses.isNotEmpty
                   ? Icons.check_circle
                   : Icons.info_outline,
-              color: result.canProceedToNextStage
+              color: uploadable || _uploadStatuses.isNotEmpty
                   ? Colors.green
                   : Colors.orange,
             ),
             title: Text(
-              result.canProceedToNextStage
-                  ? 'Preview passed'
-                  : 'Review required before upload',
+              _uploadStatuses.isNotEmpty
+                  ? 'Upload results available'
+                  : uploadable
+                      ? 'Preview passed — ready to upload'
+                      : 'Review required before upload',
             ),
-            subtitle: const Text(
-              'This stage only scans and verifies files. '
-              'Nothing has been uploaded or changed.',
+            subtitle: Text(
+              _uploadStatuses.isNotEmpty
+                  ? 'Per-file GitHub results are shown above. Existing repository files are not overwritten.'
+                  : uploadable
+                      ? 'Files are verified locally. Nothing is uploaded until you confirm the upload action.'
+                      : 'Resolve scan errors or duplicate files before uploading.',
             ),
           ),
         ),
@@ -622,7 +816,7 @@ class _BookAttachmentManagementScreenState
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: _loading ? null : _runPreview,
+                      onPressed: _loading || _uploading ? null : _runPreview,
                       icon: _loading
                           ? const SizedBox(
                               width: 18,
