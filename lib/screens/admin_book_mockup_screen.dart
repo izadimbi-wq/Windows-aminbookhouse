@@ -148,11 +148,14 @@ class _AdminBookMockupScreenState
       frame.image.dispose();
       return;
     }
+    final oldImage = _coverImage;
     setState(() {
-      _coverImage?.dispose();
       _coverImage = frame.image;
       _coverBytes = file.bytes;
-      _fileName = file.name.replaceAll(RegExp(r'\.[^.]+
+      _fileName = file.name.replaceAll(RegExp(r'\\.[^.]+$'), '');
+      _message = null;
+    });
+    oldImage?.dispose();
   }
 
   double get _bookWidthCm => double.tryParse(_widthController.text.replaceAll(',', '.')) ?? 14.5;
