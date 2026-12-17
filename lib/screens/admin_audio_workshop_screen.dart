@@ -194,7 +194,7 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'تبدیل روی همین رایانه و با FFmpeg همراه برنامه انجام می‌شود. فایل اصلی حذف یا بازنویسی نمی‌شود.',
+                          'تبدیل روی همین رایانه انجام می‌شود. موتور FFmpeg جداگانه دریافت می‌شود و پس از یک‌بار استخراج در کنار برنامه، به نصب مجدد نیاز ندارد. فایل اصلی حذف یا بازنویسی نمی‌شود.',
                         ),
                         const SizedBox(height: 18),
                         SegmentedButton<String>(
