@@ -36,7 +36,7 @@ jobs:
           }
           $releaseInfo = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
           $asset = $releaseInfo.assets |
-            Where-Object { $_.name -match "win64-lgpl-9\.1\.zip$" } |
+            Where-Object { $_.name -match "win64-lgpl\.zip$" } |
             Select-Object -First 1
 
           if ($null -eq $asset) {
