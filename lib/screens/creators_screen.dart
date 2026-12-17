@@ -34,10 +34,15 @@ class _CreatorsScreenState extends State<CreatorsScreen> {
         book.translator,
         book.editor,
       ]) {
-        final name = value?.trim();
+        if (value == null || value.trim().isEmpty) continue;
 
-        if (name != null && name.isNotEmpty) {
-          names.add(name);
+        // A single Excel cell can contain several contributors separated by '/'.
+        for (final part in value.split('/')) {
+          final name = part
+              .replaceAll('\u200c', ' ')
+              .trim()
+              .replaceAll(RegExp(r'\s+'), ' ');
+          if (name.isNotEmpty) names.add(name);
         }
       }
     }
