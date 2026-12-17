@@ -20,6 +20,7 @@ class Book {
     this.pageCount,
     this.sourcePage,
     this.pdfSource,
+    this.textAssetPath,
     this.audiobookAssetPath,
     this.coverImagePath,
     this.summaryText,
@@ -53,6 +54,7 @@ class Book {
   final int? pageCount;
   final int? sourcePage;
   final PdfSource? pdfSource;
+  final String? textAssetPath;
 
   /// Local audiobook asset path for this translated edition.
   final String? audiobookAssetPath;
