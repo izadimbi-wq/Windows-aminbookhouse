@@ -34,7 +34,7 @@ jobs:
             "Accept" = "application/vnd.github+json"
             "X-GitHub-Api-Version" = "2022-11-28"
           }
-          $releaseInfo = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
+          $releaseInfo = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/tags/latest"
           $asset = $releaseInfo.assets |
             Where-Object { $_.name -match "win64-lgpl\.zip$" } |
             Select-Object -First 1
@@ -82,7 +82,7 @@ jobs:
           $buildConfig = (& (Join-Path $target "ffmpeg.exe") -buildconf 2>&1 | Out-String)
           @(
             "Aminbookhouse Audio Engine — Windows x64"
-            "Upstream: https://github.com/BtbN/FFmpeg-Builds"
+            "Upstream: https://github.com/FFmpeg-Builds/FFmpeg-Builds"
             "Upstream release: $($releaseInfo.tag_name)"
             "Upstream asset: $($asset.name)"
             "Executable: ffmpeg.exe"
