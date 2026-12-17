@@ -9,6 +9,7 @@ import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
+import 'admin_audio_workshop_screen.dart';
 import 'book_attachment_management_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -267,6 +268,14 @@ class _AdminDashboardScreenState
     );
   }
 
+  void _openAudioWorkshop() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminAudioWorkshopScreen(),
+      ),
+    );
+  }
+
 void _openAttachmentManagement() {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -309,7 +318,7 @@ void _openAttachmentManagement() {
                 subtitle: const Text('Manage and prepare audio files.'),
                 onTap: () {
                   Navigator.pop(dialogContext);
-                  _showAudioWorkshopNotice();
+                  _openAudioWorkshop();
                 },
               ),
             ],
@@ -319,25 +328,6 @@ void _openAttachmentManagement() {
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAudioWorkshopNotice() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Audio Workshop'),
-        content: const Text(
-          'کارگاه صدا در داشبورد اضافه شده است. طراحی و پیاده‌سازی امکانات آن در مرحله بعد انجام خواهد شد.',
-          textDirection: TextDirection.rtl,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('متوجه شدم'),
           ),
         ],
       ),
