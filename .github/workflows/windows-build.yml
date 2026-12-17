@@ -189,8 +189,9 @@ jobs:
             throw "ffmpeg.exe was not found in the downloaded archive."
           }
 
-          $binDirectory = $ffmpeg.Directory.FullName
-          Get-ChildItem -Path $binDirectory -File | Copy-Item -Destination $target -Force
+          # The workshop invokes ffmpeg.exe only. Do not ship ffplay/ffprobe,
+          # which are large standalone tools and are not used by Aminbookhouse.
+          Copy-Item -Path $ffmpeg.FullName -Destination (Join-Path $target "ffmpeg.exe") -Force
 
           $licenseDirectory = Join-Path $target "licenses"
           New-Item -ItemType Directory -Force -Path $licenseDirectory | Out-Null
@@ -203,7 +204,7 @@ jobs:
             "Upstream project: https://github.com/BtbN/FFmpeg-Builds"
             "Release tag: $($releaseInfo.tag_name)"
             "Asset: $($asset.name)"
-            "This static build is intended to run without FFmpeg shared DLLs."
+            "Only ffmpeg.exe is included; ffplay and ffprobe are intentionally excluded."
             "See the licenses folder for notices included by the upstream build."
           ) | Set-Content -Path (Join-Path $target "FFmpeg-BUILD-INFO.txt") -Encoding utf8
 
