@@ -289,10 +289,13 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
                                     }),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            'نرخ بیت انتخاب‌شده: $_effectiveBitrate kbps',
-                            style: theme.textTheme.bodyMedium,
-                          ),
+                          if (_codec != 'flac')
+                            Text(
+                              'نرخ بیت انتخاب‌شده: $_effectiveBitrate kbps',
+                              style: theme.textTheme.bodyMedium,
+                            )
+                          else
+                            const Text('FLAC بدون افت است؛ نرخ بیت ثابت ندارد.'),
                         ] else ...[
                           DropdownButtonFormField<int>(
                             value: _bitrate,
@@ -310,23 +313,25 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
                                       if (value != null) _bitrate = value;
                                     }),
                           ),
-                          const SizedBox(height: 14),
-                          DropdownButtonFormField<int>(
-                            value: _sampleRate,
-                            decoration: const InputDecoration(
-                              labelText: 'Sample Rate',
-                              border: OutlineInputBorder(),
+                          if (_codec != 'flac') ...[
+                            const SizedBox(height: 14),
+                            DropdownButtonFormField<int>(
+                              value: _sampleRate,
+                              decoration: const InputDecoration(
+                                labelText: 'Sample Rate',
+                                border: OutlineInputBorder(),
+                              ),
+                              items: const [22050, 32000, 44100, 48000]
+                                  .map((v) => DropdownMenuItem(
+                                      value: v, child: Text('$v Hz')))
+                                  .toList(),
+                              onChanged: _working
+                                  ? null
+                                  : (value) => setState(() {
+                                        if (value != null) _sampleRate = value;
+                                      }),
                             ),
-                            items: const [22050, 32000, 44100, 48000]
-                                .map((v) => DropdownMenuItem(
-                                    value: v, child: Text('$v Hz')))
-                                .toList(),
-                            onChanged: _working
-                                ? null
-                                : (value) => setState(() {
-                                      if (value != null) _sampleRate = value;
-                                    }),
-                          ),
+                          ],
                           if (_codec == 'flac') ...[
                             const SizedBox(height: 14),
                             DropdownButtonFormField<int>(
