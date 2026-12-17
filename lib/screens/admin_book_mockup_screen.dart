@@ -276,6 +276,28 @@ class _Book3DPainter extends CustomPainter {
     }
     final renderFaces = <({List<_P3> points, _Face3 face})>[];
     final books = _books();
+
+    // A soft contact shadow beneath the complete stack. It is painted on
+    // the transparent canvas, so the exported PNG keeps real alpha outside
+    // the books and their natural shadow.
+    if (scene == 2 && books.length == 4) {
+      final bottomY = books.first.position.y - books.first.depth / 2 - .7;
+      final shadowBook = _Book3(
+        _V3(0, bottomY, 0), true, books.first.width + 14,
+        books.first.height + 18, .5,
+      );
+      final shadowVertices = [
+        _V3(-shadowBook.width / 2, -shadowBook.height / 2, 0),
+        _V3(shadowBook.width / 2, -shadowBook.height / 2, 0),
+        _V3(shadowBook.width / 2, shadowBook.height / 2, 0),
+        _V3(-shadowBook.width / 2, shadowBook.height / 2, 0),
+      ];
+      final shadowPath = Path()
+        ..addPolygon(shadowVertices.map((v) =>
+          _project(_cameraPoint(_world(v, shadowBook))).point).toList(), true);
+      canvas.drawShadow(shadowPath, const Color(0x99000000), 15, true);
+    }
+
     for (final book in books) {
       for (final face in _faces(book)) {
         final points = face.vertices.map((v) => _project(_cameraPoint(_world(v, book)))).toList();
