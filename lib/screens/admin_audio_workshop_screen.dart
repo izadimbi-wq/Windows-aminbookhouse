@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/audio_conversion_service.dart';
 
@@ -171,6 +172,56 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
             child: ListView(
               padding: const EdgeInsets.all(22),
               children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.download_for_offline_outlined,
+                                color: theme.colorScheme.primary, size: 28),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text('موتور صوتی FFmpeg',
+                                  style: theme.textTheme.titleMedium),
+                            ),
+                            const Chip(label: Text('نصب یک‌باره')),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'برای فعال شدن تبدیل صوت، موتور صوتی را فقط یک‌بار از صفحه انتشار دریافت کنید. این موتور جدا از برنامه است و در به‌روزرسانی‌های بعدی نیازی به دریافت دوباره آن نیست.',
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: () => launchUrl(
+                            Uri.parse('https://github.com/izadimbi-wq/Windows-aminbookhouse/releases/latest'),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          icon: const Icon(Icons.open_in_new),
+                          label: const Text('دریافت موتور صوتی از GitHub Releases'),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'راهنمای نصب (همراه برنامه در فایل AUDIO_ENGINE_INSTALL_FA.txt نیز موجود است):',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          '۱. فایل Aminbookhouse-Audio-Engine-Windows-x64.zip را از بخش Assets دانلود کنید.\n'
+                          '۲. ZIP را باز کنید؛ پوشه AudioEngine را استخراج کنید.\n'
+                          '۳. پوشه AudioEngine را کنار فایل aminbookhouse.exe قرار دهید؛ مسیر نهایی باید AudioEngine\\ffmpeg.exe باشد.\n'
+                          '۴. برنامه را ببندید و دوباره اجرا کنید.\n'
+                          '۵. در کارگاه صوتی یک فایل کوتاه را آزمایشی تبدیل کنید.\n'
+                          'نکته: فایل اصلی کتاب حذف یا بازنویسی نمی‌شود.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
