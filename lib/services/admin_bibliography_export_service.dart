@@ -90,7 +90,11 @@ class AdminBibliographyExportService {
     'audiobookAssetPath': ['Audiobook Attachment Path','Audiobook Asset Path','Audio Path','مسیر پیوست صوتی','مسیر فایل صوتی',],
     'status': ['Status', 'status', 'وضعیت'],
     'sourcePage': ['Source Page', 'sourcePage', 'صفحه منبع'],
-    'clearFields': ['Clear Fields', 'clearFields'],
+    'clearFields': [
+      'Clear Fields', 'clearFields', 'clearfield',
+      'پاک کردن فیلدها', 'پاکسازی فیلدها', 'فیلدهای قابل پاکسازی',
+      'کلیرفیلد', 'پاک کردن فیلد',
+    ],
   };
 
   static String _normalise(String value) {

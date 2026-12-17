@@ -14,6 +14,7 @@ class Book {
     this.author,
     this.editor,
     this.publisher,
+    this.isbn,
     this.publicationPlace,
     this.publicationYear,
     this.pageCount,
@@ -25,6 +26,7 @@ class Book {
     this.subjects,
     this.hashtags,
     this.subjectCategories,
+    this.status,
   });
 
   /// Internal database identifier.
@@ -45,6 +47,7 @@ class Book {
   final String? author;
   final String? editor;
   final String? publisher;
+  final String? isbn;
   final String? publicationPlace;
   final int? publicationYear;
   final int? pageCount;
@@ -68,4 +71,7 @@ class Book {
   
   /// Dynamic subject categories assigned to this edition.
 final String? subjectCategories;
+
+  /// Administrative record status imported from the workbook.
+  final String? status;
 }

@@ -40,8 +40,37 @@ class ExcelBibliographyImporter {
     'status': 'status',
     'sourcepage': 'sourcePage',
     'audiobookattachmentpath': 'audiobookAssetPath',
-'audiobookassetpath': 'audiobookAssetPath',
-'audiopath': 'audiobookAssetPath',
+    'audiobookassetpath': 'audiobookAssetPath',
+    'audiopath': 'audiobookAssetPath',
+    // Persian aliases accepted in the Clear Fields cell.
+    'عنوانترجمه': 'title',
+    'عنوانفارسی': 'persianTitle',
+    'نویسنده': 'author',
+    'نویسندهگردآورنده': 'author',
+    'مترجم': 'translator',
+    'ویراستار': 'editor',
+    'ناشر': 'publisher',
+    'محلنشر': 'publicationPlace',
+    'سالانتشار': 'publicationYear',
+    'تعدادصفحات': 'pageCount',
+    'شابک': 'isbn',
+    'موضوع': 'subjects',
+    'موضوعات': 'subjects',
+    'دستهموضوعی': 'subjectCategories',
+    'دستهبندیموضوعی': 'subjectCategories',
+    'هشتگ': 'hashtags',
+    'هشتگها': 'hashtags',
+    'کلیدواژه': 'hashtags',
+    'کلیدواژهها': 'hashtags',
+    'خلاصه': 'summary',
+    'خلاصهکتاب': 'summary',
+    'مسیرفایلpdf': 'pdfAssetPath',
+    'شناسهpdfآنلاین': 'pdfRemoteId',
+    'مسیرتصویرجلد': 'coverImagePath',
+    'وضعیت': 'status',
+    'صفحهمنبع': 'sourcePage',
+    'مسیرپیوستصوتی': 'audiobookAssetPath',
+    'مسیرفایلصوتی': 'audiobookAssetPath',
   };
 
   static const Map<String, String> _textColumns = {
@@ -117,6 +146,7 @@ class ExcelBibliographyImporter {
       'hashtags': 'TEXT',
       'status': 'TEXT',
       'subject_categories': 'TEXT',
+      'sync_clear_fields': 'TEXT',
     };
 
     for (final entry in optionalColumns.entries) {
@@ -221,6 +251,8 @@ class ExcelBibliographyImporter {
     final values = <String, Object?>{
       'language_code': languageCode,
       'work_id': workId,
+      // Preserve the clear instruction for the next Android sync snapshot.
+      'sync_clear_fields': clearFields.isEmpty ? null : clearFields.join(','),
     };
     if (existing == null) {
       // The schema requires a title. Do not add a second validation rule;
@@ -443,7 +475,13 @@ class ExcelBibliographyImporter {
       final key = _normalise(item);
       final mapped = _clearAliases[key];
 
-      if (mapped != null) result.add(mapped);
+      if (mapped == null) {
+        throw FormatException(
+          'Unknown clearFields item "$item". Use a supported field name.',
+        );
+      }
+
+      result.add(mapped);
     }
 
     return result;
@@ -462,6 +500,7 @@ class ExcelBibliographyImporter {
         .toLowerCase()
         .replaceAll('ي', 'ی')
         .replaceAll('ك', 'ک')
+        .replaceAll('\u200c', '')
         .replaceAll(
           RegExp(r'[\s_\-./\\()،,:;؛؟]+'),
           '',
