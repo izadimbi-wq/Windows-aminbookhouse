@@ -445,7 +445,7 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
                 ],
                 const SizedBox(height: 12),
                 Text(
-                  'نکته: خروجی FLAC بدون افت کیفیت است و الزاماً حجم را کاهش نمی‌دهد. نتیجه واقعی به نوع فایل ورودی، محتوای صدا و کُدک انتخابی بستگی دارد.',
+                  'برای اضافه شدن فایل‌های خروجی به مخزن کتابخانه، پوشه assets/Attachments/AUDIOBOOK را به‌عنوان مقصد انتخاب کنید و BookID را وارد کنید. خروجی FLAC بدون افت کیفیت است و الزاماً حجم را کاهش نمی‌دهد؛ نتیجه واقعی به نوع فایل و کُدک بستگی دارد.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
