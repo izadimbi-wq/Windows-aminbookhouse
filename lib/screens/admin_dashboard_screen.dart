@@ -525,7 +525,6 @@ void _openAttachmentManagement() {
                         title: 'Android Release and Synchronization',
                         description: 'Prepare updated catalog data and manage Android release information.',
                         onTap: _openAndroidRelease, color: Colors.teal),
-                    _dashboardGrid([
                       _dashboardCard(icon: Icons.file_upload_rounded,
                         title: 'Import Excel',
                         description: 'Import and update catalog information from Excel.',
