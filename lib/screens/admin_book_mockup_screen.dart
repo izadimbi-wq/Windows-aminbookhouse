@@ -21,7 +21,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   bool _rtl = true, _busy = false;
   String _cut = 'roqei';
   int _scene = 2, _background = 0;
-  double _yaw = -0.42, _pitch = 0.34;
+  double _yaw = -0.65, _pitch = 0.34;
   String? _message;
 
   static const Map<String, ({String label, double width, double height})> _cuts = {
@@ -167,7 +167,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     ButtonSegment(value: false, label: Text('چپ‌صحافی'), icon: Icon(Icons.format_textdirection_l_to_r)),
                   ],
                   selected: <bool>{_rtl},
-                  onSelectionChanged: (v) => setState(() { _rtl = v.first; _yaw = _rtl ? -.42 : .42; }),
+                  onSelectionChanged: (v) => setState(() { _rtl = v.first; _yaw = _rtl ? -.65 : .65; }),
                 ),
                 const Divider(height: 28),
                 const Text('۵. پس‌زمینه خروجی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -209,7 +209,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   Expanded(child: Slider(value: _pitch, min: -.85, max: .85,
                     onChanged: (v) => setState(() => _pitch = v))),
                   IconButton(tooltip: 'بازنشانی زاویه دید', onPressed: () => setState(() {
-                    _yaw = _rtl ? -.42 : .42; _pitch = .34;
+                    _yaw = _rtl ? -.65 : .65; _pitch = .34;
                   }), icon: const Icon(Icons.center_focus_strong)),
                 ]),
                 FilledButton.icon(
@@ -265,7 +265,7 @@ class _Book3DPainter extends CustomPainter {
   final int scene;
   final Color background;
   final double widthCm, heightCm, spineCm, yaw, pitch;
-  static const double _focal = 760, _camera = 900;
+  static const double _focal = 1200, _camera = 900;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -368,7 +368,8 @@ class _Book3DPainter extends CustomPainter {
   _P3 _project(_V3 p) {
     final divisor = math.max(120.0, _camera - p.z);
     final scale = _focal / divisor;
-    return _P3(Offset(360 + p.x * scale, 258 - p.y * scale), p.z);
+    final targetY = scene == 2 ? 355.0 : 258.0;
+    return _P3(Offset(360 + p.x * scale, targetY - p.y * scale), p.z);
   }
 
   void _drawTexture(Canvas canvas, List<Offset> q) {
