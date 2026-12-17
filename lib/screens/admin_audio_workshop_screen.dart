@@ -15,6 +15,7 @@ class AdminAudioWorkshopScreen extends StatefulWidget {
 
 class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
   final List<PlatformFile> _files = [];
+  final TextEditingController _bookIdController = TextEditingController();
   final List<AudioConversionResult> _results = [];
   String _mode = 'quick';
   String _codec = 'mp3';
@@ -120,6 +121,7 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
           inputPath: selected.path!,
           outputDirectory: _outputDirectory!,
           options: options,
+          bookId: _bookIdController.text,
         );
         completed++;
         if (mounted) setState(() => _results.add(result));
@@ -145,6 +147,12 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
     }
     return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  }
+
+  @override
+  void dispose() {
+    _bookIdController.dispose();
+    super.dispose();
   }
 
   @override
@@ -352,6 +360,18 @@ class _AdminAudioWorkshopScreenState extends State<AdminAudioWorkshopScreen> {
                             ),
                           ],
                         ],
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: _bookIdController,
+                          enabled: !_working,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: const InputDecoration(
+                            labelText: 'BookID (اختیاری)',
+                            hintText: 'مثلاً UR0001',
+                            helperText: 'در صورت ورود، BookID به ابتدای نام فایل خروجی افزوده می‌شود.',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         OutlinedButton.icon(
                           onPressed: _working ? null : _pickOutputDirectory,
