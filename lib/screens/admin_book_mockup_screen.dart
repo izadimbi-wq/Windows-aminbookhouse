@@ -313,10 +313,19 @@ class _Book3DPainter extends CustomPainter {
         (i) => _Book3(_V3(0, -42 + i * (d + 1), 0), true, w, h, d),
       );
     }
+    // Center the three horizontal books around the origin. Rotating each
+    // book by -90 degrees around X makes its thickness (d) the vertical
+    // stacking axis and its long edge (h) the front-to-back axis.
+    final stackGap = math.max(1.0, d * .035);
+    final stackTop = 1.5 * d + stackGap;
+    final uprightCenterY = stackTop + h / 2;
+
     return [
       for (var i = 0; i < 3; i++)
-        _Book3(_V3(-145, -62 + i * (d + 1), -5), true, w, h, d),
-      _Book3(const _V3(150, -5, 0), false, w, h, d),
+        _Book3(_V3(0, (i - 1) * (d + stackGap), 0), true, w, h, d),
+      // The upright book is centered over the stack and its bottom face
+      // rests exactly on the upper surface of the third horizontal book.
+      _Book3(_V3(0, uprightCenterY, 0), false, w, h, d),
     ];
   }
 
