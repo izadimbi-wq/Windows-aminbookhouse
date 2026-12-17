@@ -475,17 +475,6 @@ Future<void> _openAdmin(BuildContext context) async {
                               );
                             },
                           ),
-                          CategoryTile(
-                            icon: Icons.manage_search_rounded,
-                            title: 'Advanced Search',
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const AdvancedSearchScreen(),
-                                ),
-                              );
-                            },
-                          ),
                         ],
                       ),
                       const SizedBox(height: 18),
