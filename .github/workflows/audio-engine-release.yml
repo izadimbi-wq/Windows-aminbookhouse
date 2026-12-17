@@ -40,7 +40,7 @@ jobs:
             Select-Object -First 1
 
           if ($null -eq $asset) {
-            throw "Could not find the expected Windows x64 LGPL FFmpeg 9.1 build."
+            throw "Could not find the expected static Windows x64 LGPL FFmpeg master build (ffmpeg-master-latest-win64-lgpl.zip)."
           }
 
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
