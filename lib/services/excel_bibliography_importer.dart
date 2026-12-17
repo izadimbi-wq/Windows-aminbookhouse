@@ -265,13 +265,19 @@ class ExcelBibliographyImporter {
     for (final entry in _textColumns.entries) {
       var value = _value(record, entry.key);
 
-     if (entry.key == 'subjects') {
-  value = _normaliseSubjects(value);
-} else if (entry.key == 'hashtags') {
-  value = _normaliseHashtags(value);
-} else if (entry.key == 'subjectCategories') {
-  value = _normaliseSubjectCategories(value);
-}
+      if (const {
+        'author',
+        'translator',
+        'editor',
+        'publisher',
+        'publicationPlace',
+        'subjects',
+        'subjectCategories',
+      }.contains(entry.key)) {
+        value = _normaliseSlashSeparatedValues(value);
+      } else if (entry.key == 'hashtags') {
+        value = _normaliseHashtags(value);
+      }
       final shouldClear = clearFields.contains(entry.key);
 
       if (existing == null) {
@@ -376,43 +382,26 @@ class ExcelBibliographyImporter {
     if (parsed != null) values[databaseColumn] = parsed;
   }
 
-  String _normaliseSubjects(String value) {
+  /// Multi-value Excel cells use slash as the only list separator.
+  /// Names and phrases remain intact; each item is trimmed and de-duplicated.
+  String _normaliseSlashSeparatedValues(String value) {
     final seen = <String>{};
     final result = <String>[];
 
-    for (final item in value.split(RegExp(r'[,،;؛|\n]+'))) {
-      final cleaned = item.trim();
+    for (final item in value.split('/')) {
+      final cleaned = item
+          .replaceAll('\\u200c', ' ')
+          .trim()
+          .replaceAll(RegExp(r'\\s+'), ' ');
       if (cleaned.isEmpty) continue;
 
-      if (seen.add(cleaned.toLowerCase())) {
-        result.add(cleaned);
-      }
+      final key = cleaned.toLowerCase();
+      if (seen.add(key)) result.add(cleaned);
     }
 
-    return result.join(', ');
+    return result.join(' / ');
   }
 
-  String _normaliseSubjectCategories(String value) {
-  final seen = <String>{};
-  final result = <String>[];
-
-  for (final item in value.split('/')) {
-    final cleaned = item
-        .replaceAll('\u200c', ' ')
-        .trim()
-        .replaceAll(RegExp(r'\s+'), ' ');
-
-    if (cleaned.isEmpty) continue;
-
-    final key = cleaned.toLowerCase();
-
-    if (seen.add(key)) {
-      result.add(cleaned);
-    }
-  }
-
-  return result.join(' / ');
-}
   String _normaliseHashtags(String value) {
     final seen = <String>{};
     final result = <String>[];
