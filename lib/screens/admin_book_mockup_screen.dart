@@ -338,7 +338,7 @@ class _Book3DPainter extends CustomPainter {
     // Center the three horizontal books around the origin. Rotating each
     // book by -90 degrees around X makes its thickness (d) the vertical
     // stacking axis and its long edge (h) the front-to-back axis.
-    final stackGap = math.max(.35, d * .008);
+    final stackGap = math.max(.35, d * .008).toDouble();
     final stackTop = 1.5 * d + stackGap;
     final uprightCenterY = stackTop + h / 2;
 
