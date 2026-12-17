@@ -73,6 +73,7 @@ class AudioConversionService {
     required String inputPath,
     required String outputDirectory,
     required AudioConversionOptions options,
+    String? bookId,
   }) async {
     final ffmpeg = await executablePath();
     final input = File(inputPath);
