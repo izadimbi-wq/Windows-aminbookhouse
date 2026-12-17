@@ -58,12 +58,14 @@ class AudioConversionService {
       );
     }
     final appDirectory = File(Platform.resolvedExecutable).parent;
-    final bundled = File('${appDirectory.path}\\ffmpeg\\ffmpeg.exe');
+    final separateEngine = File('${appDirectory.path}\\AudioEngine\\ffmpeg.exe');
+    final legacyBundled = File('${appDirectory.path}\\ffmpeg\\ffmpeg.exe');
+    final bundled = await separateEngine.exists() ? separateEngine : legacyBundled;
     if (!await bundled.exists()) {
       throw const ProcessException(
         'ffmpeg',
         [],
-        'موتور FFmpeg همراه بسته ویندوز پیدا نشد. لطفاً نسخه Portable کامل Aminbookhouse را نصب یا اجرا کنید.',
+        'موتور صوتی پیدا نشد. فایل Aminbookhouse-Audio-Engine-Windows-x64.zip را دریافت و در کنار Aminbookhouse.exe استخراج کنید تا پوشه AudioEngine ساخته شود.',
       );
     }
     return bundled.path;
