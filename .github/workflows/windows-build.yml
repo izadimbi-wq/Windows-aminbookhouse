@@ -163,6 +163,32 @@ jobs:
       - name: Build Windows Release
         run: flutter build windows --release
 
+      - name: Write Audio Engine Installation Guide
+        shell: pwsh
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          @'
+          راهنمای نصب موتور صوتی Aminbookhouse
+          =====================================
+
+          1) برنامه Aminbookhouse را ببندید.
+          2) از داخل کارگاه صوتی، لینک GitHub Releases را باز کنید.
+          3) فایل Aminbookhouse-Audio-Engine-Windows-x64.zip را از بخش Assets دریافت کنید.
+          4) ZIP را استخراج کنید. پوشه AudioEngine را در همان پوشه‌ای قرار دهید که aminbookhouse.exe قرار دارد.
+          5) مسیر نهایی باید به این صورت باشد:
+             aminbookhouse.exe
+             AudioEngine\ffmpeg.exe
+          6) برنامه را دوباره اجرا کنید و یک فایل کوتاه را آزمایش کنید.
+
+          موتور صوتی فقط یک‌بار نصب می‌شود و با به‌روزرسانی برنامه نیازی به دریافت دوباره آن نیست.
+          فایل‌های اصلی صوتی حذف یا بازنویسی نمی‌شوند.
+          برای حذف موتور، برنامه را ببندید و پوشه AudioEngine را حذف کنید.
+          '@ | Set-Content -Path (Join-Path $release "AUDIO_ENGINE_INSTALL_FA.txt") -Encoding utf8
+
+          if (!(Test-Path (Join-Path $release "AUDIO_ENGINE_INSTALL_FA.txt"))) {
+            throw "Audio engine installation guide was not created."
+          }
+
       - name: Verify Executable and Database Assets
         shell: pwsh
         run: |
