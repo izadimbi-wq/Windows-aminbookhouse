@@ -225,6 +225,56 @@ void _openAttachmentManagement() {
   );
 }
   
+  void _openWorkshops() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Production Workshops'),
+        content: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_rounded),
+                title: const Text('Book Cover Mockup'),
+                subtitle: const Text('Create book cover mockup images.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openBookMockup();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book_rounded),
+                title: const Text('EPUB Conversion Workshop'),
+                subtitle: const Text('Convert book documents to EPUB.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openEpubWorkshop();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.headphones_rounded),
+                title: const Text('Audio Workshop'),
+                subtitle: const Text('Manage and prepare audio files.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _showAudioWorkshopNotice();
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showAudioWorkshopNotice() {
     showDialog<void>(
       context: context,
@@ -475,7 +525,6 @@ void _openAttachmentManagement() {
                         title: 'Android Release and Synchronization',
                         description: 'Prepare updated catalog data and manage Android release information.',
                         onTap: _openAndroidRelease, color: Colors.teal),
-                    ]),
                     _dashboardGrid([
                       _dashboardCard(icon: Icons.file_upload_rounded,
                         title: 'Import Excel',
@@ -485,22 +534,10 @@ void _openAttachmentManagement() {
                         title: 'Export Excel',
                         description: 'Export catalog information to an Excel workbook.',
                         onTap: _openExcelExport, color: Colors.orange),
-                    ]),
-                    _sectionHeading('Production Workshops',
-                        'Create book mockups and prepare digital editions'),
-                    _dashboardGrid([
-                      _dashboardCard(icon: Icons.auto_awesome_rounded,
-                        title: 'Book Cover Mockup',
-                        description: 'Create transparent PNG mockups with standing and stacked books.',
-                        onTap: _openBookMockup, color: Colors.deepPurple),
-                      _dashboardCard(icon: Icons.menu_book_rounded,
-                        title: 'EPUB Conversion Workshop',
-                        description: 'Convert DOCX book documents to EPUB locally.',
-                        onTap: _openEpubWorkshop, color: Colors.indigo),
-                      _dashboardCard(icon: Icons.headphones_rounded,
-                        title: 'Audio Workshop',
-                        description: 'کارگاه مدیریت و آماده‌سازی فایل‌های صوتی؛ امکانات در مرحله بعد.',
-                        onTap: _showAudioWorkshopNotice, color: Colors.deepOrange),
+                      _dashboardCard(icon: Icons.widgets_rounded,
+                        title: 'Workshops',
+                        description: 'Open the mockup, EPUB and audio workshops.',
+                        onTap: _openWorkshops, color: Colors.deepPurple),
                     ]),
                     const SizedBox(height: 18),
                     Card(
