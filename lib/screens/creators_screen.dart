@@ -39,9 +39,9 @@ class _CreatorsScreenState extends State<CreatorsScreen> {
         // A single Excel cell can contain several contributors separated by '/'.
         for (final part in value.split('/')) {
           final name = part
-              .replaceAll('\\u200c', ' ')
+              .replaceAll('\u200c', ' ')
               .trim()
-              .replaceAll(RegExp(r'\\s+'), ' ');
+              .replaceAll(RegExp(r'\s+'), ' ');
           if (name.isNotEmpty) names.add(name);
         }
       }
