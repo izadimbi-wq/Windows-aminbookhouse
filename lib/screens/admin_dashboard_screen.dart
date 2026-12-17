@@ -165,6 +165,56 @@ class _AdminDashboardScreenState
     );
   }
 
+  void _openBookManagement() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Book Management'),
+        content: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.library_books_rounded),
+                title: const Text('Book Records'),
+                subtitle: const Text('Browse and search existing catalog records.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openBookRecords();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.file_upload_rounded),
+                title: const Text('Import Excel'),
+                subtitle: const Text('Validate, preview and import catalog records.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openExcelImport();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.file_download_rounded),
+                title: const Text('Export Excel'),
+                subtitle: const Text('Export catalog records to an Excel workbook.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openExcelExport();
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _openBookRecords() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -515,8 +565,8 @@ void _openAttachmentManagement() {
                     _dashboardGrid([
                       _dashboardCard(icon: Icons.library_books_rounded,
                         title: 'Manage Book Records',
-                        description: 'View, add, edit and delete book records.',
-                        onTap: _openBookRecords, color: Colors.blue),
+                        description: 'Browse records, import and export the catalog.',
+                        onTap: _openBookManagement, color: Colors.blue),
                       _dashboardCard(icon: Icons.attach_file_rounded,
                         title: 'Book Attachment Management',
                         description: 'Manage cover, text and audiobook files; scan by BookID.',
@@ -525,14 +575,6 @@ void _openAttachmentManagement() {
                         title: 'Android Release and Synchronization',
                         description: 'Prepare updated catalog data and manage Android release information.',
                         onTap: _openAndroidRelease, color: Colors.teal),
-                      _dashboardCard(icon: Icons.file_upload_rounded,
-                        title: 'Import Excel',
-                        description: 'Import and update catalog information from Excel.',
-                        onTap: _openExcelImport, color: Colors.green),
-                      _dashboardCard(icon: Icons.file_download_rounded,
-                        title: 'Export Excel',
-                        description: 'Export catalog information to an Excel workbook.',
-                        onTap: _openExcelExport, color: Colors.orange),
                       _dashboardCard(icon: Icons.widgets_rounded,
                         title: 'Workshops',
                         description: 'Open the mockup, EPUB and audio workshops.',
