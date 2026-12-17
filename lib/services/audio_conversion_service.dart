@@ -84,13 +84,18 @@ class AudioConversionService {
       RegExp(r'\.[^.]+$'),
       '',
     );
+    final normalizedBookId = (bookId ?? '').trim();
+    final outputBaseName = normalizedBookId.isEmpty ||
+            baseName.toUpperCase().startsWith(normalizedBookId.toUpperCase())
+        ? baseName
+        : '$normalizedBookId-$baseName';
     var output = File(
-      '$outputDirectory\\$baseName.${options.extension}',
+      '$outputDirectory\\$outputBaseName.${options.extension}',
     );
     var suffix = 1;
     while (await output.exists()) {
       output = File(
-        '$outputDirectory\\$baseName-converted-$suffix.${options.extension}',
+        '$outputDirectory\\$outputBaseName-converted-$suffix.${options.extension}',
       );
       suffix++;
     }
