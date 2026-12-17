@@ -390,9 +390,9 @@ class ExcelBibliographyImporter {
 
     for (final item in value.split('/')) {
       final cleaned = item
-          .replaceAll('\\u200c', ' ')
+          .replaceAll('\u200c', ' ')
           .trim()
-          .replaceAll(RegExp(r'\\s+'), ' ');
+          .replaceAll(RegExp(r'\s+'), ' ');
       if (cleaned.isEmpty) continue;
 
       final key = cleaned.toLowerCase();
