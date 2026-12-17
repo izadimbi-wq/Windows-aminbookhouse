@@ -116,7 +116,10 @@ class AudioConversionService {
     } else {
       args.addAll(['-b:a', '${options.bitrateKbps}k']);
     }
-    args.addAll(['-ar', '${options.sampleRate}', output.path]);
+    if (options.codec != 'flac') {
+      args.addAll(['-ar', '${options.sampleRate}']);
+    }
+    args.add(output.path);
 
     final process = await Process.run(ffmpeg, args, runInShell: false);
     if (process.exitCode != 0 || !await output.exists()) {
