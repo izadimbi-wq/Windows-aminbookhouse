@@ -1,0 +1,144 @@
+name: Aminbookhouse Audio Engine Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Audio engine release version (without prefix)"
+        required: true
+        default: "1.0.0"
+        type: string
+  push:
+    tags:
+      - "audio-engine-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package-audio-engine:
+    name: Build and publish Windows x64 audio engine
+    runs-on: windows-latest
+    steps:
+      - name: Download upstream LGPL FFmpeg build
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "ffmpeg-lgpl-win64.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "ffmpeg-lgpl"
+          $stage = Join-Path $env:RUNNER_TEMP "audio-engine-package"
+          $target = Join-Path $stage "AudioEngine"
+
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+
+          $headers = @{
+            "Accept" = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $releaseInfo = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
+          $asset = $releaseInfo.assets |
+            Where-Object { $_.name -match "win64-lgpl-9\.1\.zip$" } |
+            Select-Object -First 1
+
+          if ($null -eq $asset) {
+            throw "Could not find the expected Windows x64 LGPL FFmpeg 9.1 build."
+          }
+
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+          if (!(Test-Path $archive) -or (Get-Item $archive).Length -lt 1MB) {
+            throw "The upstream FFmpeg archive is missing or unexpectedly small."
+          }
+
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $ffmpeg = Get-ChildItem -Path $extract -Filter "ffmpeg.exe" -Recurse -File |
+            Select-Object -First 1
+          if ($null -eq $ffmpeg) {
+            throw "ffmpeg.exe was not found in the upstream archive."
+          }
+
+          Copy-Item -Path $ffmpeg.FullName -Destination (Join-Path $target "ffmpeg.exe") -Force
+
+          $encoderOutput = (& (Join-Path $target "ffmpeg.exe") -hide_banner -encoders 2>&1 | Out-String)
+          foreach ($encoder in @("libmp3lame", "aac", "libopus", "libvorbis", "flac")) {
+            if ($encoderOutput -notmatch "(?m)^\s*[A-Z\.]{6}\s+$([regex]::Escape($encoder))\s") {
+              throw "Required audio encoder is missing: $encoder"
+            }
+          }
+
+          $licenseRoot = Join-Path $target "licenses"
+          New-Item -ItemType Directory -Force -Path $licenseRoot | Out-Null
+          $licenseFiles = Get-ChildItem -Path $extract -Recurse -File |
+            Where-Object { $_.Name -match "^(LICENSE|COPYING|README)" }
+          foreach ($file in $licenseFiles) {
+            $destination = Join-Path $licenseRoot $file.Name
+            if (Test-Path $destination) {
+              $base = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
+              $ext = [System.IO.Path]::GetExtension($file.Name)
+              $destination = Join-Path $licenseRoot ("{0}-{1}{2}" -f $base, ([guid]::NewGuid().ToString("N").Substring(0,8)), $ext)
+            }
+            Copy-Item -Path $file.FullName -Destination $destination -Force
+          }
+
+          $versionLine = (& (Join-Path $target "ffmpeg.exe") -version 2>&1 | Select-Object -First 1)
+          $buildConfig = (& (Join-Path $target "ffmpeg.exe") -buildconf 2>&1 | Out-String)
+          @(
+            "Aminbookhouse Audio Engine — Windows x64"
+            "Upstream: https://github.com/BtbN/FFmpeg-Builds"
+            "Upstream release: $($releaseInfo.tag_name)"
+            "Upstream asset: $($asset.name)"
+            "Executable: ffmpeg.exe"
+            "FFmpeg version: $versionLine"
+            ""
+            "Verified encoders: libmp3lame, aac, libopus, libvorbis, flac"
+            ""
+            "Build configuration:"
+            $buildConfig
+            ""
+            "License notices from the upstream distribution are included in the licenses folder."
+          ) | Set-Content -Path (Join-Path $target "FFmpeg-BUILD-INFO.txt") -Encoding utf8
+
+          $hash = (Get-FileHash (Join-Path $target "ffmpeg.exe") -Algorithm SHA256).Hash
+          "$hash  ffmpeg.exe" | Set-Content -Path (Join-Path $target "SHA256SUMS.txt") -Encoding ascii
+
+          $zip = Join-Path $env:RUNNER_TEMP "Aminbookhouse-Audio-Engine-Windows-x64.zip"
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal -Force
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zipHandle = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            if ($zipHandle.Entries.Count -lt 3) {
+              throw "The generated audio-engine ZIP has too few entries."
+            }
+            if ($zipHandle.Entries.FullName -notcontains "AudioEngine/ffmpeg.exe") {
+              throw "The generated ZIP does not contain AudioEngine/ffmpeg.exe at its root."
+            }
+          }
+          finally {
+            $zipHandle.Dispose()
+          }
+
+          $verify = Join-Path $env:RUNNER_TEMP "audio-engine-zip-verify"
+          Expand-Archive -Path $zip -DestinationPath $verify -Force
+          $zipHash = (Get-FileHash (Join-Path $verify "AudioEngine/ffmpeg.exe") -Algorithm SHA256).Hash
+          if ($zipHash -ne $hash) {
+            throw "The executable hash changed during ZIP packaging."
+          }
+
+          Write-Host "Standalone audio engine ZIP verified."
+          Write-Host "ZIP size: $((Get-Item $zip).Length) bytes"
+          Write-Host "FFmpeg SHA256: $hash"
+
+      - name: Publish GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('audio-engine-v{0}', inputs.version) || github.ref_name }}
+          target_commitish: main
+          name: Aminbookhouse Audio Engine ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          body: |
+            موتور صوتی مستقل Aminbookhouse برای Windows x64.
+
+            فایل ZIP را در همان پوشه‌ای استخراج کنید که Aminbookhouse.exe قرار دارد.
+            پس از استخراج باید مسیر AudioEngine/ffmpeg.exe در کنار برنامه ایجاد شود.
+            مقدار SHA-256 در فایل داخل بسته درج شده است.
+          files: ${{ runner.temp }}/Aminbookhouse-Audio-Engine-Windows-x64.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
