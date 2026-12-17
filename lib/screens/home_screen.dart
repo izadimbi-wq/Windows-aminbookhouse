@@ -10,6 +10,7 @@ import 'appearance_settings_screen.dart';
 import 'catalog_screen.dart';
 import 'language_screen.dart';
 import 'subjects_screen.dart';
+import 'creators_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'admin_login_screen.dart';
 class HomeScreen extends StatelessWidget {
@@ -459,6 +460,17 @@ Future<void> _openAdmin(BuildContext context) async {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => const SubjectsScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          CategoryTile(
+                            icon: Icons.people_alt_rounded,
+                            title: 'Creators & Contributors',
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const CreatorsScreen(),
                                 ),
                               );
                             },

@@ -102,6 +102,7 @@ class CatalogDatabase {
         page_count INTEGER,
         source_page INTEGER,
         pdf_asset_path TEXT,
+        text_asset_path TEXT,
         pdf_remote_id TEXT,
         cover_image_path TEXT,
         summary_text TEXT,
@@ -154,6 +155,7 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
     'page_count',
     'source_page',
     'pdf_asset_path',
+    'text_asset_path',
     'pdf_remote_id',
     'cover_image_path',
     'summary_text',
@@ -213,6 +215,7 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
       'page_count': 'INTEGER',
       'source_page': 'INTEGER',
       'pdf_asset_path': 'TEXT',
+      'text_asset_path': 'TEXT',
       'pdf_remote_id': 'TEXT',
       'cover_image_path': 'TEXT',
       'summary_text': 'TEXT',
@@ -438,6 +441,7 @@ e.hashtags LIKE ? OR l.name LIKE ? OR
       hashtags: row['hashtags'] as String?,
       status: row['status'] as String?,
       audiobookAssetPath: row['audiobook_asset_path'] as String?,
+      textAssetPath: row['text_asset_path'] as String?,
       pdfSource: assetPath != null
           ? AssetPdfSource(assetPath)
           : remoteId != null
