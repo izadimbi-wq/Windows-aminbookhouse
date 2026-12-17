@@ -9,6 +9,10 @@ on:
         default: "1.0.0"
         type: string
   push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/audio-engine-release.yml"
     tags:
       - "audio-engine-v*"
 
@@ -130,9 +134,9 @@ jobs:
       - name: Publish GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('audio-engine-v{0}', inputs.version) || github.ref_name }}
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('audio-engine-v{0}', inputs.version) || (github.ref_type == 'tag' && github.ref_name || 'audio-engine-v1.0.0') }}
           target_commitish: main
-          name: Aminbookhouse Audio Engine ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          name: Aminbookhouse Audio Engine ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || (github.ref_type == 'tag' && github.ref_name || 'v1.0.0') }}
           body: |
             موتور صوتی مستقل Aminbookhouse برای Windows x64.
 
