@@ -220,6 +220,7 @@ class AdvancedSearchEngine {
       summaryText: row['summary_text'] as String?,
       subjects: row['subjects'] as String?,
       hashtags: row['hashtags'] as String?,
+      textAssetPath: row['text_asset_path'] as String?,
       audiobookAssetPath: row['audiobook_asset_path'] as String?,
       pdfSource: assetPath != null
           ? AssetPdfSource(assetPath)
