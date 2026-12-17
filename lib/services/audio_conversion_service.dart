@@ -84,7 +84,10 @@ class AudioConversionService {
       RegExp(r'\.[^.]+$'),
       '',
     );
-    final normalizedBookId = (bookId ?? '').trim();
+    final normalizedBookId = (bookId ?? '')
+        .trim()
+        .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '')
+        .toUpperCase();
     final outputBaseName = normalizedBookId.isEmpty ||
             baseName.toUpperCase().startsWith(normalizedBookId.toUpperCase())
         ? baseName
