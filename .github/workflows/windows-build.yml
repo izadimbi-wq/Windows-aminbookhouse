@@ -163,6 +163,56 @@ jobs:
       - name: Build Windows Release
         run: flutter build windows --release
 
+      - name: Bundle LGPL FFmpeg for Audio Workshop
+        shell: pwsh
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          $archive = Join-Path $env:RUNNER_TEMP "ffmpeg-lgpl-win64.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "ffmpeg-lgpl"
+          $target = Join-Path $release "ffmpeg"
+
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+
+          $headers = @{ "Accept" = "application/vnd.github+json"; "X-GitHub-Api-Version" = "2022-11-28" }
+          $releaseInfo = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
+          $asset = $releaseInfo.assets | Where-Object { $_.name -match "win64-lgpl-shared-9\.0\.zip$" } | Select-Object -First 1
+
+          if ($null -eq $asset) {
+            throw "Could not find the Windows x64 LGPL shared FFmpeg 9.0 build asset."
+          }
+
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+
+          $ffmpeg = Get-ChildItem -Path $extract -Filter "ffmpeg.exe" -Recurse -File | Select-Object -First 1
+          if ($null -eq $ffmpeg) {
+            throw "ffmpeg.exe was not found in the downloaded archive."
+          }
+
+          $binDirectory = $ffmpeg.Directory.FullName
+          Get-ChildItem -Path $binDirectory -File | Copy-Item -Destination $target -Force
+
+          $licenseDirectory = Join-Path $target "licenses"
+          New-Item -ItemType Directory -Force -Path $licenseDirectory | Out-Null
+          Get-ChildItem -Path $extract -Recurse -File |
+            Where-Object { $_.Name -match "^(LICENSE|COPYING|README)" } |
+            Copy-Item -Destination $licenseDirectory -Force
+
+          @(
+            "FFmpeg Windows x64 LGPL shared build"
+            "Upstream project: https://github.com/BtbN/FFmpeg-Builds"
+            "Release tag: $($releaseInfo.tag_name)"
+            "Asset: $($asset.name)"
+            "The executable and required DLLs are distributed in this folder."
+            "See the licenses folder for notices included by the upstream build."
+          ) | Set-Content -Path (Join-Path $target "FFmpeg-BUILD-INFO.txt") -Encoding utf8
+
+          if (!(Test-Path (Join-Path $target "ffmpeg.exe"))) {
+            throw "Bundled FFmpeg executable is missing."
+          }
+
+          Write-Host "FFmpeg bundled from $($asset.name)"
+          
       - name: Verify Executable and Database Assets
         shell: pwsh
         run: |
