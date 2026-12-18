@@ -135,7 +135,7 @@ class _AdminBookMockupLayersScreenState
       double usedPixelRatio = 3.0;
       // PNG keeps the transparent background. Reduce rendered pixel dimensions
       // gradually until the requested maximum file size is met.
-      while (usedPixelRatio >= 0.5) {
+      while (true) {
         final image = await object.toImage(pixelRatio: usedPixelRatio);
         try {
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -144,7 +144,10 @@ class _AdminBookMockupLayersScreenState
         } finally {
           image.dispose();
         }
-        if (outputBytes.lengthInBytes <= _maxOutputKb * 1024) break;
+        if (outputBytes.lengthInBytes <= _maxOutputKb * 1024 ||
+            usedPixelRatio <= 0.5) {
+          break;
+        }
         usedPixelRatio = (usedPixelRatio - 0.25).clamp(0.5, 3.0).toDouble();
       }
       if (outputBytes == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
@@ -154,10 +157,10 @@ class _AdminBookMockupLayersScreenState
         fileExtension: 'png',
         mimeType: MimeType.png,
       );
-      final actualMb = outputBytes.lengthInBytes / (1024 * 1024);
-      final sizeMessage = actualMb <= _maxOutputMb
-          ? 'حجم خروجی: ${actualMb.toStringAsFixed(2)} MB'
-          : 'حداقل حجم ممکن با حفظ PNG شفاف: ${actualMb.toStringAsFixed(2)} MB؛ از سقف درخواستی بیشتر است.';
+      final actualKb = outputBytes.lengthInBytes / 1024;
+      final sizeMessage = outputBytes.lengthInBytes <= _maxOutputKb * 1024
+          ? 'حجم خروجی: ${actualKb.toStringAsFixed(0)} KB'
+          : 'حداقل حجم ممکن با حفظ PNG شفاف: ${actualKb.toStringAsFixed(0)} KB؛ از سقف درخواستی بیشتر است.';
       if (mounted) setState(() => _message =
           'خروجی PNG چهارلایه ذخیره شد. $sizeMessage'
           ' وضوح رندر: ${(usedPixelRatio * 100).round()}٪');
@@ -441,7 +444,7 @@ class _AdminBookMockupLayersScreenState
                             SizedBox(
                               width: 52,
                               child: Text(
-                                '${_maxOutputMb.round()} MB',
+                                '${_maxOutputKb.round()} KB',
                                 textAlign: TextAlign.end,
                               ),
                             ),
