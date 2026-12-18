@@ -525,25 +525,46 @@ class _AdminBookMockupLayersScreenState
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
             if (wide) {
-              // Desktop: the preview remains in its own fixed column while
-              // only the settings column scrolls.
+              // Desktop: fit the complete settings panel into the available
+              // window height. The preview stays beside it at full size.
+              // This avoids nested scrolling on both paperback and hardcover.
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1400),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: SingleChildScrollView(
-                            child: _buildSettingsCard(),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        SizedBox(width: 470, child: _buildPreviewCard()),
-                      ],
+                    padding: const EdgeInsets.all(12),
+                    child: LayoutBuilder(
+                      builder: (context, desktopConstraints) {
+                        final previewWidth = (desktopConstraints.maxWidth * 0.42)
+                            .clamp(360.0, 470.0)
+                            .toDouble();
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, settingsConstraints) {
+                                  return ClipRect(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.topCenter,
+                                      child: SizedBox(
+                                        width: settingsConstraints.maxWidth,
+                                        child: _buildSettingsCard(),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            SizedBox(
+                              width: previewWidth,
+                              child: _buildPreviewCard(),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
