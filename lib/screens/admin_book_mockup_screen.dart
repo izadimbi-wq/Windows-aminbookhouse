@@ -512,10 +512,13 @@ class _Book3DPainter extends CustomPainter {
     final coverH = b.height + (hardcover ? boardOverhangCm * 20 : 0);
     final coverD = b.depth + (hardcover ? boardThicknessCm * 10 : 0);
     final x = coverW / 2, y = coverH / 2, z = coverD / 2;
+    final pageX = b.width / 2, pageY = b.height / 2, pageZ = b.depth / 2;
     final front = [_V3(-x,-y,z), _V3(x,-y,z), _V3(x,y,z), _V3(-x,y,z)];
     final back = [_V3(x,-y,-z), _V3(-x,-y,-z), _V3(-x,y,-z), _V3(x,y,-z)];
-    final left = [_V3(-x,-y,z), _V3(-x,-y,-z), _V3(-x,y,-z), _V3(-x,y,z)];
-    final right = [_V3(x,-y,-z), _V3(x,-y,z), _V3(x,y,z), _V3(x,y,-z)];
+    // The page block keeps its measured size; only the hard-cover boards
+    // overhang it, so the object reads as a bound book rather than a larger box.
+    final left = [_V3(-pageX,-pageY,pageZ), _V3(-pageX,-pageY,-pageZ), _V3(-pageX,pageY,-pageZ), _V3(-pageX,pageY,pageZ)];
+    final right = [_V3(pageX,-pageY,-pageZ), _V3(pageX,-pageY,pageZ), _V3(pageX,pageY,pageZ), _V3(pageX,pageY,-pageZ)];
     final top = [_V3(-x,y,z), _V3(x,y,z), _V3(x,y,-z), _V3(-x,y,-z)];
     final bottom = [_V3(-x,-y,-z), _V3(x,-y,-z), _V3(x,-y,z), _V3(-x,-y,z)];
     return [
@@ -524,28 +527,28 @@ class _Book3DPainter extends CustomPainter {
       // Replace the perfectly flat spine slab with a gently rounded,
       // segmented book-spine surface. The cover and page-block edges remain
       // crisp enough to preserve the actual book dimensions.
-      ..._roundedSpineFaces(b, rtl ? 1.0 : -1.0),
+      ..._roundedSpineFaces(b, rtl ? 1.0 : -1.0, coverH, coverD),
       _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
       _Face3(top, const Color(0xFFF0E9DA)),
       _Face3(bottom, const Color(0xFFD8CFBF)),
     ];
   }
 
-  List<_Face3> _roundedSpineFaces(_Book3 book, double side) {
+  List<_Face3> _roundedSpineFaces(_Book3 book, double side, double coverHeight, double coverDepth) {
     const segments = 12;
     final halfWidth = book.width / 2;
-    final halfHeight = book.height / 2;
-    final halfDepth = book.depth / 2;
+    final halfHeight = coverHeight / 2;
+    final halfDepth = coverDepth / 2;
     // The spine bows outward most at its centre and blends into both covers.
     // Keep the radius proportional to the real book thickness, with a small
     // minimum so thin books do not look like sharp cardboard boxes.
-    final radius = math.max(1.2, math.min(book.depth * .30, 7.0)).toDouble();
+    final radius = math.max(1.2, math.min(coverDepth * .30, 7.0)).toDouble();
     final faces = <_Face3>[];
 
     _V3 point(double t, double y) {
       final bow = radius * math.sin(math.pi * t);
       final x = side * (halfWidth + bow);
-      final z = halfDepth - book.depth * t;
+      final z = halfDepth - coverDepth * t;
       return _V3(x, y, z);
     }
 
