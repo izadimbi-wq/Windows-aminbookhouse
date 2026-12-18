@@ -18,6 +18,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   final _width = TextEditingController(text: '14.5');
   final _height = TextEditingController(text: '21.5');
   ui.Image? _cover;
+  Color _coverBackground = const Color(0xFF5B5148);
   String _fileName = 'book_mockup';
   bool _rtl = true, _busy = false, _realistic = true;
   String _cut = 'roqei';
@@ -63,11 +64,43 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       final codec = await ui.instantiateImageCodec(file.bytes!);
       final frame = await codec.getNextFrame();
       codec.dispose();
+      final coverBackground = await _sampleCoverBackground(frame.image);
       if (!mounted) { frame.image.dispose(); return; }
       final old = _cover;
-      setState(() { _cover = frame.image; _fileName = file.name.replaceAll(RegExp(r'\.[^.]+$'), ''); _message = null; });
+      setState(() { _cover = frame.image; _coverBackground = coverBackground; _fileName = file.name.replaceAll(RegExp(r'\.[^.]+$'), ''); _message = null; });
       old?.dispose();
     } catch (e) { if (mounted) setState(() => _message = 'تصویر قابل خواندن نیست: ' + e.toString()); }
+  }
+
+  Future<Color> _sampleCoverBackground(ui.Image image) async {
+    // Estimate the printed cover's background from small corner patches.
+    // Transparent pixels are ignored; sampling several corners avoids
+    // letting a single logo or title determine the spine colour.
+    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (data == null) return const Color(0xFF5B5148);
+    final bytes = data.buffer.asUint8List();
+    final w = image.width, h = image.height;
+    final patchW = math.max(1, (w * .06).round());
+    final patchH = math.max(1, (h * .06).round());
+    var red = 0.0, green = 0.0, blue = 0.0, count = 0;
+    for (final origin in <(int, int)>[
+      (0, 0), (w - patchW, 0), (0, h - patchH), (w - patchW, h - patchH),
+    ]) {
+      for (var y = origin.$2; y < origin.$2 + patchH; y++) {
+        for (var x = origin.$1; x < origin.$1 + patchW; x++) {
+          final i = (y * w + x) * 4;
+          final a = bytes[i + 3] / 255;
+          if (a < .35) continue;
+          red += bytes[i] * a;
+          green += bytes[i + 1] * a;
+          blue += bytes[i + 2] * a;
+          count++;
+        }
+      }
+    }
+    if (count == 0) return const Color(0xFF5B5148);
+    return Color.fromARGB(255, (red / count).round(),
+      (green / count).round(), (blue / count).round());
   }
 
   Future<void> _savePng() async {
@@ -107,7 +140,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           }
         }),
         child: CustomPaint(painter: _Book3DPainter(
-          cover: _cover!, rtl: _rtl, scene: _scene, background: _bg,
+          cover: _cover!, coverBackground: _coverBackground, rtl: _rtl, scene: _scene, background: _bg,
           transparent: _background == 0, realistic: _realistic,
           widthCm: _w, heightCm: _h, spineCm: _d,
           uprightYaw: _uprightYaw, uprightPitch: _uprightPitch,
@@ -326,13 +359,14 @@ class _Book3 {
 
 class _Book3DPainter extends CustomPainter {
   const _Book3DPainter({
-    required this.cover, required this.rtl, required this.scene,
+    required this.cover, required this.coverBackground, required this.rtl, required this.scene,
     required this.background, required this.transparent, required this.realistic,
     required this.widthCm, required this.heightCm, required this.spineCm,
     required this.uprightYaw, required this.uprightPitch,
     required this.stackYaw, required this.stackPitch,
   });
   final ui.Image cover;
+  final Color coverBackground;
   final bool rtl, transparent, realistic;
   final int scene;
   final Color background;
@@ -484,11 +518,14 @@ class _Book3DPainter extends CustomPainter {
       final t0 = i / segments;
       final t1 = (i + 1) / segments;
       final mid = (t0 + t1) / 2;
-      final shade = .72 + .20 * math.sin(math.pi * mid);
+      // Use the sampled printed-cover background as the spine's base hue.
+      // Graduated lighting preserves the rounded form and clearly shows the
+      // measurable spine width without introducing an unrelated fixed colour.
+      final light = .72 + .22 * math.sin(math.pi * mid);
       final base = Color.lerp(
-        const Color(0xFF211F1D),
-        const Color(0xFF75685B),
-        shade.clamp(0.0, 1.0).toDouble(),
+        Color.lerp(coverBackground, Colors.black, .16)!,
+        Color.lerp(coverBackground, Colors.white, .18)!,
+        light.clamp(0.0, 1.0).toDouble(),
       )!;
       faces.add(_Face3([
         point(t1, -halfHeight),
