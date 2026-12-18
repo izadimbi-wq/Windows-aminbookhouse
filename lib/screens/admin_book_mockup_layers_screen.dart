@@ -485,7 +485,7 @@ class _AdminBookMockupLayersScreenState
             // Narrow windows/tablets: keep the preview pinned above the
             // independently scrolling settings area.
             final previewHeight =
-                (constraints.maxHeight * 0.48).clamp(340.0, 430.0);
+                (constraints.maxHeight * 0.48).clamp(340.0, 430.0).toDouble();
             return Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
