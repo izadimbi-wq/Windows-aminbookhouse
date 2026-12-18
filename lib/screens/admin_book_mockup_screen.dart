@@ -840,6 +840,9 @@ class FourLayerBookMockupPainter extends CustomPainter {
     this.uprightSpineScaleX = 1.0, this.uprightSpineScaleY = 1.0,
     this.stackCoverScaleX = 1.0, this.stackCoverScaleY = 1.0,
     this.stackSpineScaleX = 1.0, this.stackSpineScaleY = 1.0,
+    this.widthCm = 14.5,
+    this.heightCm = 21.5,
+    this.spineCm = 1.5,
   }) : _delegate = _Book3DPainter(
           cover: null,
           coverBackground: const Color(0xFF5B5148),
@@ -851,9 +854,9 @@ class FourLayerBookMockupPainter extends CustomPainter {
           hardcover: false,
           boardOverhangCm: 0,
           boardThicknessCm: 0,
-          widthCm: 14.5,
-          heightCm: 21.5,
-          spineCm: 1.5,
+          widthCm: widthCm,
+          heightCm: heightCm,
+          spineCm: spineCm,
           uprightYaw: rtl ? -.65 : .65,
           uprightPitch: .34,
           stackYaw: rtl ? -.65 : .65,
@@ -871,6 +874,7 @@ class FourLayerBookMockupPainter extends CustomPainter {
   final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
   final double uprightCoverScaleX, uprightCoverScaleY, uprightSpineScaleX, uprightSpineScaleY;
   final double stackCoverScaleX, stackCoverScaleY, stackSpineScaleX, stackSpineScaleY;
+  final double widthCm, heightCm, spineCm;
   final bool rtl;
   final _Book3DPainter _delegate;
 
@@ -887,5 +891,6 @@ class FourLayerBookMockupPainter extends CustomPainter {
       old.uprightSpineScaleX != uprightSpineScaleX || old.uprightSpineScaleY != uprightSpineScaleY ||
       old.stackCoverScaleX != stackCoverScaleX || old.stackCoverScaleY != stackCoverScaleY ||
       old.stackSpineScaleX != stackSpineScaleX || old.stackSpineScaleY != stackSpineScaleY ||
+      old.widthCm != widthCm || old.heightCm != heightCm || old.spineCm != spineCm ||
       old.rtl != rtl;
 }
