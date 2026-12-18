@@ -419,7 +419,6 @@ class _AdminBookMockupLayersScreenState
                             ),
                           ),
                         ),
-                        ),
                         const SizedBox(height: 12),
                         Row(
                           children: [
