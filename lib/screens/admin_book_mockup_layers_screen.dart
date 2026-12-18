@@ -253,9 +253,199 @@ class _AdminBookMockupLayersScreenState
     ]);
   }
 
+  Widget _buildSettingsCard() {
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'چهار تصویر مستقل؛ یک صحنهٔ ثابت',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'هر تصویر فقط روی سطح مربوط به خودش قرار می‌گیرد. '
+              'تعویض یا حذف یک تصویر، سه لایهٔ دیگر را تغییر نمی‌دهد. '
+              'برای آزمایش می‌توانید فقط یک یا چند لایه را بارگذاری کنید.',
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('راست‌صحافی'),
+                    icon: Icon(Icons.format_textdirection_r_to_l)),
+                ButtonSegment(value: false, label: Text('چپ‌صحافی'),
+                    icon: Icon(Icons.format_textdirection_l_to_r)),
+              ],
+              selected: <bool>{_rtl},
+              onSelectionChanged: (value) => setState(() => _rtl = value.first),
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              value: _cut,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'قطع استاندارد کتاب',
+                border: OutlineInputBorder(),
+              ),
+              items: _cuts.entries.map((entry) => DropdownMenuItem(
+                value: entry.key,
+                child: Text(
+                  '${entry.value.label}  (${entry.value.width} × ${entry.value.height} سانتی‌متر)',
+                ),
+              )).toList(),
+              onChanged: _busy ? null : (value) {
+                if (value == null) return;
+                setState(() {
+                  _cut = value;
+                  _widthCm = _cuts[value]!.width;
+                  _heightCm = _cuts[value]!.height;
+                });
+              },
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'ابعاد انتخاب‌شده: ${_widthCm.toStringAsFixed(1)} × ${_heightCm.toStringAsFixed(1)} سانتی‌متر',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            Row(
+              children: [
+                const SizedBox(width: 112, child: Text('ضخامت عطف')),
+                Expanded(
+                  child: Slider(
+                    value: _spineCm,
+                    min: 0.3,
+                    max: 5.0,
+                    divisions: 47,
+                    label: '${_spineCm.toStringAsFixed(1)} cm',
+                    onChanged: _busy ? null :
+                        (value) => setState(() => _spineCm = value),
+                  ),
+                ),
+                SizedBox(
+                  width: 52,
+                  child: Text('${_spineCm.toStringAsFixed(1)} cm',
+                      textAlign: TextAlign.end),
+                ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _busy ? null :
+                    () => setState(() => _spineCm = 1.5),
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: const Text('بازنشانی ضخامت عطف'),
+              ),
+            ),
+            const Divider(height: 20),
+            for (final key in _layerInfo.keys) _layerCard(key),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreviewCard() {
+    final hasAnyImage = _images.values.any((image) => image != null);
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            const Text('پیش‌نمایش چهارلایه',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            const Text(
+              'سه کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ '
+              'سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: RepaintBoundary(
+                    key: _previewKey,
+                    child: CustomPaint(
+                      size: const Size(720, 500),
+                      painter: FourLayerBookMockupPainter(
+                        uprightCover: _images['uprightCover'],
+                        uprightSpine: _images['uprightSpine'],
+                        stackCover: _images['stackCover'],
+                        stackSpine: _images['stackSpine'],
+                        uprightCoverScaleX: _imageWidths['uprightCover']!,
+                        uprightCoverScaleY: _imageHeights['uprightCover']!,
+                        uprightSpineScaleX: _imageWidths['uprightSpine']!,
+                        uprightSpineScaleY: _imageHeights['uprightSpine']!,
+                        stackCoverScaleX: _imageWidths['stackCover']!,
+                        stackCoverScaleY: _imageHeights['stackCover']!,
+                        stackSpineScaleX: _imageWidths['stackSpine']!,
+                        stackSpineScaleY: _imageHeights['stackSpine']!,
+                        rtl: _rtl,
+                        widthCm: _widthCm,
+                        heightCm: _heightCm,
+                        spineCm: _spineCm,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                const SizedBox(width: 112,
+                    child: Text('حداکثر حجم خروجی')),
+                Expanded(
+                  child: Slider(
+                    value: _maxOutputKb,
+                    min: 100,
+                    max: 20000,
+                    divisions: 199,
+                    label: '${_maxOutputKb.round()} KB',
+                    onChanged: _busy ? null :
+                        (value) => setState(() => _maxOutputKb = value),
+                  ),
+                ),
+                SizedBox(width: 52,
+                    child: Text('${_maxOutputKb.round()} KB',
+                        textAlign: TextAlign.end)),
+              ],
+            ),
+            const Text(
+              'در صورت نیاز، وضوح تصویر برای نزدیک‌شدن به سقف حجم کاهش می‌یابد؛ '
+              'زمینه شفاف PNG حفظ می‌شود.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            FilledButton.icon(
+              onPressed: !hasAnyImage || _busy ? null : _savePng,
+              icon: _busy
+                  ? const SizedBox(width: 18, height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.save_alt),
+              label: Text(_busy ? 'در حال ساخت PNG...' :
+                  'ذخیره خروجی PNG با زمینه شفاف'),
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 8),
+              SelectableText(_message!, textAlign: TextAlign.center),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final hasAnyImage = _images.values.any((image) => image != null);
     return Scaffold(
       appBar: AppBar(
         title: const Text('کارگاه موکاپ چهارلایه'),
@@ -263,225 +453,58 @@ class _AdminBookMockupLayersScreenState
       ),
       body: Directionality(
         textDirection: TextDirection.rtl,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Card(
-                  elevation: 0,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            if (wide) {
+              // Desktop: the preview remains in its own fixed column while
+              // only the settings column scrolls.
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1400),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'چهار تصویر مستقل؛ یک صحنهٔ ثابت',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'هر تصویر فقط روی سطح مربوط به خودش قرار می‌گیرد. '
-                          'تعویض یا حذف یک تصویر، سه لایهٔ دیگر را تغییر نمی‌دهد. '
-                          'برای آزمایش می‌توانید فقط یک یا چند لایه را بارگذاری کنید.',
-                        ),
-                        const SizedBox(height: 12),
-                        SegmentedButton<bool>(
-                          segments: const [
-                            ButtonSegment(
-                              value: true,
-                              label: Text('راست‌صحافی'),
-                              icon: Icon(Icons.format_textdirection_r_to_l),
-                            ),
-                            ButtonSegment(
-                              value: false,
-                              label: Text('چپ‌صحافی'),
-                              icon: Icon(Icons.format_textdirection_l_to_r),
-                            ),
-                          ],
-                          selected: <bool>{_rtl},
-                          onSelectionChanged: (value) =>
-                              setState(() => _rtl = value.first),
-                        ),
-                        const SizedBox(height: 14),
-                        DropdownButtonFormField<String>(
-                          value: _cut,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'قطع استاندارد کتاب',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: _cuts.entries.map((entry) => DropdownMenuItem(
-                            value: entry.key,
-                            child: Text(
-                              '${entry.value.label}  (${entry.value.width} × ${entry.value.height} سانتی‌متر)',
-                            ),
-                          )).toList(),
-                          onChanged: _busy ? null : (value) {
-                            if (value == null) return;
-                            setState(() {
-                              _cut = value;
-                              _widthCm = _cuts[value]!.width;
-                              _heightCm = _cuts[value]!.height;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            'ابعاد انتخاب‌شده: ${_widthCm.toStringAsFixed(1)} × ${_heightCm.toStringAsFixed(1)} سانتی‌متر',
-                            style: Theme.of(context).textTheme.bodySmall,
+                        Expanded(
+                          flex: 5,
+                          child: SingleChildScrollView(
+                            child: _buildSettingsCard(),
                           ),
                         ),
-                        Row(
-                          children: [
-                            const SizedBox(width: 112, child: Text('ضخامت عطف')),
-                            Expanded(
-                              child: Slider(
-                                value: _spineCm,
-                                min: 0.3,
-                                max: 5.0,
-                                divisions: 47,
-                                label: '${_spineCm.toStringAsFixed(1)} cm',
-                                onChanged: _busy
-                                    ? null
-                                    : (value) => setState(() => _spineCm = value),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 52,
-                              child: Text(
-                                '${_spineCm.toStringAsFixed(1)} cm',
-                                textAlign: TextAlign.end,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: _busy ? null : () => setState(() => _spineCm = 1.5),
-                            icon: const Icon(Icons.restart_alt, size: 18),
-                            label: const Text('بازنشانی ضخامت عطف'),
-                          ),
-                        ),
-                        const Divider(height: 20),
-                        for (final key in _layerInfo.keys) _layerCard(key),
+                        const SizedBox(width: 16),
+                        SizedBox(width: 470, child: _buildPreviewCard()),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Card(
-                  elevation: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'پیش‌نمایش چهارلایه',
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'سه کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ '
-                          'سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        Center(
-                          child: SizedBox(
-                            width: 520,
-                            height: 361,
-                            child: FittedBox(
-                              fit: BoxFit.contain,
-                              child: RepaintBoundary(
-                                key: _previewKey,
-                                child: CustomPaint(
-                                  size: const Size(720, 500),
-                                  painter: FourLayerBookMockupPainter(
-                                  uprightCover: _images['uprightCover'],
-                                  uprightSpine: _images['uprightSpine'],
-                                  stackCover: _images['stackCover'],
-                                  stackSpine: _images['stackSpine'],
-                                  uprightCoverScaleX: _imageWidths['uprightCover']!, uprightCoverScaleY: _imageHeights['uprightCover']!,
-                                  uprightSpineScaleX: _imageWidths['uprightSpine']!, uprightSpineScaleY: _imageHeights['uprightSpine']!,
-                                  stackCoverScaleX: _imageWidths['stackCover']!, stackCoverScaleY: _imageHeights['stackCover']!,
-                                  stackSpineScaleX: _imageWidths['stackSpine']!, stackSpineScaleY: _imageHeights['stackSpine']!,
-                                  rtl: _rtl,
-                                  widthCm: _widthCm,
-                                  heightCm: _heightCm,
-                                  spineCm: _spineCm,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            const SizedBox(
-                              width: 112,
-                              child: Text('حداکثر حجم خروجی'),
-                            ),
-                            Expanded(
-                              child: Slider(
-                                value: _maxOutputKb,
-                                min: 100,
-                                max: 20000,
-                                divisions: 199,
-                                label: '${_maxOutputKb.round()} KB',
-                                onChanged: _busy
-                                    ? null
-                                    : (value) => setState(() => _maxOutputKb = value),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 52,
-                              child: Text(
-                                '${_maxOutputKb.round()} KB',
-                                textAlign: TextAlign.end,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Text(
-                          'در صورت نیاز، وضوح تصویر برای نزدیک‌شدن به سقف حجم کاهش می‌یابد؛ '
-                          'زمینه شفاف PNG حفظ می‌شود.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        FilledButton.icon(
-                          onPressed: !hasAnyImage || _busy ? null : _savePng,
-                          icon: _busy
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2),
-                                )
-                              : const Icon(Icons.save_alt),
-                          label: Text(_busy
-                              ? 'در حال ساخت PNG...'
-                              : 'ذخیره خروجی PNG با زمینه شفاف'),
-                        ),
-                        if (_message != null) ...[
-                          const SizedBox(height: 10),
-                          SelectableText(_message!,
-                              textAlign: TextAlign.center),
-                        ],
-                      ],
+              );
+            }
+
+            // Narrow windows/tablets: keep the preview pinned above the
+            // independently scrolling settings area.
+            final previewHeight =
+                (constraints.maxHeight * 0.48).clamp(340.0, 430.0);
+            return Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: previewHeight,
+                    width: double.infinity,
+                    child: _buildPreviewCard(),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: _buildSettingsCard(),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
