@@ -378,10 +378,12 @@ class _Face3 {
     this.textureSource,
     this.textureScaleX = 1.0,
     this.textureScaleY = 1.0,
+    this.stroke = true,
   });
   final List<_V3> vertices;
   final Color color;
   final bool texture;
+  final bool stroke;
   final ui.Image? textureImage;
   final Rect? textureSource;
   final double textureScaleX, textureScaleY;
@@ -478,6 +480,7 @@ class _Book3DPainter extends CustomPainter {
           sourceRect: item.face.textureSource,
           scaleX: item.face.textureScaleX,
           scaleY: item.face.textureScaleY,
+          drawOutline: item.face.stroke,
         );
       } else {
         final paint = Paint()..color = item.face.color;
@@ -486,7 +489,12 @@ class _Book3DPainter extends CustomPainter {
             const [Color(0xFF17191D), Color(0xFF756B60), Color(0xFF252321)]);
         }
         canvas.drawPath(path, paint);
-        canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = .7..color = Colors.black.withOpacity(.18));
+        if (item.face.stroke) {
+          canvas.drawPath(path, Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .7
+            ..color = Colors.black.withOpacity(.18));
+        }
       }
     }
     _pageLines(canvas, books);
@@ -629,7 +637,7 @@ class _Book3DPainter extends CustomPainter {
           point(from, -halfHeight),
           point(from, halfHeight),
           point(to, halfHeight),
-        ], base));
+        ], base, stroke: false));
       }
 
       if (textureImage == null || overlapEnd <= overlapStart) {
@@ -654,6 +662,7 @@ class _Book3DPainter extends CustomPainter {
         point(overlapStart, halfHeight),
         point(overlapEnd, halfHeight),
       ], base,
+        stroke: false,
         texture: true,
         textureImage: textureImage,
         textureScaleY: textureScaleY,
@@ -719,6 +728,7 @@ class _Book3DPainter extends CustomPainter {
     Rect? sourceRect,
     double scaleX = 1.0,
     double scaleY = 1.0,
+    bool drawOutline = true,
   }) {
     final texture = image ?? cover;
     if (texture == null) {
@@ -790,7 +800,7 @@ class _Book3DPainter extends CustomPainter {
       Paint()..shader = shader..filterQuality = FilterQuality.high,
     );
     canvas.restore();
-    if (realistic) {
+    if (realistic && drawOutline) {
       canvas.drawPath(
         clip,
         Paint()
