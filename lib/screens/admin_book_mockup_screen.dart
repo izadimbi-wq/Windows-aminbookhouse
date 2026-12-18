@@ -22,7 +22,9 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   bool _rtl = true, _busy = false, _realistic = true;
   String _cut = 'roqei';
   int _scene = 2, _background = 0;
-  double _yaw = -0.65, _pitch = 0.34;
+  double _uprightYaw = -0.65, _uprightPitch = 0.34;
+  double _stackYaw = -0.65, _stackPitch = 0.34;
+  bool _adjustingUpright = true;
   String? _message;
 
   static const Map<String, ({String label, double width, double height})> _cuts = {
@@ -96,13 +98,20 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanUpdate: (d) => setState(() {
-          _yaw += d.delta.dx * .009;
-          _pitch = (_pitch - d.delta.dy * .007).clamp(-.85, .85).toDouble();
+          if (_adjustingUpright) {
+            _uprightYaw = (_uprightYaw + d.delta.dx * .009).clamp(-1.2, 1.2).toDouble();
+            _uprightPitch = (_uprightPitch - d.delta.dy * .007).clamp(-.85, .85).toDouble();
+          } else {
+            _stackYaw = (_stackYaw + d.delta.dx * .009).clamp(-1.2, 1.2).toDouble();
+            _stackPitch = (_stackPitch - d.delta.dy * .007).clamp(-.85, .85).toDouble();
+          }
         }),
         child: CustomPaint(painter: _Book3DPainter(
           cover: _cover!, rtl: _rtl, scene: _scene, background: _bg,
           transparent: _background == 0, realistic: _realistic,
-          widthCm: _w, heightCm: _h, spineCm: _d, yaw: _yaw, pitch: _pitch,
+          widthCm: _w, heightCm: _h, spineCm: _d,
+          uprightYaw: _uprightYaw, uprightPitch: _uprightPitch,
+          stackYaw: _stackYaw, stackPitch: _stackPitch,
         )),
       ),
     ),
@@ -196,7 +205,11 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     ButtonSegment(value: false, label: Text('چپ‌صحافی'), icon: Icon(Icons.format_textdirection_l_to_r)),
                   ],
                   selected: <bool>{_rtl},
-                  onSelectionChanged: (v) => setState(() { _rtl = v.first; _yaw = _rtl ? -.65 : .65; }),
+                  onSelectionChanged: (v) => setState(() {
+                     _rtl = v.first;
+                     _uprightYaw = _rtl ? -.65 : .65;
+                     _stackYaw = _rtl ? -.65 : .65;
+                   }),
                 ),
                 const Divider(height: 28),
                 const Text('۵. پس‌زمینه خروجی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -228,17 +241,41 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                       Text('پس از بارگذاری جلد، مدل سه‌بعدی قابل چرخش ساخته می‌شود'),
                     ]))
                   : _preview())),
+                const Align(alignment: Alignment.centerRight,
+                  child: Text('تنظیم مستقل زاویه‌ها', style: TextStyle(fontWeight: FontWeight.bold))),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('کتاب ایستاده'), icon: Icon(Icons.book)),
+                    ButtonSegment(value: false, label: Text('سه کتاب افقی'), icon: Icon(Icons.layers)),
+                  ],
+                  selected: <bool>{_adjustingUpright},
+                  onSelectionChanged: (v) => setState(() => _adjustingUpright = v.first),
+                ),
                 Row(children: [
                   const Text('چرخش افقی'),
-                  Expanded(child: Slider(value: _yaw.clamp(-1.2, 1.2).toDouble(), min: -1.2, max: 1.2,
-                    onChanged: (v) => setState(() => _yaw = v))),
+                  Expanded(child: Slider(
+                    value: (_adjustingUpright ? _uprightYaw : _stackYaw).clamp(-1.2, 1.2).toDouble(),
+                    min: -1.2, max: 1.2,
+                    onChanged: (v) => setState(() {
+                      if (_adjustingUpright) { _uprightYaw = v; } else { _stackYaw = v; }
+                    })),
+                  ),
                 ]),
                 Row(children: [
                   const Text('زاویه عمودی'),
-                  Expanded(child: Slider(value: _pitch, min: -.85, max: .85,
-                    onChanged: (v) => setState(() => _pitch = v))),
-                  IconButton(tooltip: 'بازنشانی زاویه دید', onPressed: () => setState(() {
-                    _yaw = _rtl ? -.65 : .65; _pitch = .34;
+                  Expanded(child: Slider(
+                    value: _adjustingUpright ? _uprightPitch : _stackPitch,
+                    min: -.85, max: .85,
+                    onChanged: (v) => setState(() {
+                      if (_adjustingUpright) { _uprightPitch = v; } else { _stackPitch = v; }
+                    })),
+                  ),
+                  IconButton(tooltip: 'بازنشانی زاویه همین بخش', onPressed: () => setState(() {
+                    if (_adjustingUpright) {
+                      _uprightYaw = _rtl ? -.65 : .65; _uprightPitch = .34;
+                    } else {
+                      _stackYaw = _rtl ? -.65 : .65; _stackPitch = .34;
+                    }
                   }), icon: const Icon(Icons.center_focus_strong)),
                 ]),
                 FilledButton.icon(
@@ -287,13 +324,15 @@ class _Book3DPainter extends CustomPainter {
     required this.cover, required this.rtl, required this.scene,
     required this.background, required this.transparent, required this.realistic,
     required this.widthCm, required this.heightCm, required this.spineCm,
-    required this.yaw, required this.pitch,
+    required this.uprightYaw, required this.uprightPitch,
+    required this.stackYaw, required this.stackPitch,
   });
   final ui.Image cover;
   final bool rtl, transparent, realistic;
   final int scene;
   final Color background;
-  final double widthCm, heightCm, spineCm, yaw, pitch;
+  final double widthCm, heightCm, spineCm;
+  final double uprightYaw, uprightPitch, stackYaw, stackPitch;
   static const double _focal = 1200, _camera = 900;
 
   @override
@@ -323,13 +362,13 @@ class _Book3DPainter extends CustomPainter {
       ];
       final shadowPath = Path()
         ..addPolygon(shadowVertices.map((v) =>
-          _project(_cameraPoint(_world(v, shadowBook))).point).toList(), true);
+          _project(_cameraPoint(_world(v, shadowBook), true)).point).toList(), true);
       canvas.drawShadow(shadowPath, const Color(0x99000000), 15, true);
     }
 
     for (final book in books) {
       for (final face in _faces(book)) {
-        final points = face.vertices.map((v) => _project(_cameraPoint(_world(v, book)))).toList();
+        final points = face.vertices.map((v) => _project(_cameraPoint(_world(v, book), book.flat))).toList();
         if (points.every((p) => p.depth >= _camera - 2)) continue;
         renderFaces.add((points: points, face: face));
       }
@@ -449,7 +488,11 @@ class _Book3DPainter extends CustomPainter {
     return p + b.position;
   }
 
-  _V3 _cameraPoint(_V3 p) {
+  _V3 _cameraPoint(_V3 p, bool flatBook) {
+    // Independent camera transforms keep the upright book fixed while the
+    // horizontal stack is adjusted, and vice versa.
+    final yaw = flatBook ? stackYaw : uprightYaw;
+    final pitch = flatBook ? stackPitch : uprightPitch;
     final cy = math.cos(yaw), sy = math.sin(yaw);
     final x = p.x * cy + p.z * sy;
     final z = -p.x * sy + p.z * cy;
@@ -512,8 +555,8 @@ class _Book3DPainter extends CustomPainter {
       final x = rtl ? -book.width / 2 : book.width / 2;
       for (var i = 1; i < 16; i++) {
         final y = -book.height / 2 + book.height * i / 16;
-        final a = _project(_cameraPoint(_world(_V3(x,y,-book.depth/2), book)));
-        final b = _project(_cameraPoint(_world(_V3(x,y,book.depth/2), book)));
+        final a = _project(_cameraPoint(_world(_V3(x,y,-book.depth/2), book), book.flat));
+        final b = _project(_cameraPoint(_world(_V3(x,y,book.depth/2), book), book.flat));
         canvas.drawLine(a.point, b.point, paint);
       }
     }
@@ -524,5 +567,7 @@ class _Book3DPainter extends CustomPainter {
     old.cover != cover || old.rtl != rtl || old.scene != scene ||
     old.background != background || old.transparent != transparent || old.realistic != realistic ||
     old.widthCm != widthCm || old.heightCm != heightCm ||
-    old.spineCm != spineCm || old.yaw != yaw || old.pitch != pitch;
+    old.spineCm != spineCm || old.uprightYaw != uprightYaw ||
+    old.uprightPitch != uprightPitch || old.stackYaw != stackYaw ||
+    old.stackPitch != stackPitch;
 }
