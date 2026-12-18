@@ -17,6 +17,9 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   final _spine = TextEditingController(text: '1.5');
   final _width = TextEditingController(text: '14.5');
   final _height = TextEditingController(text: '21.5');
+  final _boardOverhang = TextEditingController(text: '0.25');
+  final _boardThickness = TextEditingController(text: '0.20');
+  bool _hardcover = false;
   ui.Image? _cover;
   Color _coverBackground = const Color(0xFF5B5148);
   String _fileName = 'book_mockup';
@@ -41,6 +44,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   double get _h => _cut == 'custom'
       ? (double.tryParse(_height.text.trim().replaceAll(',', '.')) ?? 21.5).clamp(1, 90).toDouble()
       : _cuts[_cut]!.height;
+  double get _boardOverhangValue => (double.tryParse(_boardOverhang.text.trim().replaceAll(',', '.')) ?? .25).clamp(0, 1).toDouble();
+  double get _boardThicknessValue => (double.tryParse(_boardThickness.text.trim().replaceAll(',', '.')) ?? .20).clamp(.05, .6).toDouble();
   double get _d {
     final value = double.tryParse(_spine.text.trim().replaceAll(',', '.'));
     return value == null || !value.isFinite ? 1.5 : value.clamp(.1, 10).toDouble();
@@ -51,7 +56,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   };
 
   @override
-  void dispose() { _spine.dispose(); _width.dispose(); _height.dispose(); _cover?.dispose(); super.dispose(); }
+  void dispose() { _spine.dispose(); _width.dispose(); _height.dispose(); _boardOverhang.dispose(); _boardThickness.dispose(); _cover?.dispose(); super.dispose(); }
 
   Future<void> _pickCover() async {
     final result = await FilePicker.platform.pickFiles(
@@ -142,6 +147,9 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
         child: CustomPaint(painter: _Book3DPainter(
           cover: _cover!, coverBackground: _coverBackground, rtl: _rtl, scene: _scene, background: _bg,
           transparent: _background == 0, realistic: _realistic,
+          hardcover: _hardcover,
+          boardOverhangCm: _hardcover ? _boardOverhangValue : 0,
+          boardThicknessCm: _hardcover ? _boardThicknessValue : 0,
           widthCm: _w, heightCm: _h, spineCm: _d,
           uprightYaw: _uprightYaw, uprightPitch: _uprightPitch,
           stackYaw: _stackYaw, stackPitch: _stackPitch,
@@ -206,7 +214,29 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   return Row(children: [Expanded(child: width), const SizedBox(width: 12), Expanded(child: height)]);
                 }),
                 const Divider(height: 28),
-                const Text('۳. سبک موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const Text('۳. نوع جلد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('شومیز'), icon: Icon(Icons.menu_book_outlined)),
+                    ButtonSegment(value: true, label: Text('جلد سخت'), icon: Icon(Icons.book)),
+                  ],
+                  selected: <bool>{_hardcover},
+                  onSelectionChanged: (v) => setState(() => _hardcover = v.first),
+                ),
+                if (_hardcover) ...[
+                  const SizedBox(height: 10),
+                  LayoutBuilder(builder: (context, c) {
+                    final overhang = _field('لب‌گردانی جلد نسبت به صفحات', _boardOverhang, 'cm', changed: (_) => setState(() {}));
+                    final board = _field('ضخامت تختهٔ جلد', _boardThickness, 'cm', changed: (_) => setState(() {}));
+                    if (c.maxWidth < 650) return Column(children: [overhang, const SizedBox(height: 10), board]);
+                    return Row(children: [Expanded(child: overhang), const SizedBox(width: 12), Expanded(child: board)]);
+                  }),
+                  const Text('در حالت جلد سخت، تختهٔ جلد کمی از بلوک صفحات بیرون می‌زند و لبهٔ ضخیم‌تری دارد.', style: TextStyle(fontSize: 12)),
+                ] else
+                  const Text('جلد شومیز انعطاف‌پذیر و هم‌سطح‌تر با بلوک صفحات نمایش داده می‌شود.', style: TextStyle(fontSize: 12)),
+                const Divider(height: 28),
+                const Text('۴. سبک موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 SegmentedButton<bool>(
                   segments: const [
@@ -361,13 +391,15 @@ class _Book3DPainter extends CustomPainter {
   const _Book3DPainter({
     required this.cover, required this.coverBackground, required this.rtl, required this.scene,
     required this.background, required this.transparent, required this.realistic,
+    required this.hardcover, required this.boardOverhangCm, required this.boardThicknessCm,
     required this.widthCm, required this.heightCm, required this.spineCm,
     required this.uprightYaw, required this.uprightPitch,
     required this.stackYaw, required this.stackPitch,
   });
   final ui.Image cover;
   final Color coverBackground;
-  final bool rtl, transparent, realistic;
+  final bool rtl, transparent, realistic, hardcover;
+  final double boardOverhangCm, boardThicknessCm;
   final int scene;
   final Color background;
   final double widthCm, heightCm, spineCm;
@@ -476,7 +508,10 @@ class _Book3DPainter extends CustomPainter {
   }
 
   List<_Face3> _faces(_Book3 b) {
-    final x = b.width / 2, y = b.height / 2, z = b.depth / 2;
+    final coverW = b.width + (hardcover ? boardOverhangCm * 20 : 0);
+    final coverH = b.height + (hardcover ? boardOverhangCm * 20 : 0);
+    final coverD = b.depth + (hardcover ? boardThicknessCm * 10 : 0);
+    final x = coverW / 2, y = coverH / 2, z = coverD / 2;
     final front = [_V3(-x,-y,z), _V3(x,-y,z), _V3(x,y,z), _V3(-x,y,z)];
     final back = [_V3(x,-y,-z), _V3(-x,-y,-z), _V3(-x,y,-z), _V3(x,y,-z)];
     final left = [_V3(-x,-y,z), _V3(-x,-y,-z), _V3(-x,y,-z), _V3(-x,y,z)];
@@ -640,6 +675,7 @@ class _Book3DPainter extends CustomPainter {
   bool shouldRepaint(covariant _Book3DPainter old) =>
     old.cover != cover || old.rtl != rtl || old.scene != scene ||
     old.background != background || old.transparent != transparent || old.realistic != realistic ||
+    old.hardcover != hardcover || old.boardOverhangCm != boardOverhangCm || old.boardThicknessCm != boardThicknessCm ||
     old.widthCm != widthCm || old.heightCm != heightCm ||
     old.spineCm != spineCm || old.uprightYaw != uprightYaw ||
     old.uprightPitch != uprightPitch || old.stackYaw != stackYaw ||
