@@ -622,14 +622,25 @@ class _Book3DPainter extends CustomPainter {
       )!;
       final overlapStart = math.max(t0, activeStart).toDouble();
       final overlapEnd = math.min(t1, activeEnd).toDouble();
-      // Keep the curved spine fully covered by its sampled base colour.
-      faces.add(_Face3([
-        point(t1, -halfHeight),
-        point(t0, -halfHeight),
-        point(t0, halfHeight),
-        point(t1, halfHeight),
-      ], base));
-      if (textureImage == null || overlapEnd <= overlapStart) continue;
+      void addBaseFace(double from, double to) {
+        if (to <= from) return;
+        faces.add(_Face3([
+          point(to, -halfHeight),
+          point(from, -halfHeight),
+          point(from, halfHeight),
+          point(to, halfHeight),
+        ], base));
+      }
+
+      if (textureImage == null || overlapEnd <= overlapStart) {
+        addBaseFace(t0, t1);
+        continue;
+      }
+      // Fill only the parts outside the artwork with the sampled spine hue.
+      // No overlapping base/texture polygons means painter depth sorting
+      // cannot accidentally cover the uploaded artwork.
+      addBaseFace(t0, overlapStart);
+      addBaseFace(overlapEnd, t1);
 
       // Scale the artwork across the whole curved spine, not separately
       // inside each tiny segment. This keeps the printed image continuous.
