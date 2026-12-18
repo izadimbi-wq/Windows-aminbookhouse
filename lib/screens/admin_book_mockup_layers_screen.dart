@@ -216,7 +216,7 @@ class _AdminBookMockupLayersScreenState
   Widget _scaleControl({required String label, required double value, required ValueChanged<double> onChanged}) {
     return Row(children: [
       SizedBox(width: 92, child: Text(label)),
-      Expanded(child: Slider(value: value, min: 0.5, max: 1.5, divisions: 40, label: '${(value * 100).round()}٪', onChanged: _busy ? null : onChanged)),
+      Expanded(child: Slider(value: value, min: 0.25, max: 2.0, divisions: 70, label: '${(value * 100).round()}٪', onChanged: _busy ? null : onChanged)),
       SizedBox(width: 48, child: Text('${(value * 100).round()}٪', textAlign: TextAlign.end)),
     ]);
   }
