@@ -599,7 +599,7 @@ class _Book3DPainter extends CustomPainter {
     // other part of the four-book composition.
     final yaw = book.flat ? stackYaw : uprightYaw;
     final pitch = book.flat ? stackPitch : uprightPitch;
-    final local = p - book.position;
+    final local = _V3(p.x - book.position.x, p.y - book.position.y, p.z - book.position.z);
     final cy = math.cos(yaw), sy = math.sin(yaw);
     final x = local.x * cy + local.z * sy;
     final z = -local.x * sy + local.z * cy;
