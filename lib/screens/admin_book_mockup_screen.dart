@@ -167,13 +167,16 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('کارگاه ساخت موکاپ جلد کتاب'), centerTitle: true),
+      appBar: AppBar(title: Text(widget.hardcoverOnly ? 'کارگاه موکاپ جلد سخت' : 'کارگاه ساخت موکاپ جلد کتاب'), centerTitle: true),
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
           child: ListView(padding: const EdgeInsets.all(22), children: [
-            Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(18),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 900;
+                final settingsCard = Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('۱. انتخاب تصویر جلد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
@@ -213,6 +216,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   if (c.maxWidth < 650) return Column(children: [width, const SizedBox(height: 12), height]);
                   return Row(children: [Expanded(child: width), const SizedBox(width: 12), Expanded(child: height)]);
                 }),
+                if (!widget.hardcoverOnly) ...[
                 const Divider(height: 28),
                 const Text('۳. نوع جلد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
@@ -224,6 +228,10 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   selected: <bool>{_hardcover},
                   onSelectionChanged: (v) => setState(() => _hardcover = v.first),
                 ),
+                ] else ...[
+                  const Divider(height: 28),
+                  const Text('کارگاه مستقل جلد سخت', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                ],
                 if (_hardcover) ...[
                   const SizedBox(height: 10),
                   LayoutBuilder(builder: (context, c) {
@@ -288,9 +296,10 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   onChanged: (v) { if (v != null) setState(() => _background = v); },
                 ),
               ]),
-            )),
-            const SizedBox(height: 18),
-            Card(elevation: 0, color: colors.surfaceContainerHighest.withOpacity(.55),
+            )),;
+                final previewPanel = Column(
+                  children: [
+                    Expanded(child: Card(elevation: 0, color: colors.surfaceContainerHighest.withOpacity(.55),
               child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
                 const Text('۶. پیش‌نمایش سه‌بعدی قابل چرخش', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
@@ -348,16 +357,50 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   label: Text(_busy ? 'در حال ساخت PNG...' : 'ذخیره خروجی PNG'),
                 ),
                 if (_message != null) ...[const SizedBox(height: 12), SelectableText(_message!, textAlign: TextAlign.center)],
-              ]))),
-            const Padding(padding: EdgeInsets.only(top: 12), child: Text(
+              ]))),),
+                    const Padding(padding: EdgeInsets.only(top: 12), child: Text(
               'مدل با مختصات سه‌بعدی، دوربین پرسپکتیو و سطوح مستقل جلد، عطف، پشت جلد و صفحات رندر می‌شود. تصویر جلد بدون کشیدگی یا برش روی سطح جلو نگاشت می‌شود.',
               textAlign: TextAlign.center)),
-          ]),
-        )),
-      ),
-    );
-  }
-}
+                  ],
+                );
+                if (wide) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1400),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: SingleChildScrollView(child: settingsCard),
+                            ),
+                            const SizedBox(width: 16),
+                            SizedBox(width: 520, child: previewPanel),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final previewHeight =
+                    (constraints.maxHeight * 0.48).clamp(340.0, 460.0).toDouble();
+                return Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      SizedBox(height: previewHeight, child: previewPanel),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: SingleChildScrollView(child: settingsCard),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+
 
 class _V3 {
   const _V3(this.x, this.y, this.z);
