@@ -547,7 +547,7 @@ class _Book3DPainter extends CustomPainter {
   List<_Face3> _faces(_Book3 b) {
     final coverW = b.width + (hardcover ? boardOverhangCm * 20 : 0);
     final coverH = b.height + (hardcover ? boardOverhangCm * 20 : 0);
-    final coverD = b.depth + (hardcover ? boardThicknessCm * 10 : 0);
+    final coverD = b.depth + (hardcover ? boardThicknessCm * 20 : 0);
     final x = coverW / 2, y = coverH / 2, z = coverD / 2;
     final pageX = b.width / 2, pageY = b.height / 2, pageZ = b.depth / 2;
     final front = [_V3(-x,-y,z), _V3(x,-y,z), _V3(x,y,z), _V3(-x,y,z)];
