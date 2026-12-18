@@ -7,7 +7,6 @@ import 'catalog_screen.dart';
 import 'admine_xcelI_import_screen.dart';
 import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
-import 'admin_book_mockup_screen.dart';
 import 'admin_book_mockup_layers_screen.dart';
 import 'admin_hardcover_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
@@ -250,14 +249,6 @@ class _AdminDashboardScreenState
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const AndroidReleaseScreen(),
-      ),
-    );
-  }
-
-  void _openBookMockup() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const AdminBookMockupScreen(),
       ),
     );
   }
