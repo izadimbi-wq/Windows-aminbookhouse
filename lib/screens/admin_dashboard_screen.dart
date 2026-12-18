@@ -8,6 +8,7 @@ import 'admine_xcelI_import_screen.dart';
 import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_screen.dart';
+import 'admin_book_mockup_layers_screen.dart';
 import 'admin_epub_workshop_screen.dart';
 import 'admin_audio_workshop_screen.dart';
 import 'book_attachment_management_screen.dart';
@@ -260,6 +261,14 @@ class _AdminDashboardScreenState
     );
   }
 
+  void _openBookMockupLayers() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminBookMockupLayersScreen(),
+      ),
+    );
+  }
+
   void _openEpubWorkshop() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -301,6 +310,15 @@ void _openAttachmentManagement() {
                 onTap: () {
                   Navigator.pop(dialogContext);
                   _openBookMockup();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.layers_rounded),
+                title: const Text('Four-Layer Book Mockup'),
+                subtitle: const Text('Build a mockup from four independent cover and spine images.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openBookMockupLayers();
                 },
               ),
               ListTile(
