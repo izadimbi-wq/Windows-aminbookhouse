@@ -305,9 +305,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 ),
               ]),
             )),;
-                final previewPanel = Column(
-                  children: [
-                    Expanded(child: Card(elevation: 0, color: colors.surfaceContainerHighest.withOpacity(.55),
+                final previewCard = Card(elevation: 0, color: colors.surfaceContainerHighest.withOpacity(.55),
               child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
                 const Text('۶. پیش‌نمایش سه‌بعدی قابل چرخش', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
@@ -365,12 +363,32 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   label: Text(_busy ? 'در حال ساخت PNG...' : 'ذخیره خروجی PNG'),
                 ),
                 if (_message != null) ...[const SizedBox(height: 12), SelectableText(_message!, textAlign: TextAlign.center)],
-              ]))),),
-                    const Padding(padding: EdgeInsets.only(top: 12), child: Text(
+              ]))),;
+                final previewDescription = const Padding(padding: EdgeInsets.only(top: 12), child: Text(
               'مدل با مختصات سه‌بعدی، دوربین پرسپکتیو و سطوح مستقل جلد، عطف، پشت جلد و صفحات رندر می‌شود. تصویر جلد بدون کشیدگی یا برش روی سطح جلو نگاشت می‌شود.',
-              textAlign: TextAlign.center)),
+              textAlign: TextAlign.center)),;
+                final previewPanel = Column(
+                  children: [
+                    Expanded(child: previewCard),
+                    previewDescription,
                   ],
                 );
+                if (!widget.hardcoverOnly) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1120),
+                      child: ListView(
+                        padding: const EdgeInsets.all(22),
+                        children: [
+                          settingsCard,
+                          const SizedBox(height: 18),
+                          previewCard,
+                          previewDescription,
+                        ],
+                      ),
+                    ),
+                  );
+                }
                 if (wide) {
                   return Center(
                     child: ConstrainedBox(
