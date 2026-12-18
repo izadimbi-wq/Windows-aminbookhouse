@@ -175,8 +175,11 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   onSelectionChanged: (v) => setState(() => _realistic = v.first),
                 ),
                 const Divider(height: 28),
-                const Text('۴. چیدمان موکاپ',
- decoration: const InputDecoration(border: OutlineInputBorder()),
+                const Text('۴. چیدمان موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<int>(
+                  value: _scene,
+                  decoration: const InputDecoration(border: OutlineInputBorder()),
                   items: const [
                     DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
                     DropdownMenuItem(value: 1, child: Text('سه کتاب افقی روی‌هم')),
