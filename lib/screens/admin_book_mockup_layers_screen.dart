@@ -48,6 +48,8 @@ class _AdminBookMockupLayersScreenState
     'stackSpine': null,
   };
   final _previewKey = GlobalKey();
+  final Map<String, double> _imageWidths = {for (final key in _layerInfo.keys) key: 1.0};
+  final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
   bool _busy = false;
   String? _message;
   String _fileName = 'book_mockup_four_layers';
@@ -144,7 +146,10 @@ class _AdminBookMockupLayersScreenState
       elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
           children: [
             Container(
               width: 48,
@@ -188,9 +193,32 @@ class _AdminBookMockupLayersScreenState
                 icon: const Icon(Icons.close),
               ),
           ],
+            ),
+            if (image != null) ...[
+              const SizedBox(height: 8),
+              _scaleControl(label: 'عرض تصویر', value: _imageWidths[key]!, onChanged: (value) => setState(() => _imageWidths[key] = value)),
+              _scaleControl(label: 'ارتفاع تصویر', value: _imageHeights[key]!, onChanged: (value) => setState(() => _imageHeights[key] = value)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : () => setState(() { _imageWidths[key] = 1.0; _imageHeights[key] = 1.0; }),
+                  icon: const Icon(Icons.restart_alt, size: 18),
+                  label: const Text('بازنشانی اندازه تصویر'),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
+  }
+
+  Widget _scaleControl({required String label, required double value, required ValueChanged<double> onChanged}) {
+    return Row(children: [
+      SizedBox(width: 92, child: Text(label)),
+      Expanded(child: Slider(value: value, min: 0.5, max: 1.5, divisions: 40, label: '${(value * 100).round()}٪', onChanged: _busy ? null : onChanged)),
+      SizedBox(width: 48, child: Text('${(value * 100).round()}٪', textAlign: TextAlign.end)),
+    ]);
   }
 
   @override
@@ -282,6 +310,10 @@ class _AdminBookMockupLayersScreenState
                                   uprightSpine: _images['uprightSpine'],
                                   stackCover: _images['stackCover'],
                                   stackSpine: _images['stackSpine'],
+                                  uprightCoverScaleX: _imageWidths['uprightCover']!, uprightCoverScaleY: _imageHeights['uprightCover']!,
+                                  uprightSpineScaleX: _imageWidths['uprightSpine']!, uprightSpineScaleY: _imageHeights['uprightSpine']!,
+                                  stackCoverScaleX: _imageWidths['stackCover']!, stackCoverScaleY: _imageHeights['stackCover']!,
+                                  stackSpineScaleX: _imageWidths['stackSpine']!, stackSpineScaleY: _imageHeights['stackSpine']!,
                                   rtl: _rtl,
                                 ),
                               ),
