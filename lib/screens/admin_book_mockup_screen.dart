@@ -304,7 +304,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   onChanged: (v) { if (v != null) setState(() => _background = v); },
                 ),
               ]),
-            )),;
+            ));
                 final previewCard = Card(elevation: 0, color: colors.surfaceContainerHighest.withOpacity(.55),
               child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
                 const Text('۶. پیش‌نمایش سه‌بعدی قابل چرخش', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -363,7 +363,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   label: Text(_busy ? 'در حال ساخت PNG...' : 'ذخیره خروجی PNG'),
                 ),
                 if (_message != null) ...[const SizedBox(height: 12), SelectableText(_message!, textAlign: TextAlign.center)],
-              ]))),;
+               ])));
                 final previewDescription = const Padding(padding: EdgeInsets.only(top: 12), child: Text(
               'مدل با مختصات سه‌بعدی، دوربین پرسپکتیو و سطوح مستقل جلد، عطف، پشت جلد و صفحات رندر می‌شود. تصویر جلد بدون کشیدگی یا برش روی سطح جلو نگاشت می‌شود.',
               textAlign: TextAlign.center)),;
