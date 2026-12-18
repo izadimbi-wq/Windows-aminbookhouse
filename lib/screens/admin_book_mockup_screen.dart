@@ -497,7 +497,10 @@ class _Book3DPainter extends CustomPainter {
         }
       }
     }
-    _pageLines(canvas, books);
+    // Do not paint page-edge hatching as a final global overlay.
+    // The projected lines crossed the visible front-cover polygons on both
+    // upright and horizontal books. The page block remains defined by its
+    // solid side faces; keeping this overlay disabled prevents cover hatching.
   }
 
   double _averageDepth(List<_P3> p) => p.fold<double>(0, (s, v) => s + v.depth) / p.length;
