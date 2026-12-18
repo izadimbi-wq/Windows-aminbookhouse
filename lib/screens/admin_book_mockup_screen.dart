@@ -427,7 +427,7 @@ class _Book3DPainter extends CustomPainter {
       final base = Color.lerp(
         const Color(0xFF211F1D),
         const Color(0xFF75685B),
-        shade.clamp(0.0, 1.0),
+        shade.clamp(0.0, 1.0).toDouble(),
       )!;
       faces.add(_Face3([
         point(t1, -halfHeight),
