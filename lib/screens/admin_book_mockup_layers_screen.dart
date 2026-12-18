@@ -426,7 +426,7 @@ class _AdminBookMockupLayersScreenState
             Text(widget.hardcover ? 'پیش‌نمایش چهارلایه جلد سخت' : 'پیش‌نمایش چهارلایه',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               widget.hardcover
                   ? 'چهار کتاب با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ تصاویر چهار سطح مستقل باقی می‌مانند.'
                   : 'سه کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
