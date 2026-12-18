@@ -407,9 +407,9 @@ class _Book3DPainter extends CustomPainter {
     // the separate covers, page blocks and rounded spines in the silhouette.
     final stackGap = math.max(.35, d * .008).toDouble();
     final offsets = <(double x, double z, double yaw)>[
-      (-w * .045, h * .035, -.035), // bottom book
-      ( w * .050, -h * .025, .045), // middle book
-      (-w * .020, h * .045, -.025), // top book
+      (-w * .055, h * .045, -.050), // bottom book
+      ( w * .070, -h * .040, .065), // middle book
+      (-w * .025, h * .055, -.030), // top book
     ];
 
     if (scene == 1) {
