@@ -9,6 +9,7 @@ import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_screen.dart';
 import 'admin_book_mockup_layers_screen.dart';
+import 'admin_hardcover_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
 import 'admin_audio_workshop_screen.dart';
 import 'book_attachment_management_screen.dart';
@@ -269,6 +270,14 @@ class _AdminDashboardScreenState
     );
   }
 
+  void _openHardcoverMockup() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminHardcoverMockupScreen(),
+      ),
+    );
+  }
+
   void _openEpubWorkshop() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -319,6 +328,15 @@ void _openAttachmentManagement() {
                 onTap: () {
                   Navigator.pop(dialogContext);
                   _openBookMockupLayers();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_motion_rounded),
+                title: const Text('Hardcover Book Mockup'),
+                subtitle: const Text('Dedicated workshop for hard-cover book mockups.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openHardcoverMockup();
                 },
               ),
               ListTile(
