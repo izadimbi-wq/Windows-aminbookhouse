@@ -313,12 +313,12 @@ void _openAttachmentManagement() {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.auto_awesome_rounded),
-                title: const Text('Book Cover Mockup'),
-                subtitle: const Text('Create book cover mockup images.'),
+                leading: const Icon(Icons.auto_awesome_motion_rounded),
+                title: const Text('Hardcover Book Mockup'),
+                subtitle: const Text('Dedicated workshop for hard-cover book mockups.'),
                 onTap: () {
                   Navigator.pop(dialogContext);
-                  _openBookMockup();
+                  _openHardcoverMockup();
                 },
               ),
               ListTile(
@@ -328,15 +328,6 @@ void _openAttachmentManagement() {
                 onTap: () {
                   Navigator.pop(dialogContext);
                   _openBookMockupLayers();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.auto_awesome_motion_rounded),
-                title: const Text('Hardcover Book Mockup'),
-                subtitle: const Text('Dedicated workshop for hard-cover book mockups.'),
-                onTap: () {
-                  Navigator.pop(dialogContext);
-                  _openHardcoverMockup();
                 },
               ),
               ListTile(
