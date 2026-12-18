@@ -563,6 +563,10 @@ class _Book3DPainter extends CustomPainter {
         front,
         const Color(0xFF302B27),
         texture: true,
+        // The cover artwork should meet the physical edges cleanly.
+        // Do not stroke the texture polygon: the 1.1 px dark outline caused
+        // the same hairline artifact previously removed from the spine.
+        stroke: false,
         textureImage: b.flat ? stackCover : uprightCover,
         textureScaleX: b.flat ? stackCoverScaleX : uprightCoverScaleX,
         textureScaleY: b.flat ? stackCoverScaleY : uprightCoverScaleY,
