@@ -209,15 +209,15 @@ class _BookAttachmentManagementScreenState
       if (book.totalFiles == 0) continue;
 
       final issuePaths = book.issues
-          .map((issue) => issue.filePath.replaceAll('\\\\', '/').toLowerCase())
+          .map((issue) => issue.filePath.replaceAll('\\', '/').toLowerCase())
           .toSet();
       final duplicatePaths = book.duplicateFiles
-          .map((file) => file.sourcePath.replaceAll('\\\\', '/').toLowerCase())
+          .map((file) => file.sourcePath.replaceAll('\\', '/').toLowerCase())
           .toSet();
 
       for (final attachment in book.attachments) {
         final path = attachment.sourcePath
-            .replaceAll('\\\\', '/')
+            .replaceAll('\\', '/')
             .toLowerCase();
         if (issuePaths.contains(path) || duplicatePaths.contains(path)) {
           continue;
