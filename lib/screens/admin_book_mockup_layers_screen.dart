@@ -334,128 +334,220 @@ class _FourLayerPainter extends CustomPainter {
   final ui.Image? stackSpine;
   final bool rtl;
 
-  static const _outline = Color(0xAA29231F);
-  static const _paper = Color(0xFFE9E0D1);
+  static const _ink = Color(0x88312620);
+  static const _paper = Color(0xFFE9E1D4);
+  static const _paperShade = Color(0xFFBFB4A3);
 
   @override
   void paint(Canvas canvas, Size size) {
-    // All coordinates are authored in a 760 × 540 transparent scene.
+    // The scene is deliberately drawn as volumes, not as four flat polygons.
     final shadow = Paint()
-      ..color = const Color(0x66000000)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
-    canvas.drawOval(
-      const Rect.fromLTWH(112, 414, 550, 76),
-      shadow,
-    );
+      ..color = const Color(0x55000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 17);
+    canvas.drawOval(const Rect.fromLTWH(105, 424, 565, 64), shadow);
 
-    // Bottom, middle and top horizontal books. The same two horizontal
-    // textures are reused on these three books; the two upright textures
-    // remain entirely independent from them.
-    _drawHorizontalBook(canvas, 0, 0);
-    _drawHorizontalBook(canvas, 1, 0);
-    _drawHorizontalBook(canvas, 2, 0);
-
-    // Upright volume is drawn last so it visually rests on the top book.
+    // Draw from the bottom book upwards so every volume has a real overlap.
+    _drawHorizontalBook(canvas, 0);
+    _drawHorizontalBook(canvas, 1);
+    _drawHorizontalBook(canvas, 2);
     _drawUprightBook(canvas);
   }
 
-  void _drawHorizontalBook(Canvas canvas, int index, double ignored) {
-    final y = 332.0 - index * 34.0;
-    final dx = <double>[-18, 20, -4][index];
-    final cover = <Offset>[
-      Offset(155 + dx, y - 92),
-      Offset(510 + dx, y - 116),
-      Offset(606 + dx, y - 58),
-      Offset(248 + dx, y - 30),
-    ];
-    final spine = <Offset>[
-      Offset(248 + dx, y - 30),
-      Offset(606 + dx, y - 58),
-      Offset(606 + dx, y - 38),
-      Offset(248 + dx, y - 10),
-    ];
-    final outer = <Offset>[
-      Offset(155 + dx, y - 92),
-      Offset(248 + dx, y - 30),
-      Offset(248 + dx, y - 10),
-      Offset(155 + dx, y - 72),
-    ];
+  void _drawHorizontalBook(Canvas canvas, int index) {
+    final lift = index * 31.0;
+    final shift = <double>[-17, 18, -3][index];
 
-    _surface(canvas, cover, stackCover, const Color(0xFF67594D));
-    _surface(canvas, spine, stackSpine, const Color(0xFF4A3C32));
-    _surface(canvas, outer, null, _paper);
-    _stroke(canvas, cover);
-    _stroke(canvas, spine);
-    _stroke(canvas, outer);
-    _pageEdge(canvas, Offset(248 + dx, y - 10), Offset(606 + dx, y - 38));
+    // Top board: a shallow perspective plane with gently softened corners.
+    final a = Offset(145 + shift, 270 - lift);
+    final b = Offset(500 + shift, 244 - lift);
+    final c = Offset(620 + shift, 310 - lift);
+    final d = Offset(263 + shift, 341 - lift);
+
+    // The page block is visible beneath the fore-edge and has its own bevel.
+    final pagePath = Path()
+      ..moveTo(d.dx, d.dy)
+      ..lineTo(c.dx, c.dy)
+      ..lineTo(c.dx, c.dy + 20)
+      ..quadraticBezierTo(
+        (c.dx + d.dx) / 2 + 5, (c.dy + d.dy) / 2 + 23,
+        d.dx, d.dy + 20,
+      )
+      ..close();
+    canvas.drawPath(pagePath, Paint()..color = _paperShade);
+    canvas.drawPath(
+      pagePath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = _ink,
+    );
+
+    // Fine page lines follow the perspective of the fore-edge.
+    final linePaint = Paint()
+      ..color = const Color(0x668D8273)
+      ..strokeWidth = .75;
+    for (var i = 1; i < 17; i++) {
+      final t = i / 17;
+      final p = Offset.lerp(d, c, t)!;
+      canvas.drawLine(
+        Offset(p.dx, p.dy + 3.0),
+        Offset(p.dx, p.dy + 16.0),
+        linePaint,
+      );
+    }
+
+    final coverPath = Path()
+      ..moveTo(a.dx + 5, a.dy + 1)
+      ..quadraticBezierTo(a.dx, a.dy - 2, a.dx + 9, a.dy - 3)
+      ..lineTo(b.dx - 8, b.dy - 2)
+      ..quadraticBezierTo(b.dx + 3, b.dy - 1, b.dx + 5, b.dy + 6)
+      ..lineTo(c.dx - 3, c.dy - 4)
+      ..quadraticBezierTo(c.dx + 3, c.dy + 1, c.dx - 3, c.dy + 8)
+      ..lineTo(d.dx + 6, d.dy + 4)
+      ..quadraticBezierTo(d.dx - 3, d.dy + 1, d.dx + 5, d.dy - 6)
+      ..close();
+    _texturedQuad(canvas, [a, b, c, d], coverPath, stackCover,
+        const Color(0xFF665447));
+
+    // The spine is a rounded, curved volume, not a rectangular strip.
+    final spinePath = Path()
+      ..moveTo(d.dx + 2, d.dy + 2)
+      ..quadraticBezierTo(
+        (d.dx + c.dx) / 2, (d.dy + c.dy) / 2 + 8,
+        c.dx - 2, c.dy + 1,
+      )
+      ..lineTo(c.dx - 2, c.dy + 20)
+      ..quadraticBezierTo(
+        (d.dx + c.dx) / 2, (d.dy + c.dy) / 2 + 28,
+        d.dx + 1, d.dy + 20,
+      )
+      ..close();
+    _surfacePath(canvas, spinePath, stackSpine, const Color(0xFF46372E));
+    _strokePath(canvas, coverPath, 1.3);
+    _strokePath(canvas, spinePath, 1.15);
+
+    // Soft reflected light along the rounded spine gives it a curved profile.
+    final spineHighlight = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0x33FFFFFF);
+    final highlight = Path()
+      ..moveTo(d.dx + 7, d.dy + 4)
+      ..quadraticBezierTo(
+        (d.dx + c.dx) / 2, (d.dy + c.dy) / 2 + 10,
+        c.dx - 8, c.dy + 3,
+      );
+    canvas.drawPath(highlight, spineHighlight);
+    _drawPageCorner(canvas, d, c);
   }
 
   void _drawUprightBook(Canvas canvas) {
-    // The upright volume is planted on the top horizontal book. Its
-    // top edge is shifted right and its lower edge leans slightly left,
-    // creating a visible three-quarter standing pose.
+    // Mirrored layouts preserve the binding direction while keeping the book
+    // planted on the top cover. Its top recedes and the lower edge leans back.
     final front = rtl
         ? const <Offset>[
-            Offset(390, 35),
-            Offset(540, 72),
-            Offset(520, 215),
-            Offset(370, 185),
+            Offset(380, 46), Offset(532, 78),
+            Offset(516, 245), Offset(365, 211),
           ]
         : const <Offset>[
-            Offset(360, 72),
-            Offset(510, 35),
-            Offset(490, 185),
-            Offset(340, 215),
+            Offset(368, 78), Offset(520, 46),
+            Offset(535, 211), Offset(383, 245),
           ];
     final spine = rtl
         ? const <Offset>[
-            Offset(360, 55),
-            Offset(390, 35),
-            Offset(370, 185),
-            Offset(340, 205),
+            Offset(346, 68), Offset(380, 46),
+            Offset(365, 211), Offset(333, 232),
           ]
         : const <Offset>[
-            Offset(510, 35),
-            Offset(540, 55),
-            Offset(520, 205),
-            Offset(490, 185),
-          ];
-    // Bottom board thickness follows the plane of the upper horizontal
-    // book so the standing book visibly rests on it.
-    final pageEdge = rtl
-        ? const <Offset>[
-            Offset(340, 205),
-            Offset(370, 185),
-            Offset(520, 215),
-            Offset(490, 240),
-          ]
-        : const <Offset>[
-            Offset(340, 215),
-            Offset(490, 185),
-            Offset(520, 205),
-            Offset(370, 240),
+            Offset(520, 46), Offset(554, 68),
+            Offset(567, 232), Offset(535, 211),
           ];
 
-    _surface(canvas, pageEdge, null, _paper);
-    _surface(canvas, spine, uprightSpine, const Color(0xFF4A3C32));
-    _surface(canvas, front, uprightCover, const Color(0xFF67594D));
-    _stroke(canvas, pageEdge);
-    _stroke(canvas, spine);
-    _stroke(canvas, front);
+    // Bottom board thickness touches the top book and casts a contact shadow.
+    final bottom = rtl
+        ? const <Offset>[
+            Offset(333, 232), Offset(365, 211),
+            Offset(516, 245), Offset(486, 266),
+          ]
+        : const <Offset>[
+            Offset(383, 245), Offset(535, 211),
+            Offset(567, 232), Offset(416, 266),
+          ];
+    final contact = Paint()
+      ..color = const Color(0x66000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawOval(const Rect.fromLTWH(335, 235, 220, 32), contact);
+
+    final bottomPath = _roundedQuad(bottom, 3.5);
+    _surfacePath(canvas, bottomPath, null, _paperShade);
+
+    final spinePath = _roundedQuad(spine, 5);
+    _surfacePath(canvas, spinePath, uprightSpine, const Color(0xFF46372E));
+
+    final frontPath = _roundedQuad(front, 5);
+    _texturedQuad(canvas, front, frontPath, uprightCover,
+        const Color(0xFF665447));
+
+    // Subtle page-block striations and edge highlights make the board legible.
+    final edge = Paint()
+      ..color = const Color(0x668D8273)
+      ..strokeWidth = .8;
+    for (var i = 1; i < 12; i++) {
+      final t = i / 12;
+      final p = Offset.lerp(bottom[0], bottom[3], t)!;
+      canvas.drawLine(p, p + const Offset(2, 4), edge);
+    }
+    _strokePath(canvas, bottomPath, 1.2);
+    _strokePath(canvas, spinePath, 1.25);
+    _strokePath(canvas, frontPath, 1.3);
+
+    final gloss = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0x30FFFFFF);
+    final glossPath = Path()
+      ..moveTo(front[0].dx + 9, front[0].dy + 8)
+      ..quadraticBezierTo(
+        (front[0].dx + front[1].dx) / 2,
+        (front[0].dy + front[1].dy) / 2 - 1,
+        front[1].dx - 10,
+        front[1].dy + 9,
+      );
+    canvas.drawPath(glossPath, gloss);
   }
 
-  void _surface(
+  Path _roundedQuad(List<Offset> p, double radius) {
+    final path = Path();
+    for (var i = 0; i < p.length; i++) {
+      final current = p[i];
+      final previous = p[(i + p.length - 1) % p.length];
+      final next = p[(i + 1) % p.length];
+      final before = Offset.lerp(current, previous, radius / 24)!;
+      final after = Offset.lerp(current, next, radius / 24)!;
+      if (i == 0) {
+        path.moveTo(before.dx, before.dy);
+      } else {
+        path.lineTo(before.dx, before.dy);
+      }
+      path.quadraticBezierTo(current.dx, current.dy, after.dx, after.dy);
+    }
+    path.close();
+    return path;
+  }
+
+  void _texturedQuad(
     Canvas canvas,
     List<Offset> points,
+    Path clip,
     ui.Image? image,
     Color fallback,
   ) {
-    final path = Path()..addPolygon(points, true);
     if (image == null) {
-      canvas.drawPath(path, Paint()..color = fallback);
+      canvas.drawPath(clip, Paint()..color = fallback);
       return;
     }
-
     final w = image.width.toDouble();
     final h = image.height.toDouble();
     final vertices = ui.Vertices(
@@ -465,12 +557,8 @@ class _FourLayerPainter extends CustomPainter {
         points[0], points[2], points[3],
       ],
       textureCoordinates: [
-        const Offset(0, 0),
-        Offset(w, 0),
-        Offset(w, h),
-        const Offset(0, 0),
-        Offset(w, h),
-        Offset(0, h),
+        const Offset(0, 0), Offset(w, 0), Offset(w, h),
+        const Offset(0, 0), Offset(w, h), Offset(0, h),
       ],
     );
     final shader = ui.ImageShader(
@@ -485,36 +573,56 @@ class _FourLayerPainter extends CustomPainter {
       ]),
     );
     canvas.save();
+    canvas.clipPath(clip);
+    canvas.drawVertices(vertices, ui.BlendMode.srcOver, Paint()..shader = shader);
+    canvas.restore();
+  }
+
+  void _surfacePath(
+    Canvas canvas,
+    Path path,
+    ui.Image? image,
+    Color fallback,
+  ) {
+    canvas.drawPath(path, Paint()..color = fallback);
+    if (image == null) return;
+    final bounds = path.getBounds();
+    final src = Rect.fromLTWH(
+      0, 0, image.width.toDouble(), image.height.toDouble(),
+    );
+    final dst = bounds;
+    canvas.save();
     canvas.clipPath(path);
-    canvas.drawVertices(
-      vertices,
-      ui.BlendMode.srcOver,
-      Paint()..shader = shader,
+    canvas.drawImageRect(
+      image,
+      src,
+      dst,
+      Paint()..filterQuality = FilterQuality.high,
     );
     canvas.restore();
   }
 
-  void _stroke(Canvas canvas, List<Offset> points) {
-    final path = Path()..addPolygon(points, true);
+  void _strokePath(Canvas canvas, Path path, double width) {
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = _outline,
+        ..strokeWidth = width
+        ..strokeJoin = StrokeJoin.round
+        ..color = _ink,
     );
   }
 
-  void _pageEdge(Canvas canvas, Offset a, Offset b) {
-    final paint = Paint()
-      ..color = const Color(0x55A99D8A)
-      ..strokeWidth = .8;
-    for (var i = 1; i < 13; i++) {
-      final t = i / 13;
-      final start = Offset.lerp(a, b, t)!;
-      final end = start + const Offset(0, 3.5);
-      canvas.drawLine(start, end, paint);
-    }
+  void _drawPageCorner(Canvas canvas, Offset left, Offset right) {
+    final p = Paint()
+      ..color = const Color(0x55FFFFFF)
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(left.dx + 5, left.dy + 9),
+      Offset(right.dx - 5, right.dy + 9),
+      p,
+    );
   }
 
   @override
