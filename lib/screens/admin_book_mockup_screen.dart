@@ -443,10 +443,10 @@ class _Book3DPainter extends CustomPainter {
     final vertices = ui.Vertices(ui.VertexMode.triangles,
       [p0,p1,p2,p0,p2,p3],
       textureCoordinates: [
-        Offset(0,cover.height.toDouble()), Offset(cover.width.toDouble(),cover.height.toDouble()),
-        Offset(cover.width.toDouble(),0),
-        Offset(0,cover.height.toDouble()), Offset(cover.width.toDouble(),0),
-        const Offset(0,0),
+        Offset(0, 0), Offset(cover.width.toDouble(), 0),
+        Offset(cover.width.toDouble(), cover.height.toDouble()),
+        Offset(0, 0), Offset(cover.width.toDouble(), cover.height.toDouble()),
+        Offset(0, cover.height.toDouble()),
       ]);
     final shader = ui.ImageShader(cover, ui.TileMode.clamp, ui.TileMode.clamp,
       Float64List.fromList([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
