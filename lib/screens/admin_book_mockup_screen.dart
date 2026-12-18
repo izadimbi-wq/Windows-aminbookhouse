@@ -16,9 +16,11 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   final _previewKey = GlobalKey();
   final _spine = TextEditingController(text: '1.20');
   final _pages = TextEditingController(text: '200');
+  final _width = TextEditingController(text: '14.0');
+  final _height = TextEditingController(text: '21.0');
   ui.Image? _cover;
   String _fileName = 'book_mockup';
-  bool _rtl = true, _busy = false;
+  bool _rtl = true, _busy = false, _realistic = true;
   String _cut = 'roqei';
   int _scene = 2, _background = 0;
   double _yaw = -0.65, _pitch = 0.34;
@@ -29,9 +31,14 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
     'paltoei': (label: 'پالتویی', width: 12, height: 19),
     'roqei': (label: 'رقعی', width: 14, height: 21),
     'vaziri': (label: 'وزیری', width: 17, height: 24),
+    'custom': (label: 'سفارشی', width: 14, height: 21),
   };
-  double get _w => _cuts[_cut]!.width;
-  double get _h => _cuts[_cut]!.height;
+  double get _w => _cut == 'custom'
+      ? (double.tryParse(_width.text.trim().replaceAll(',', '.')) ?? 14).clamp(5, 60).toDouble()
+      : _cuts[_cut]!.width;
+  double get _h => _cut == 'custom'
+      ? (double.tryParse(_height.text.trim().replaceAll(',', '.')) ?? 21).clamp(5, 90).toDouble()
+      : _cuts[_cut]!.height;
   double get _d {
     final value = double.tryParse(_spine.text.trim().replaceAll(',', '.'));
     return value == null || !value.isFinite ? 1.2 : value.clamp(.2, 5).toDouble();
@@ -42,7 +49,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   };
 
   @override
-  void dispose() { _spine.dispose(); _pages.dispose(); _cover?.dispose(); super.dispose(); }
+  void dispose() { _spine.dispose(); _pages.dispose(); _width.dispose(); _height.dispose(); _cover?.dispose(); super.dispose(); }
 
   Future<void> _pickCover() async {
     final result = await FilePicker.platform.pickFiles(
@@ -95,8 +102,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
         }),
         child: CustomPaint(painter: _Book3DPainter(
           cover: _cover!, rtl: _rtl, scene: _scene, background: _bg,
-          transparent: _background == 0, widthCm: _w, heightCm: _h,
-          spineCm: _d, yaw: _yaw, pitch: _pitch,
+          transparent: _background == 0, realistic: _realistic,
+          widthCm: _w, heightCm: _h, spineCm: _d, yaw: _yaw, pitch: _pitch,
         )),
       ),
     ),
@@ -135,7 +142,13 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     decoration: const InputDecoration(labelText: 'قطع کتاب', border: OutlineInputBorder()),
                     items: _cuts.entries.map((e) => DropdownMenuItem(value: e.key,
                       child: Text(e.value.label + ' (' + e.value.width.toString() + ' × ' + e.value.height.toString() + ' cm)'))).toList(),
-                    onChanged: (v) { if (v != null) setState(() => _cut = v); },
+                    onChanged: (v) { if (v != null) setState(() {
+                      _cut = v;
+                      if (v != 'custom') {
+                        _width.text = _cuts[v]!.width.toString();
+                        _height.text = _cuts[v]!.height.toString();
+                      }
+                    }); },
                   );
                   final spine = _field('ضخامت واقعی عطف', _spine, 'cm', changed: (_) => setState(() {}));
                   final pages = _field('تعداد صفحات', _pages, 'صفحه');
@@ -146,11 +159,27 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 const SizedBox(height: 10),
                 Text('ابعاد: ' + _w.toStringAsFixed(1) + ' × ' + _h.toStringAsFixed(1) + ' سانتی‌متر | عطف: ' + _d.toStringAsFixed(2) + ' سانتی‌متر'),
                 const Text('ضخامت عطف مستقیماً در عمق هندسی کتاب اعمال می‌شود؛ تعداد صفحات جایگزین اندازه‌گیری عطف نیست.', style: TextStyle(fontSize: 12)),
+                const SizedBox(height: 12),
+                LayoutBuilder(builder: (context, c) {
+                  final width = _field('عرض کتاب', _width, 'cm', changed: (_) => setState(() => _cut = 'custom'));
+                  final height = _field('ارتفاع کتاب', _height, 'cm', changed: (_) => setState(() => _cut = 'custom'));
+                  if (c.maxWidth < 650) return Column(children: [width, const SizedBox(height: 12), height]);
+                  return Row(children: [Expanded(child: width), const SizedBox(width: 12), Expanded(child: height)]);
+                }),
                 const Divider(height: 28),
-                const Text('۳. چیدمان موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const Text('۳. سبک موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
-                DropdownButtonFormField<int>(
-                  value: _scene, decoration: const InputDecoration(border: OutlineInputBorder()),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('واقع‌گرایانه'), icon: Icon(Icons.view_in_ar)),
+                    ButtonSegment(value: false, label: Text('ساده و سبک'), icon: Icon(Icons.layers_outlined)),
+                  ],
+                  selected: <bool>{_realistic},
+                  onSelectionChanged: (v) => setState(() => _realistic = v.first),
+                ),
+                const Divider(height: 28),
+                const Text('۴. چیدمان موکاپ',
+ decoration: const InputDecoration(border: OutlineInputBorder()),
                   items: const [
                     DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
                     DropdownMenuItem(value: 1, child: Text('سه کتاب افقی روی‌هم')),
@@ -256,12 +285,12 @@ class _Book3 {
 class _Book3DPainter extends CustomPainter {
   const _Book3DPainter({
     required this.cover, required this.rtl, required this.scene,
-    required this.background, required this.transparent,
+    required this.background, required this.transparent, required this.realistic,
     required this.widthCm, required this.heightCm, required this.spineCm,
     required this.yaw, required this.pitch,
   });
   final ui.Image cover;
-  final bool rtl, transparent;
+  final bool rtl, transparent, realistic;
   final int scene;
   final Color background;
   final double widthCm, heightCm, spineCm, yaw, pitch;
@@ -280,7 +309,7 @@ class _Book3DPainter extends CustomPainter {
     // A soft contact shadow beneath the complete stack. It is painted on
     // the transparent canvas, so the exported PNG keeps real alpha outside
     // the books and their natural shadow.
-    if (scene == 2 && books.length == 4) {
+    if (scene == 2 && books.length == 4 && realistic) {
       final bottomY = books.first.position.y - books.first.depth / 2 - .7;
       final shadowBook = _Book3(
         _V3(0, bottomY, 0), true, books.first.width + 14,
@@ -313,7 +342,7 @@ class _Book3DPainter extends CustomPainter {
         _drawTexture(canvas, points);
       } else {
         final paint = Paint()..color = item.face.color;
-        if (item.face.color == const Color(0xFF37312D)) {
+        if (realistic && item.face.color == const Color(0xFF37312D)) {
           paint.shader = ui.Gradient.linear(points.first, points.last,
             const [Color(0xFF17191D), Color(0xFF756B60), Color(0xFF252321)]);
         }
@@ -425,7 +454,9 @@ class _Book3DPainter extends CustomPainter {
     canvas.clipPath(clip);
     canvas.drawVertices(vertices, ui.BlendMode.srcOver, Paint()..shader = shader);
     canvas.restore();
-    canvas.drawPath(clip, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1..color = Colors.black.withOpacity(.28));
+    if (realistic) {
+      canvas.drawPath(clip, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1..color = Colors.black.withOpacity(.28));
+    }
   }
 
   double _len(Offset a, Offset b) => math.sqrt(math.pow(a.dx-b.dx,2) + math.pow(a.dy-b.dy,2));
@@ -446,7 +477,7 @@ class _Book3DPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _Book3DPainter old) =>
     old.cover != cover || old.rtl != rtl || old.scene != scene ||
-    old.background != background || old.transparent != transparent ||
+    old.background != background || old.transparent != transparent || old.realistic != realistic ||
     old.widthCm != widthCm || old.heightCm != heightCm ||
     old.spineCm != spineCm || old.yaw != yaw || old.pitch != pitch;
 }
