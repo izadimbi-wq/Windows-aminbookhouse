@@ -145,7 +145,7 @@ class _AdminBookMockupLayersScreenState
           image.dispose();
         }
         if (outputBytes.lengthInBytes <= _maxOutputMb * 1024 * 1024) break;
-        usedPixelRatio = (usedPixelRatio - 0.25).clamp(0.5, 3.0);
+        usedPixelRatio = (usedPixelRatio - 0.25).clamp(0.5, 3.0).toDouble();
       }
       if (outputBytes == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
       await FileSaver.instance.saveFile(
