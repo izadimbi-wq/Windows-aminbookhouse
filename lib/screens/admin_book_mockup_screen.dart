@@ -604,6 +604,9 @@ class _Book3DPainter extends CustomPainter {
       return _V3(x, y, z);
     }
 
+    final horizontalScale = textureScaleX.clamp(0.1, 2.0).toDouble();
+    final activeStart = (1 - horizontalScale) / 2;
+    final activeEnd = activeStart + horizontalScale;
     for (var i = 0; i < segments; i++) {
       final t0 = i / segments;
       final t1 = (i + 1) / segments;
@@ -617,25 +620,38 @@ class _Book3DPainter extends CustomPainter {
         Color.lerp(coverBackground, Colors.white, .18)!,
         light.clamp(0.0, 1.0).toDouble(),
       )!;
+      final overlapStart = math.max(t0, activeStart).toDouble();
+      final overlapEnd = math.min(t1, activeEnd).toDouble();
+      // Keep the curved spine fully covered by its sampled base colour.
       faces.add(_Face3([
         point(t1, -halfHeight),
         point(t0, -halfHeight),
         point(t0, halfHeight),
         point(t1, halfHeight),
-      ],
-        base,
-        texture: textureImage != null,
+      ], base));
+      if (textureImage == null || overlapEnd <= overlapStart) continue;
+
+      // Scale the artwork across the whole curved spine, not separately
+      // inside each tiny segment. This keeps the printed image continuous.
+      final sourceLeft = textureImage.width *
+          (1 - (overlapEnd - activeStart) / horizontalScale);
+      final sourceRight = textureImage.width *
+          (1 - (overlapStart - activeStart) / horizontalScale);
+      faces.add(_Face3([
+        point(overlapEnd, -halfHeight),
+        point(overlapStart, -halfHeight),
+        point(overlapStart, halfHeight),
+        point(overlapEnd, halfHeight),
+      ], base,
+        texture: true,
         textureImage: textureImage,
-        textureScaleX: textureScaleX,
         textureScaleY: textureScaleY,
-        textureSource: textureImage == null
-            ? null
-            : Rect.fromLTWH(
-                textureImage.width * (1 - t1),
-                0,
-                textureImage.width * (t1 - t0),
-                textureImage.height.toDouble(),
-              ),
+        textureSource: Rect.fromLTWH(
+          sourceLeft,
+          0,
+          sourceRight - sourceLeft,
+          textureImage.height.toDouble(),
+        ),
       ));
     }
     return faces;
