@@ -199,18 +199,36 @@ class _BookAttachmentManagementScreenState
 
   List<BookAttachment> _getUploadableAttachments() {
     final result = _result;
-    if (result == null || result.globalIssues.isNotEmpty) return [];
+    if (result == null) return [];
 
-    final booksWithFiles = result.books
-        .where((book) => book.totalFiles > 0)
-        .toList();
+    // Keep eligibility file-specific: one unrelated scan issue or one
+    // blocked book must not hide verified attachments from other books.
+    final uploadable = <BookAttachment>[];
 
-    if (booksWithFiles.isEmpty ||
-        booksWithFiles.any((book) => !book.canUpload)) {
-      return [];
+    for (final book in result.books) {
+      if (book.totalFiles == 0) continue;
+
+      final issuePaths = book.issues
+          .map((issue) => issue.filePath.replaceAll('\\', '/').toLowerCase())
+          .toSet();
+      final duplicatePaths = book.duplicateFiles
+          .map((file) => file.sourcePath.replaceAll('\\', '/').toLowerCase())
+          .toSet();
+
+      for (final attachment in book.attachments) {
+        final path = attachment.sourcePath
+            .replaceAll('\\', '/')
+            .toLowerCase();
+        if (issuePaths.contains(path) || duplicatePaths.contains(path)) {
+          continue;
+        }
+        // Attachments in the preview are present only after integrity
+        // verification, so the remaining files are safe candidates.
+        uploadable.add(attachment);
+      }
     }
 
-    return booksWithFiles.expand((book) => book.attachments).toList();
+    return uploadable;
   }
 
   Future<void> _uploadVerifiedFiles() async {
@@ -219,7 +237,7 @@ class _BookAttachmentManagementScreenState
     final attachments = _getUploadableAttachments();
     if (attachments.isEmpty) {
       setState(() {
-        _error = 'Upload is blocked. Run a fresh scan and resolve all file issues and duplicates first.';
+        _error = 'No verified, non-duplicate attachments are ready to upload. Review the scan results and run the scan again after correcting files.';
       });
       return;
     }
@@ -724,8 +742,8 @@ class _BookAttachmentManagementScreenState
           ),
           const SizedBox(height: 6),
           const Text(
-            'Only fully verified files are eligible. Existing files are not overwritten. '
-            'Books with scan errors or duplicate content must be reviewed first.',
+            'Only verified, non-duplicate files are eligible. Existing repository files are never overwritten. '
+            'Files with issues remain excluded without blocking other verified files.',
             style: TextStyle(fontSize: 12),
           ),
         ],
