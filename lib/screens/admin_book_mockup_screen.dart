@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 class AdminBookMockupScreen extends StatefulWidget {
-  const AdminBookMockupScreen({super.key});
+  const AdminBookMockupScreen({super.key, this.hardcoverOnly = false});
+
+  final bool hardcoverOnly;
   @override
   State<AdminBookMockupScreen> createState() => _AdminBookMockupScreenState();
 }
@@ -30,6 +32,12 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   double _stackYaw = -0.65, _stackPitch = 0.34;
   bool _adjustingUpright = true;
   String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    _hardcover = widget.hardcoverOnly;
+  }
 
   static const Map<String, ({String label, double width, double height})> _cuts = {
     'pocket': (label: 'جیبی', width: 11, height: 15),
