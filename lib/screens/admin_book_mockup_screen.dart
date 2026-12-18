@@ -366,7 +366,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                ])));
                 final previewDescription = const Padding(padding: EdgeInsets.only(top: 12), child: Text(
               'مدل با مختصات سه‌بعدی، دوربین پرسپکتیو و سطوح مستقل جلد، عطف، پشت جلد و صفحات رندر می‌شود. تصویر جلد بدون کشیدگی یا برش روی سطح جلو نگاشت می‌شود.',
-              textAlign: TextAlign.center)),;
+              textAlign: TextAlign.center));
                 final previewPanel = Column(
                   children: [
                     Expanded(child: previewCard),
