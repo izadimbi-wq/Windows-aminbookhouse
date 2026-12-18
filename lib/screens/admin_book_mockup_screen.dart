@@ -313,10 +313,15 @@ class _Face3 {
   final bool texture;
 }
 class _Book3 {
-  const _Book3(this.position, this.flat, this.width, this.height, this.depth);
+  const _Book3(
+    this.position, this.flat, this.width, this.height, this.depth, {
+    this.localYaw = 0,
+  });
   final _V3 position;
   final bool flat;
   final double width, height, depth;
+  // A small per-book yaw gives each volume its own natural, staggered pose.
+  final double localYaw;
 }
 
 class _Book3DPainter extends CustomPainter {
@@ -397,25 +402,42 @@ class _Book3DPainter extends CustomPainter {
   List<_Book3> _books() {
     final w = widthCm * 10, h = heightCm * 10, d = spineCm * 10;
     if (scene == 0) return [_Book3(const _V3(0, -8, 0), false, w, h, d)];
-    if (scene == 1) {
-      return List.generate(
-        3,
-        (i) => _Book3(_V3(0, -42 + i * (d + 1), 0), true, w, h, d),
-      );
-    }
-    // Center the three horizontal books around the origin. Rotating each
-    // book by -90 degrees around X makes its thickness (d) the vertical
-    // stacking axis and its long edge (h) the front-to-back axis.
+    // Three volumes are deliberately staggered rather than aligned like
+    // identical boxes. Small individual yaw differences and offsets expose
+    // the separate covers, page blocks and rounded spines in the silhouette.
     final stackGap = math.max(.35, d * .008).toDouble();
+    final offsets = <(double x, double z, double yaw)>[
+      (-w * .045, h * .035, -.035), // bottom book
+      ( w * .050, -h * .025, .045), // middle book
+      (-w * .020, h * .045, -.025), // top book
+    ];
+
+    if (scene == 1) {
+      return [
+        for (var i = 0; i < 3; i++)
+          _Book3(
+            _V3(offsets[i].$1, -42 + i * (d + stackGap), offsets[i].$2),
+            true, w, h, d, localYaw: offsets[i].$3,
+          ),
+      ];
+    }
+
+    // The top volume is the support plane for the upright book. Match its
+    // horizontal centre so the upright book sits naturally on the staggered pile.
     final stackTop = 1.5 * d + stackGap;
     final uprightCenterY = stackTop + h / 2;
+    final topOffset = offsets[2];
 
     return [
       for (var i = 0; i < 3; i++)
-        _Book3(_V3(0, (i - 1) * (d + stackGap), 0), true, w, h, d),
-      // The upright book is centered over the stack and its bottom face
-      // rests exactly on the upper surface of the third horizontal book.
-      _Book3(_V3(0, uprightCenterY, 0), false, w, h, d),
+        _Book3(
+          _V3(offsets[i].$1, (i - 1) * (d + stackGap), offsets[i].$2),
+          true, w, h, d, localYaw: offsets[i].$3,
+        ),
+      _Book3(
+        _V3(topOffset.$1, uprightCenterY, topOffset.$2),
+        false, w, h, d,
+      ),
     ];
   }
 
@@ -484,6 +506,13 @@ class _Book3DPainter extends CustomPainter {
       const a = -math.pi / 2;
       final c = math.cos(a), s = math.sin(a);
       p = _V3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+    }
+    // Rotate each lying volume slightly around its own vertical axis before
+    // applying the camera. This creates a believable irregular stack while
+    // preserving the independent camera controls for the upright book.
+    if (b.localYaw != 0) {
+      final c = math.cos(b.localYaw), s = math.sin(b.localYaw);
+      p = _V3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
     }
     return p + b.position;
   }
