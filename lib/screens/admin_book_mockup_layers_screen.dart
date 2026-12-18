@@ -9,7 +9,12 @@ import 'package:flutter/rendering.dart';
 import 'admin_book_mockup_screen.dart';
 
 class AdminBookMockupLayersScreen extends StatefulWidget {
-  const AdminBookMockupLayersScreen({super.key});
+  const AdminBookMockupLayersScreen({
+    super.key,
+    this.hardcover = false,
+  });
+
+  final bool hardcover;
 
   @override
   State<AdminBookMockupLayersScreen> createState() =>
@@ -60,6 +65,8 @@ class _AdminBookMockupLayersScreenState
   double _widthCm = 14.5;
   double _heightCm = 21.5;
   double _spineCm = 1.5;
+  double _boardOverhangCm = 0.35;
+  double _boardThicknessCm = 0.30;
   double _maxOutputKb = 5120.0;
   final Map<String, double> _imageWidths = {for (final key in _layerInfo.keys) key: 1.0};
   final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
@@ -245,6 +252,31 @@ class _AdminBookMockupLayersScreenState
     );
   }
 
+  Widget _dimensionControl({
+    required String label,
+    required double value,
+    required double min,
+    required double max,
+    required int divisions,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Row(children: [
+      SizedBox(width: 112, child: Text(label)),
+      Expanded(child: Slider(
+        value: value,
+        min: min,
+        max: max,
+        divisions: divisions,
+        label: '${value.toStringAsFixed(2)} cm',
+        onChanged: _busy ? null : onChanged,
+      )),
+      SizedBox(width: 58, child: Text(
+        '${value.toStringAsFixed(2)} cm',
+        textAlign: TextAlign.end,
+      )),
+    ]);
+  }
+
   Widget _scaleControl({required String label, required double value, required ValueChanged<double> onChanged}) {
     return Row(children: [
       SizedBox(width: 92, child: Text(label)),
@@ -343,6 +375,38 @@ class _AdminBookMockupLayersScreenState
                 label: const Text('بازنشانی ضخامت عطف'),
               ),
             ),
+            if (widget.hardcover) ...[
+              const Divider(height: 20),
+              const Text('ساختار جلد سخت',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              _dimensionControl(
+                label: 'بیرون‌زدگی تخته',
+                value: _boardOverhangCm,
+                min: 0.1,
+                max: 0.8,
+                divisions: 14,
+                onChanged: (v) => setState(() => _boardOverhangCm = v),
+              ),
+              _dimensionControl(
+                label: 'ضخامت تخته جلد',
+                value: _boardThicknessCm,
+                min: 0.1,
+                max: 0.8,
+                divisions: 14,
+                onChanged: (v) => setState(() => _boardThicknessCm = v),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : () => setState(() {
+                    _boardOverhangCm = 0.35;
+                    _boardThicknessCm = 0.30;
+                  }),
+                  icon: const Icon(Icons.restart_alt, size: 18),
+                  label: const Text('بازنشانی ابعاد تخته جلد'),
+                ),
+              ),
+            ],
             const Divider(height: 20),
             for (final key in _layerInfo.keys) _layerCard(key),
           ],
@@ -359,12 +423,13 @@ class _AdminBookMockupLayersScreenState
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
-            const Text('پیش‌نمایش چهارلایه',
+            Text(widget.hardcover ? 'پیش‌نمایش چهارلایه جلد سخت' : 'پیش‌نمایش چهارلایه',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             const Text(
-              'سه کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ '
-              'سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
+              widget.hardcover
+                  ? 'چهار کتاب با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ تصاویر چهار سطح مستقل باقی می‌مانند.'
+                  : 'سه کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
@@ -393,6 +458,9 @@ class _AdminBookMockupLayersScreenState
                         widthCm: _widthCm,
                         heightCm: _heightCm,
                         spineCm: _spineCm,
+                        hardcover: widget.hardcover,
+                        boardOverhangCm: _boardOverhangCm,
+                        boardThicknessCm: _boardThicknessCm,
                       ),
                     ),
                   ),
@@ -448,7 +516,7 @@ class _AdminBookMockupLayersScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('کارگاه موکاپ چهارلایه'),
+        title: Text(widget.hardcover ? 'کارگاه موکاپ چهارلایه جلد سخت' : 'کارگاه موکاپ چهارلایه شومیز'),
         centerTitle: true,
       ),
       body: Directionality(
