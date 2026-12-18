@@ -563,8 +563,8 @@ class _Book3DPainter extends CustomPainter {
       final x = rtl ? -book.width / 2 : book.width / 2;
       for (var i = 1; i < 16; i++) {
         final y = -book.height / 2 + book.height * i / 16;
-        final a = _project(_cameraPoint(_world(_V3(x,y,-book.depth/2), book), book.flat));
-        final b = _project(_cameraPoint(_world(_V3(x,y,book.depth/2), book), book.flat));
+        final a = _project(_cameraPoint(_world(_V3(x,y,-book.depth/2), book), book));
+        final b = _project(_cameraPoint(_world(_V3(x,y,book.depth/2), book), book));
         canvas.drawLine(a.point, b.point, paint);
       }
     }
