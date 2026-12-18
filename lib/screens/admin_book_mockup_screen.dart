@@ -429,9 +429,13 @@ class _Book3DPainter extends CustomPainter {
     } else {
       final fit = imageRatio / faceRatio; l = (1 - fit) / 2; r = 1 - l;
     }
+    // The projected face vertices are ordered bottom-left, bottom-right,
+    // top-right, top-left in screen space. Map the source image's top edge
+    // to the upper two vertices so portrait covers (including RTL covers)
+    // are never rendered upside down.
     Offset point(double u, double v) {
-      final top = Offset.lerp(q[0], q[1], u)!;
-      final bottom = Offset.lerp(q[3], q[2], u)!;
+      final top = Offset.lerp(q[3], q[2], u)!;
+      final bottom = Offset.lerp(q[0], q[1], u)!;
       return Offset.lerp(top, bottom, v)!;
     }
     final p0 = point(l,t), p1 = point(r,t), p2 = point(r,b), p3 = point(l,b);
