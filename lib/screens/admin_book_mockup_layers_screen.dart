@@ -60,6 +60,7 @@ class _AdminBookMockupLayersScreenState
   double _widthCm = 14.5;
   double _heightCm = 21.5;
   double _spineCm = 1.5;
+  double _maxOutputMb = 5.0;
   final Map<String, double> _imageWidths = {for (final key in _layerInfo.keys) key: 1.0};
   final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
   bool _busy = false;
@@ -130,20 +131,36 @@ class _AdminBookMockupLayersScreenState
       if (object is! RenderRepaintBoundary) {
         throw StateError('پیش‌نمایش هنوز آماده نیست.');
       }
-      final image = await object.toImage(pixelRatio: 3);
-      try {
-        final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (data == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
-        await FileSaver.instance.saveFile(
-          name: _fileName + '_four_layers',
-          bytes: data.buffer.asUint8List(),
-          fileExtension: 'png',
-          mimeType: MimeType.png,
-        );
-      } finally {
-        image.dispose();
+      Uint8List? outputBytes;
+      double usedPixelRatio = 3.0;
+      // PNG keeps the transparent background. Reduce rendered pixel dimensions
+      // gradually until the requested maximum file size is met.
+      while (usedPixelRatio >= 0.5) {
+        final image = await object.toImage(pixelRatio: usedPixelRatio);
+        try {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
+          outputBytes = data.buffer.asUint8List();
+        } finally {
+          image.dispose();
+        }
+        if (outputBytes.lengthInBytes <= _maxOutputMb * 1024 * 1024) break;
+        usedPixelRatio = (usedPixelRatio - 0.25).clamp(0.5, 3.0);
       }
-      if (mounted) setState(() => _message = 'خروجی PNG چهارلایه ذخیره شد.');
+      if (outputBytes == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
+      await FileSaver.instance.saveFile(
+        name: _fileName + '_four_layers',
+        bytes: outputBytes,
+        fileExtension: 'png',
+        mimeType: MimeType.png,
+      );
+      final actualMb = outputBytes.lengthInBytes / (1024 * 1024);
+      final sizeMessage = actualMb <= _maxOutputMb
+          ? 'حجم خروجی: ${actualMb.toStringAsFixed(2)} MB'
+          : 'حداقل حجم ممکن با حفظ PNG شفاف: ${actualMb.toStringAsFixed(2)} MB؛ از سقف درخواستی بیشتر است.';
+      if (mounted) setState(() => _message =
+          'خروجی PNG چهارلایه ذخیره شد. $sizeMessage'
+          ' وضوح رندر: ${(usedPixelRatio * 100).round()}٪');
     } catch (error) {
       if (mounted) setState(() => _message = 'ذخیره‌سازی ناموفق بود: $error');
     } finally {
@@ -402,6 +419,39 @@ class _AdminBookMockupLayersScreenState
                           ),
                         ),
                         const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const SizedBox(
+                              width: 112,
+                              child: Text('حداکثر حجم خروجی'),
+                            ),
+                            Expanded(
+                              child: Slider(
+                                value: _maxOutputMb,
+                                min: 1,
+                                max: 20,
+                                divisions: 19,
+                                label: '${_maxOutputMb.round()} MB',
+                                onChanged: _busy
+                                    ? null
+                                    : (value) => setState(() => _maxOutputMb = value),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 52,
+                              child: Text(
+                                '${_maxOutputMb.round()} MB',
+                                textAlign: TextAlign.end,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Text(
+                          'در صورت نیاز، وضوح تصویر برای نزدیک‌شدن به سقف حجم کاهش می‌یابد؛ '
+                          'زمینه شفاف PNG حفظ می‌شود.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
                         FilledButton.icon(
                           onPressed: !hasAnyImage || _busy ? null : _savePng,
                           icon: _busy
