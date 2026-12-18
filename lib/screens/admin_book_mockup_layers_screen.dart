@@ -60,7 +60,7 @@ class _AdminBookMockupLayersScreenState
   double _widthCm = 14.5;
   double _heightCm = 21.5;
   double _spineCm = 1.5;
-  double _maxOutputMb = 5.0;
+  double _maxOutputKb = 5120.0;
   final Map<String, double> _imageWidths = {for (final key in _layerInfo.keys) key: 1.0};
   final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
   bool _busy = false;
@@ -144,7 +144,7 @@ class _AdminBookMockupLayersScreenState
         } finally {
           image.dispose();
         }
-        if (outputBytes.lengthInBytes <= _maxOutputMb * 1024 * 1024) break;
+        if (outputBytes.lengthInBytes <= _maxOutputKb * 1024) break;
         usedPixelRatio = (usedPixelRatio - 0.25).clamp(0.5, 3.0).toDouble();
       }
       if (outputBytes == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
@@ -413,10 +413,12 @@ class _AdminBookMockupLayersScreenState
                                   widthCm: _widthCm,
                                   heightCm: _heightCm,
                                   spineCm: _spineCm,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
+                        ),
                         ),
                         const SizedBox(height: 12),
                         Row(
@@ -427,14 +429,14 @@ class _AdminBookMockupLayersScreenState
                             ),
                             Expanded(
                               child: Slider(
-                                value: _maxOutputMb,
-                                min: 1,
-                                max: 20,
-                                divisions: 19,
-                                label: '${_maxOutputMb.round()} MB',
+                                value: _maxOutputKb,
+                                min: 100,
+                                max: 20000,
+                                divisions: 199,
+                                label: '${_maxOutputKb.round()} KB',
                                 onChanged: _busy
                                     ? null
-                                    : (value) => setState(() => _maxOutputMb = value),
+                                    : (value) => setState(() => _maxOutputKb = value),
                               ),
                             ),
                             SizedBox(
