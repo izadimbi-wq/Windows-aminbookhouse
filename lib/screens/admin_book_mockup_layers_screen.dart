@@ -391,44 +391,49 @@ class _FourLayerPainter extends CustomPainter {
   }
 
   void _drawUprightBook(Canvas canvas) {
+    // The upright volume is planted on the top horizontal book. Its
+    // top edge is shifted right and its lower edge leans slightly left,
+    // creating a visible three-quarter standing pose.
     final front = rtl
         ? const <Offset>[
-            Offset(342, 62),
-            Offset(514, 98),
-            Offset(514, 310),
-            Offset(342, 270),
+            Offset(390, 35),
+            Offset(540, 72),
+            Offset(520, 215),
+            Offset(370, 185),
           ]
         : const <Offset>[
-            Offset(310, 98),
-            Offset(482, 62),
-            Offset(482, 270),
-            Offset(310, 310),
+            Offset(360, 72),
+            Offset(510, 35),
+            Offset(490, 185),
+            Offset(340, 215),
           ];
     final spine = rtl
         ? const <Offset>[
-            Offset(310, 84),
-            Offset(342, 62),
-            Offset(342, 270),
-            Offset(310, 296),
+            Offset(360, 55),
+            Offset(390, 35),
+            Offset(370, 185),
+            Offset(340, 205),
           ]
         : const <Offset>[
-            Offset(482, 62),
-            Offset(514, 84),
-            Offset(514, 296),
-            Offset(482, 270),
+            Offset(510, 35),
+            Offset(540, 55),
+            Offset(520, 205),
+            Offset(490, 185),
           ];
+    // Bottom board thickness follows the plane of the upper horizontal
+    // book so the standing book visibly rests on it.
     final pageEdge = rtl
         ? const <Offset>[
-            Offset(310, 296),
-            Offset(342, 270),
-            Offset(514, 310),
-            Offset(482, 338),
+            Offset(340, 205),
+            Offset(370, 185),
+            Offset(520, 215),
+            Offset(490, 240),
           ]
         : const <Offset>[
-            Offset(310, 310),
-            Offset(482, 270),
-            Offset(514, 296),
-            Offset(342, 338),
+            Offset(340, 215),
+            Offset(490, 185),
+            Offset(520, 205),
+            Offset(370, 240),
           ];
 
     _surface(canvas, pageEdge, null, _paper);
