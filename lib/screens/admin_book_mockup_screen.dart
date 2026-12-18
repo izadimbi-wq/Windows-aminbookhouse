@@ -370,10 +370,18 @@ class _P3 {
   final double depth;
 }
 class _Face3 {
-  const _Face3(this.vertices, this.color, {this.texture = false});
+  const _Face3(
+    this.vertices,
+    this.color, {
+    this.texture = false,
+    this.textureImage,
+    this.textureSource,
+  });
   final List<_V3> vertices;
   final Color color;
   final bool texture;
+  final ui.Image? textureImage;
+  final Rect? textureSource;
 }
 class _Book3 {
   const _Book3(
@@ -395,8 +403,13 @@ class _Book3DPainter extends CustomPainter {
     required this.widthCm, required this.heightCm, required this.spineCm,
     required this.uprightYaw, required this.uprightPitch,
     required this.stackYaw, required this.stackPitch,
+    this.uprightCover,
+    this.uprightSpine,
+    this.stackCover,
+    this.stackSpine,
   });
-  final ui.Image cover;
+  final ui.Image? cover;
+  final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
   final Color coverBackground;
   final bool rtl, transparent, realistic, hardcover;
   final double boardOverhangCm, boardThicknessCm;
@@ -449,7 +462,12 @@ class _Book3DPainter extends CustomPainter {
       final points = item.points.map((p) => p.point).toList();
       final path = Path()..addPolygon(points, true);
       if (item.face.texture) {
-        _drawTexture(canvas, points);
+        _drawTexture(
+          canvas,
+          points,
+          image: item.face.textureImage,
+          sourceRect: item.face.textureSource,
+        );
       } else {
         final paint = Paint()..color = item.face.color;
         if (realistic && item.face.color == const Color(0xFF37312D)) {
@@ -522,19 +540,36 @@ class _Book3DPainter extends CustomPainter {
     final top = [_V3(-x,y,z), _V3(x,y,z), _V3(x,y,-z), _V3(-x,y,-z)];
     final bottom = [_V3(-x,-y,-z), _V3(x,-y,-z), _V3(x,-y,z), _V3(-x,-y,z)];
     return [
-      _Face3(front, const Color(0xFF302B27), texture: true),
+      _Face3(
+        front,
+        const Color(0xFF302B27),
+        texture: true,
+        textureImage: b.flat ? stackCover : uprightCover,
+      ),
       _Face3(back, const Color(0xFF39332F)),
       // Replace the perfectly flat spine slab with a gently rounded,
       // segmented book-spine surface. The cover and page-block edges remain
       // crisp enough to preserve the actual book dimensions.
-      ..._roundedSpineFaces(b, rtl ? 1.0 : -1.0, coverH, coverD),
+      ..._roundedSpineFaces(
+        b,
+        rtl ? 1.0 : -1.0,
+        coverH,
+        coverD,
+        textureImage: b.flat ? stackSpine : uprightSpine,
+      ),
       _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
       _Face3(top, const Color(0xFFF0E9DA)),
       _Face3(bottom, const Color(0xFFD8CFBF)),
     ];
   }
 
-  List<_Face3> _roundedSpineFaces(_Book3 book, double side, double coverHeight, double coverDepth) {
+  List<_Face3> _roundedSpineFaces(
+    _Book3 book,
+    double side,
+    double coverHeight,
+    double coverDepth, {
+    ui.Image? textureImage,
+  }) {
     const segments = 12;
     final halfWidth = book.width / 2;
     final halfHeight = coverHeight / 2;
@@ -570,7 +605,19 @@ class _Book3DPainter extends CustomPainter {
         point(t0, -halfHeight),
         point(t0, halfHeight),
         point(t1, halfHeight),
-      ], base));
+      ],
+        base,
+        texture: textureImage != null,
+        textureImage: textureImage,
+        textureSource: textureImage == null
+            ? null
+            : Rect.fromLTWH(
+                textureImage.width * t0,
+                0,
+                textureImage.width * (t1 - t0),
+                textureImage.height.toDouble(),
+              ),
+      ));
     }
     return faces;
   }
@@ -619,43 +666,86 @@ class _Book3DPainter extends CustomPainter {
     return _P3(Offset(360 + p.x * scale, targetY - p.y * scale), p.z);
   }
 
-  void _drawTexture(Canvas canvas, List<Offset> q) {
-    final faceW = _len(q[0], q[1]), faceH = math.max(1.0, _len(q[0], q[3]));
-    final imageRatio = cover.width / cover.height, faceRatio = faceW / faceH;
-    var l = 0.0, r = 1.0, t = 0.0, b = 1.0;
-    if (imageRatio > faceRatio) {
-      final fit = faceRatio / imageRatio; t = (1 - fit) / 2; b = 1 - t;
-    } else {
-      final fit = imageRatio / faceRatio; l = (1 - fit) / 2; r = 1 - l;
+  void _drawTexture(
+    Canvas canvas,
+    List<Offset> q, {
+    ui.Image? image,
+    Rect? sourceRect,
+  }) {
+    final texture = image ?? cover;
+    if (texture == null) {
+      canvas.drawPath(
+        Path()..addPolygon(q, true),
+        Paint()..color = const Color(0xFF302B27),
+      );
+      return;
     }
-    // The projected face vertices are ordered bottom-left, bottom-right,
-    // top-right, top-left in screen space. Map the source image's top edge
-    // to the upper two vertices so portrait covers (including RTL covers)
-    // are never rendered upside down.
+    final faceW = _len(q[0], q[1]);
+    final faceH = math.max(1.0, _len(q[0], q[3]));
+    final imageRatio = texture.width / texture.height;
+    final faceRatio = faceW / faceH;
+    var l = 0.0, r = 1.0, t = 0.0, b = 1.0;
+    if (sourceRect == null) {
+      if (imageRatio > faceRatio) {
+        final fit = faceRatio / imageRatio;
+        t = (1 - fit) / 2;
+        b = 1 - t;
+      } else {
+        final fit = imageRatio / faceRatio;
+        l = (1 - fit) / 2;
+        r = 1 - l;
+      }
+    }
     Offset point(double u, double v) {
       final top = Offset.lerp(q[3], q[2], u)!;
       final bottom = Offset.lerp(q[0], q[1], u)!;
       return Offset.lerp(top, bottom, v)!;
     }
-    final p0 = point(l,t), p1 = point(r,t), p2 = point(r,b), p3 = point(l,b);
+    final p0 = point(l, t), p1 = point(r, t);
+    final p2 = point(r, b), p3 = point(l, b);
     final clip = Path()..addPolygon(q, true);
     canvas.drawPath(clip, Paint()..color = const Color(0xFF292522));
-    final vertices = ui.Vertices(ui.VertexMode.triangles,
-      [p0,p1,p2,p0,p2,p3],
+    final src = sourceRect ??
+        Rect.fromLTWH(0, 0, texture.width.toDouble(), texture.height.toDouble());
+    final vertices = ui.Vertices(
+      ui.VertexMode.triangles,
+      [p0, p1, p2, p0, p2, p3],
       textureCoordinates: [
-        Offset(0, 0), Offset(cover.width.toDouble(), 0),
-        Offset(cover.width.toDouble(), cover.height.toDouble()),
-        Offset(0, 0), Offset(cover.width.toDouble(), cover.height.toDouble()),
-        Offset(0, cover.height.toDouble()),
-      ]);
-    final shader = ui.ImageShader(cover, ui.TileMode.clamp, ui.TileMode.clamp,
-      Float64List.fromList([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
+        Offset(src.left, src.top),
+        Offset(src.right, src.top),
+        Offset(src.right, src.bottom),
+        Offset(src.left, src.top),
+        Offset(src.right, src.bottom),
+        Offset(src.left, src.bottom),
+      ],
+    );
+    final shader = ui.ImageShader(
+      texture,
+      ui.TileMode.clamp,
+      ui.TileMode.clamp,
+      Float64List.fromList([
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1,
+      ]),
+    );
     canvas.save();
     canvas.clipPath(clip);
-    canvas.drawVertices(vertices, ui.BlendMode.srcOver, Paint()..shader = shader);
+    canvas.drawVertices(
+      vertices,
+      ui.BlendMode.srcOver,
+      Paint()..shader = shader..filterQuality = FilterQuality.high,
+    );
     canvas.restore();
     if (realistic) {
-      canvas.drawPath(clip, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1..color = Colors.black.withOpacity(.28));
+      canvas.drawPath(
+        clip,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1
+          ..color = Colors.black.withOpacity(.28),
+      );
     }
   }
 
@@ -683,4 +773,53 @@ class _Book3DPainter extends CustomPainter {
     old.spineCm != spineCm || old.uprightYaw != uprightYaw ||
     old.uprightPitch != uprightPitch || old.stackYaw != stackYaw ||
     old.stackPitch != stackPitch;
+}
+
+/// Four independently supplied artwork layers rendered with the shared
+/// perspective model used by the original 3D book workshop.
+class FourLayerBookMockupPainter extends CustomPainter {
+  FourLayerBookMockupPainter({
+    required this.uprightCover,
+    required this.uprightSpine,
+    required this.stackCover,
+    required this.stackSpine,
+    required this.rtl,
+  }) : _delegate = _Book3DPainter(
+          cover: null,
+          coverBackground: const Color(0xFF5B5148),
+          rtl: rtl,
+          scene: 2,
+          background: Colors.transparent,
+          transparent: true,
+          realistic: true,
+          hardcover: false,
+          boardOverhangCm: 0,
+          boardThicknessCm: 0,
+          widthCm: 14.5,
+          heightCm: 21.5,
+          spineCm: 1.5,
+          uprightYaw: rtl ? -.65 : .65,
+          uprightPitch: .34,
+          stackYaw: rtl ? -.65 : .65,
+          stackPitch: .34,
+          uprightCover: uprightCover,
+          uprightSpine: uprightSpine,
+          stackCover: stackCover,
+          stackSpine: stackSpine,
+        );
+
+  final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
+  final bool rtl;
+  final _Book3DPainter _delegate;
+
+  @override
+  void paint(Canvas canvas, Size size) => _delegate.paint(canvas, size);
+
+  @override
+  bool shouldRepaint(covariant FourLayerBookMockupPainter old) =>
+      old.uprightCover != uprightCover ||
+      old.uprightSpine != uprightSpine ||
+      old.stackCover != stackCover ||
+      old.stackSpine != stackSpine ||
+      old.rtl != rtl;
 }
