@@ -391,11 +391,52 @@ class _Book3DPainter extends CustomPainter {
     return [
       _Face3(front, const Color(0xFF302B27), texture: true),
       _Face3(back, const Color(0xFF39332F)),
-      _Face3(rtl ? right : left, const Color(0xFF37312D)),
+      // Replace the perfectly flat spine slab with a gently rounded,
+      // segmented book-spine surface. The cover and page-block edges remain
+      // crisp enough to preserve the actual book dimensions.
+      ..._roundedSpineFaces(b, rtl ? 1.0 : -1.0),
       _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
       _Face3(top, const Color(0xFFF0E9DA)),
       _Face3(bottom, const Color(0xFFD8CFBF)),
     ];
+  }
+
+  List<_Face3> _roundedSpineFaces(_Book3 book, double side) {
+    const segments = 12;
+    final halfWidth = book.width / 2;
+    final halfHeight = book.height / 2;
+    final halfDepth = book.depth / 2;
+    // The spine bows outward most at its centre and blends into both covers.
+    // Keep the radius proportional to the real book thickness, with a small
+    // minimum so thin books do not look like sharp cardboard boxes.
+    final radius = math.max(1.2, math.min(book.depth * .30, 7.0)).toDouble();
+    final faces = <_Face3>[];
+
+    _V3 point(double t, double y) {
+      final bow = radius * math.sin(math.pi * t);
+      final x = side * (halfWidth + bow);
+      final z = halfDepth - book.depth * t;
+      return _V3(x, y, z);
+    }
+
+    for (var i = 0; i < segments; i++) {
+      final t0 = i / segments;
+      final t1 = (i + 1) / segments;
+      final mid = (t0 + t1) / 2;
+      final shade = .72 + .20 * math.sin(math.pi * mid);
+      final base = Color.lerp(
+        const Color(0xFF211F1D),
+        const Color(0xFF75685B),
+        shade.clamp(0.0, 1.0),
+      )!;
+      faces.add(_Face3([
+        point(t1, -halfHeight),
+        point(t0, -halfHeight),
+        point(t0, halfHeight),
+        point(t1, halfHeight),
+      ], base));
+    }
+    return faces;
   }
 
   _V3 _world(_V3 v, _Book3 b) {
