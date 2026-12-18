@@ -7,7 +7,8 @@ import 'catalog_screen.dart';
 import 'admine_xcelI_import_screen.dart';
 import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
-import 'admin_book_mockup_screen.dart';
+import 'admin_book_mockup_layers_screen.dart';
+import 'admin_hardcover_mockup_screen.dart';
 import 'admin_epub_workshop_screen.dart';
 import 'admin_audio_workshop_screen.dart';
 import 'book_attachment_management_screen.dart';
@@ -252,10 +253,18 @@ class _AdminDashboardScreenState
     );
   }
 
-  void _openBookMockup() {
+  void _openBookMockupLayers() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => const AdminBookMockupScreen(),
+        builder: (_) => const AdminBookMockupLayersScreen(),
+      ),
+    );
+  }
+
+  void _openHardcoverMockup() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminHardcoverMockupScreen(),
       ),
     );
   }
@@ -295,12 +304,21 @@ void _openAttachmentManagement() {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.auto_awesome_rounded),
-                title: const Text('Book Cover Mockup'),
-                subtitle: const Text('Create book cover mockup images.'),
+                leading: const Icon(Icons.auto_awesome_motion_rounded),
+                title: const Text('Hardcover Book Mockup'),
+                subtitle: const Text('Dedicated workshop for hard-cover book mockups.'),
                 onTap: () {
                   Navigator.pop(dialogContext);
-                  _openBookMockup();
+                  _openHardcoverMockup();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.layers_rounded),
+                title: const Text('Four-Layer Book Mockup'),
+                subtitle: const Text('Build a mockup from four independent cover and spine images.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openBookMockupLayers();
                 },
               ),
               ListTile(
