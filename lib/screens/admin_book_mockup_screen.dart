@@ -14,10 +14,9 @@ class AdminBookMockupScreen extends StatefulWidget {
 
 class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   final _previewKey = GlobalKey();
-  final _spine = TextEditingController(text: '1.20');
-  final _pages = TextEditingController(text: '200');
-  final _width = TextEditingController(text: '14.0');
-  final _height = TextEditingController(text: '21.0');
+  final _spine = TextEditingController(text: '1.5');
+  final _width = TextEditingController(text: '14.5');
+  final _height = TextEditingController(text: '21.5');
   ui.Image? _cover;
   String _fileName = 'book_mockup';
   bool _rtl = true, _busy = false, _realistic = true;
@@ -27,21 +26,21 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   String? _message;
 
   static const Map<String, ({String label, double width, double height})> _cuts = {
-    'pocket': (label: 'جیبی', width: 10.5, height: 17.5),
-    'paltoei': (label: 'پالتویی', width: 12, height: 19),
-    'roqei': (label: 'رقعی', width: 14, height: 21),
-    'vaziri': (label: 'وزیری', width: 17, height: 24),
-    'custom': (label: 'سفارشی', width: 14, height: 21),
+    'pocket': (label: 'جیبی', width: 11, height: 15),
+    'paltoei': (label: 'پالتویی', width: 11.5, height: 21),
+    'roqei': (label: 'رقعی', width: 14.5, height: 21.5),
+    'vaziri': (label: 'وزیری', width: 16.8, height: 24),
+    'custom': (label: 'سفارشی', width: 14.5, height: 21.5),
   };
   double get _w => _cut == 'custom'
-      ? (double.tryParse(_width.text.trim().replaceAll(',', '.')) ?? 14).clamp(5, 60).toDouble()
+      ? (double.tryParse(_width.text.trim().replaceAll(',', '.')) ?? 14.5).clamp(1, 60).toDouble()
       : _cuts[_cut]!.width;
   double get _h => _cut == 'custom'
-      ? (double.tryParse(_height.text.trim().replaceAll(',', '.')) ?? 21).clamp(5, 90).toDouble()
+      ? (double.tryParse(_height.text.trim().replaceAll(',', '.')) ?? 21.5).clamp(1, 90).toDouble()
       : _cuts[_cut]!.height;
   double get _d {
     final value = double.tryParse(_spine.text.trim().replaceAll(',', '.'));
-    return value == null || !value.isFinite ? 1.2 : value.clamp(.2, 5).toDouble();
+    return value == null || !value.isFinite ? 1.5 : value.clamp(.1, 10).toDouble();
   }
   Color get _bg => switch (_background) {
     1 => const Color(0xFFE8E0D4), 2 => const Color(0xFF263445),
@@ -49,7 +48,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   };
 
   @override
-  void dispose() { _spine.dispose(); _pages.dispose(); _width.dispose(); _height.dispose(); _cover?.dispose(); super.dispose(); }
+  void dispose() { _spine.dispose(); _width.dispose(); _height.dispose(); _cover?.dispose(); super.dispose(); }
 
   Future<void> _pickCover() async {
     final result = await FilePicker.platform.pickFiles(
@@ -151,10 +150,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     }); },
                   );
                   final spine = _field('ضخامت واقعی عطف', _spine, 'cm', changed: (_) => setState(() {}));
-                  final pages = _field('تعداد صفحات', _pages, 'صفحه');
-                  if (c.maxWidth < 650) return Column(children: [cut, const SizedBox(height: 12), spine, const SizedBox(height: 12), pages]);
-                  return Row(children: [Expanded(child: cut), const SizedBox(width: 12),
-                    Expanded(child: spine), const SizedBox(width: 12), Expanded(child: pages)]);
+                  if (c.maxWidth < 650) return Column(children: [cut, const SizedBox(height: 12), spine]);
+                  return Row(children: [Expanded(child: cut), const SizedBox(width: 12), Expanded(child: spine)]);
                 }),
                 const SizedBox(height: 10),
                 Text('ابعاد: ' + _w.toStringAsFixed(1) + ' × ' + _h.toStringAsFixed(1) + ' سانتی‌متر | عطف: ' + _d.toStringAsFixed(2) + ' سانتی‌متر'),
