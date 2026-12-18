@@ -362,13 +362,13 @@ class _Book3DPainter extends CustomPainter {
       ];
       final shadowPath = Path()
         ..addPolygon(shadowVertices.map((v) =>
-          _project(_cameraPoint(_world(v, shadowBook), true)).point).toList(), true);
+          _project(_cameraPoint(_world(v, shadowBook), shadowBook)).point).toList(), true);
       canvas.drawShadow(shadowPath, const Color(0x99000000), 15, true);
     }
 
     for (final book in books) {
       for (final face in _faces(book)) {
-        final points = face.vertices.map((v) => _project(_cameraPoint(_world(v, book), book.flat))).toList();
+        final points = face.vertices.map((v) => _project(_cameraPoint(_world(v, book), book))).toList();
         if (points.every((p) => p.depth >= _camera - 2)) continue;
         renderFaces.add((points: points, face: face));
       }
@@ -488,16 +488,24 @@ class _Book3DPainter extends CustomPainter {
     return p + b.position;
   }
 
-  _V3 _cameraPoint(_V3 p, bool flatBook) {
-    // Independent camera transforms keep the upright book fixed while the
-    // horizontal stack is adjusted, and vice versa.
-    final yaw = flatBook ? stackYaw : uprightYaw;
-    final pitch = flatBook ? stackPitch : uprightPitch;
+  _V3 _cameraPoint(_V3 p, _Book3 book) {
+    // Rotate each book around its own centre, not around the scene origin.
+    // This keeps the upright book's placement fixed while adjusting the
+    // horizontal stack, and prevents either adjustment from shifting the
+    // other part of the four-book composition.
+    final yaw = book.flat ? stackYaw : uprightYaw;
+    final pitch = book.flat ? stackPitch : uprightPitch;
+    final local = p - book.position;
     final cy = math.cos(yaw), sy = math.sin(yaw);
-    final x = p.x * cy + p.z * sy;
-    final z = -p.x * sy + p.z * cy;
+    final x = local.x * cy + local.z * sy;
+    final z = -local.x * sy + local.z * cy;
     final cp = math.cos(pitch), sp = math.sin(pitch);
-    return _V3(x, p.y * cp - z * sp, p.y * sp + z * cp);
+    final rotated = _V3(
+      x,
+      local.y * cp - z * sp,
+      local.y * sp + z * cp,
+    );
+    return rotated + book.position;
   }
 
   _P3 _project(_V3 p) {
