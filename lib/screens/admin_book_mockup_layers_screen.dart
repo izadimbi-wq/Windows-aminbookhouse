@@ -48,6 +48,18 @@ class _AdminBookMockupLayersScreenState
     'stackSpine': null,
   };
   final _previewKey = GlobalKey();
+  static const Map<String, ({String label, double width, double height})> _cuts = {
+    'pocket': (label: 'جیبی', width: 11, height: 15),
+    'paltoei': (label: 'پالتویی', width: 11.5, height: 21),
+    'roqei': (label: 'رقعی', width: 14.5, height: 21.5),
+    'vaziri': (label: 'وزیری', width: 16.8, height: 24),
+    'kheshti': (label: 'خشتی', width: 20, height: 20),
+    'rahli': (label: 'رحلی', width: 21, height: 29.7),
+  };
+  String _cut = 'roqei';
+  double _widthCm = 14.5;
+  double _heightCm = 21.5;
+  double _spineCm = 1.5;
   final Map<String, double> _imageWidths = {for (final key in _layerInfo.keys) key: 1.0};
   final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
   bool _busy = false;
@@ -273,7 +285,70 @@ class _AdminBookMockupLayersScreenState
                           onSelectionChanged: (value) =>
                               setState(() => _rtl = value.first),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<String>(
+                          value: _cut,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'قطع استاندارد کتاب',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: _cuts.entries.map((entry) => DropdownMenuItem(
+                            value: entry.key,
+                            child: Text(
+                              '${entry.value.label}  (${entry.value.width} × ${entry.value.height} سانتی‌متر)',
+                            ),
+                          )).toList(),
+                          onChanged: _busy ? null : (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _cut = value;
+                              _widthCm = _cuts[value]!.width;
+                              _heightCm = _cuts[value]!.height;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            'ابعاد انتخاب‌شده: ${_widthCm.toStringAsFixed(1)} × ${_heightCm.toStringAsFixed(1)} سانتی‌متر',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            const SizedBox(width: 112, child: Text('ضخامت عطف')),
+                            Expanded(
+                              child: Slider(
+                                value: _spineCm,
+                                min: 0.3,
+                                max: 5.0,
+                                divisions: 47,
+                                label: '${_spineCm.toStringAsFixed(1)} cm',
+                                onChanged: _busy
+                                    ? null
+                                    : (value) => setState(() => _spineCm = value),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 52,
+                              child: Text(
+                                '${_spineCm.toStringAsFixed(1)} cm',
+                                textAlign: TextAlign.end,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _busy ? null : () => setState(() => _spineCm = 1.5),
+                            icon: const Icon(Icons.restart_alt, size: 18),
+                            label: const Text('بازنشانی ضخامت عطف'),
+                          ),
+                        ),
+                        const Divider(height: 20),
                         for (final key in _layerInfo.keys) _layerCard(key),
                       ],
                     ),
@@ -299,13 +374,16 @@ class _AdminBookMockupLayersScreenState
                         ),
                         const SizedBox(height: 12),
                         Center(
-                          child: FittedBox(
-                            fit: BoxFit.contain,
-                            child: RepaintBoundary(
-                              key: _previewKey,
-                              child: CustomPaint(
-                                size: const Size(720, 500),
-                                painter: FourLayerBookMockupPainter(
+                          child: SizedBox(
+                            width: 520,
+                            height: 361,
+                            child: FittedBox(
+                              fit: BoxFit.contain,
+                              child: RepaintBoundary(
+                                key: _previewKey,
+                                child: CustomPaint(
+                                  size: const Size(720, 500),
+                                  painter: FourLayerBookMockupPainter(
                                   uprightCover: _images['uprightCover'],
                                   uprightSpine: _images['uprightSpine'],
                                   stackCover: _images['stackCover'],
@@ -315,6 +393,9 @@ class _AdminBookMockupLayersScreenState
                                   stackCoverScaleX: _imageWidths['stackCover']!, stackCoverScaleY: _imageHeights['stackCover']!,
                                   stackSpineScaleX: _imageWidths['stackSpine']!, stackSpineScaleY: _imageHeights['stackSpine']!,
                                   rtl: _rtl,
+                                  widthCm: _widthCm,
+                                  heightCm: _heightCm,
+                                  spineCm: _spineCm,
                                 ),
                               ),
                             ),
