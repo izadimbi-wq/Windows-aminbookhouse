@@ -612,7 +612,7 @@ class _Book3DPainter extends CustomPainter {
         textureSource: textureImage == null
             ? null
             : Rect.fromLTWH(
-                textureImage.width * t0,
+                textureImage.width * (1 - t1),
                 0,
                 textureImage.width * (t1 - t0),
                 textureImage.height.toDouble(),
