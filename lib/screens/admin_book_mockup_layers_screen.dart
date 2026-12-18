@@ -157,7 +157,7 @@ class _AdminBookMockupLayersScreenState
               clipBehavior: Clip.antiAlias,
               child: image == null
                   ? Icon(info.icon, size: 28)
-                  : Image(image: RawImage(image: image).image!, fit: BoxFit.cover),
+                  : RawImage(image: image, fit: BoxFit.cover),
             ),
             const SizedBox(width: 12),
             Expanded(
