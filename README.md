@@ -4,8 +4,8 @@ Multilingual digital bibliography of translated works.
 
 ## Current release baseline
 
-- Installed baseline: `0.1.20+21`
-- Proposed next release: `0.1.21+22`
+- Current application version: `0.1.33+34`
+- Last application update: `2026-12-18`
 - Existing catalog records, cover assets, read-only PDF behavior, search, summaries, appearance preferences and report exports must be preserved.
 
 ## Agreed next-release work

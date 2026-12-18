@@ -378,10 +378,12 @@ class _Face3 {
     this.textureSource,
     this.textureScaleX = 1.0,
     this.textureScaleY = 1.0,
+    this.stroke = true,
   });
   final List<_V3> vertices;
   final Color color;
   final bool texture;
+  final bool stroke;
   final ui.Image? textureImage;
   final Rect? textureSource;
   final double textureScaleX, textureScaleY;
@@ -478,6 +480,7 @@ class _Book3DPainter extends CustomPainter {
           sourceRect: item.face.textureSource,
           scaleX: item.face.textureScaleX,
           scaleY: item.face.textureScaleY,
+          drawOutline: item.face.stroke,
         );
       } else {
         final paint = Paint()..color = item.face.color;
@@ -486,7 +489,12 @@ class _Book3DPainter extends CustomPainter {
             const [Color(0xFF17191D), Color(0xFF756B60), Color(0xFF252321)]);
         }
         canvas.drawPath(path, paint);
-        canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = .7..color = Colors.black.withOpacity(.18));
+        if (item.face.stroke) {
+          canvas.drawPath(path, Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .7
+            ..color = Colors.black.withOpacity(.18));
+        }
       }
     }
     _pageLines(canvas, books);
@@ -539,7 +547,7 @@ class _Book3DPainter extends CustomPainter {
   List<_Face3> _faces(_Book3 b) {
     final coverW = b.width + (hardcover ? boardOverhangCm * 20 : 0);
     final coverH = b.height + (hardcover ? boardOverhangCm * 20 : 0);
-    final coverD = b.depth + (hardcover ? boardThicknessCm * 10 : 0);
+    final coverD = b.depth + (hardcover ? boardThicknessCm * 20 : 0);
     final x = coverW / 2, y = coverH / 2, z = coverD / 2;
     final pageX = b.width / 2, pageY = b.height / 2, pageZ = b.depth / 2;
     final front = [_V3(-x,-y,z), _V3(x,-y,z), _V3(x,y,z), _V3(-x,y,z)];
@@ -629,7 +637,7 @@ class _Book3DPainter extends CustomPainter {
           point(from, -halfHeight),
           point(from, halfHeight),
           point(to, halfHeight),
-        ], base));
+        ], base, stroke: false));
       }
 
       if (textureImage == null || overlapEnd <= overlapStart) {
@@ -654,6 +662,7 @@ class _Book3DPainter extends CustomPainter {
         point(overlapStart, halfHeight),
         point(overlapEnd, halfHeight),
       ], base,
+        stroke: false,
         texture: true,
         textureImage: textureImage,
         textureScaleY: textureScaleY,
@@ -719,6 +728,7 @@ class _Book3DPainter extends CustomPainter {
     Rect? sourceRect,
     double scaleX = 1.0,
     double scaleY = 1.0,
+    bool drawOutline = true,
   }) {
     final texture = image ?? cover;
     if (texture == null) {
@@ -790,7 +800,7 @@ class _Book3DPainter extends CustomPainter {
       Paint()..shader = shader..filterQuality = FilterQuality.high,
     );
     canvas.restore();
-    if (realistic) {
+    if (realistic && drawOutline) {
       canvas.drawPath(
         clip,
         Paint()
@@ -836,13 +846,20 @@ class FourLayerBookMockupPainter extends CustomPainter {
     required this.stackCover,
     required this.stackSpine,
     required this.rtl,
-    this.uprightCoverScaleX = 1.0, this.uprightCoverScaleY = 1.0,
-    this.uprightSpineScaleX = 1.0, this.uprightSpineScaleY = 1.0,
-    this.stackCoverScaleX = 1.0, this.stackCoverScaleY = 1.0,
-    this.stackSpineScaleX = 1.0, this.stackSpineScaleY = 1.0,
+    this.uprightCoverScaleX = 1.0,
+    this.uprightCoverScaleY = 1.0,
+    this.uprightSpineScaleX = 1.0,
+    this.uprightSpineScaleY = 1.0,
+    this.stackCoverScaleX = 1.0,
+    this.stackCoverScaleY = 1.0,
+    this.stackSpineScaleX = 1.0,
+    this.stackSpineScaleY = 1.0,
     this.widthCm = 14.5,
     this.heightCm = 21.5,
     this.spineCm = 1.5,
+    this.hardcover = false,
+    this.boardOverhangCm = 0.35,
+    this.boardThicknessCm = 0.30,
   }) : _delegate = _Book3DPainter(
           cover: null,
           coverBackground: const Color(0xFF5B5148),
@@ -851,9 +868,9 @@ class FourLayerBookMockupPainter extends CustomPainter {
           background: Colors.transparent,
           transparent: true,
           realistic: true,
-          hardcover: false,
-          boardOverhangCm: 0,
-          boardThicknessCm: 0,
+          hardcover: hardcover,
+          boardOverhangCm: boardOverhangCm,
+          boardThicknessCm: boardThicknessCm,
           widthCm: widthCm,
           heightCm: heightCm,
           spineCm: spineCm,
@@ -865,17 +882,24 @@ class FourLayerBookMockupPainter extends CustomPainter {
           uprightSpine: uprightSpine,
           stackCover: stackCover,
           stackSpine: stackSpine,
-          uprightCoverScaleX: uprightCoverScaleX, uprightCoverScaleY: uprightCoverScaleY,
-          uprightSpineScaleX: uprightSpineScaleX, uprightSpineScaleY: uprightSpineScaleY,
-          stackCoverScaleX: stackCoverScaleX, stackCoverScaleY: stackCoverScaleY,
-          stackSpineScaleX: stackSpineScaleX, stackSpineScaleY: stackSpineScaleY,
+          uprightCoverScaleX: uprightCoverScaleX,
+          uprightCoverScaleY: uprightCoverScaleY,
+          uprightSpineScaleX: uprightSpineScaleX,
+          uprightSpineScaleY: uprightSpineScaleY,
+          stackCoverScaleX: stackCoverScaleX,
+          stackCoverScaleY: stackCoverScaleY,
+          stackSpineScaleX: stackSpineScaleX,
+          stackSpineScaleY: stackSpineScaleY,
         );
 
   final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
-  final double uprightCoverScaleX, uprightCoverScaleY, uprightSpineScaleX, uprightSpineScaleY;
-  final double stackCoverScaleX, stackCoverScaleY, stackSpineScaleX, stackSpineScaleY;
+  final double uprightCoverScaleX, uprightCoverScaleY;
+  final double uprightSpineScaleX, uprightSpineScaleY;
+  final double stackCoverScaleX, stackCoverScaleY;
+  final double stackSpineScaleX, stackSpineScaleY;
   final double widthCm, heightCm, spineCm;
-  final bool rtl;
+  final double boardOverhangCm, boardThicknessCm;
+  final bool rtl, hardcover;
   final _Book3DPainter _delegate;
 
   @override
@@ -887,10 +911,19 @@ class FourLayerBookMockupPainter extends CustomPainter {
       old.uprightSpine != uprightSpine ||
       old.stackCover != stackCover ||
       old.stackSpine != stackSpine ||
-      old.uprightCoverScaleX != uprightCoverScaleX || old.uprightCoverScaleY != uprightCoverScaleY ||
-      old.uprightSpineScaleX != uprightSpineScaleX || old.uprightSpineScaleY != uprightSpineScaleY ||
-      old.stackCoverScaleX != stackCoverScaleX || old.stackCoverScaleY != stackCoverScaleY ||
-      old.stackSpineScaleX != stackSpineScaleX || old.stackSpineScaleY != stackSpineScaleY ||
-      old.widthCm != widthCm || old.heightCm != heightCm || old.spineCm != spineCm ||
+      old.uprightCoverScaleX != uprightCoverScaleX ||
+      old.uprightCoverScaleY != uprightCoverScaleY ||
+      old.uprightSpineScaleX != uprightSpineScaleX ||
+      old.uprightSpineScaleY != uprightSpineScaleY ||
+      old.stackCoverScaleX != stackCoverScaleX ||
+      old.stackCoverScaleY != stackCoverScaleY ||
+      old.stackSpineScaleX != stackSpineScaleX ||
+      old.stackSpineScaleY != stackSpineScaleY ||
+      old.widthCm != widthCm ||
+      old.heightCm != heightCm ||
+      old.spineCm != spineCm ||
+      old.boardOverhangCm != boardOverhangCm ||
+      old.boardThicknessCm != boardThicknessCm ||
+      old.hardcover != hardcover ||
       old.rtl != rtl;
 }
