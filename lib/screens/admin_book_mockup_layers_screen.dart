@@ -65,8 +65,8 @@ class _AdminBookMockupLayersScreenState
   double _widthCm = 14.5;
   double _heightCm = 21.5;
   double _spineCm = 1.5;
-  double _boardOverhangCm = 0.35;
-  double _boardThicknessCm = 0.30;
+  double _boardOverhangCm = 0.50;
+  double _boardThicknessCm = 0.40;
   double _maxOutputKb = 5120.0;
   final Map<String, double> _imageWidths = {for (final key in _layerInfo.keys) key: 1.0};
   final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
@@ -399,8 +399,8 @@ class _AdminBookMockupLayersScreenState
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: _busy ? null : () => setState(() {
-                    _boardOverhangCm = 0.35;
-                    _boardThicknessCm = 0.30;
+                    _boardOverhangCm = 0.50;
+                    _boardThicknessCm = 0.40;
                   }),
                   icon: const Icon(Icons.restart_alt, size: 18),
                   label: const Text('بازنشانی ابعاد تخته جلد'),
