@@ -376,12 +376,15 @@ class _Face3 {
     this.texture = false,
     this.textureImage,
     this.textureSource,
+    this.textureScaleX = 1.0,
+    this.textureScaleY = 1.0,
   });
   final List<_V3> vertices;
   final Color color;
   final bool texture;
   final ui.Image? textureImage;
   final Rect? textureSource;
+  final double textureScaleX, textureScaleY;
 }
 class _Book3 {
   const _Book3(
@@ -407,9 +410,15 @@ class _Book3DPainter extends CustomPainter {
     this.uprightSpine,
     this.stackCover,
     this.stackSpine,
+    this.uprightCoverScaleX = 1.0, this.uprightCoverScaleY = 1.0,
+    this.uprightSpineScaleX = 1.0, this.uprightSpineScaleY = 1.0,
+    this.stackCoverScaleX = 1.0, this.stackCoverScaleY = 1.0,
+    this.stackSpineScaleX = 1.0, this.stackSpineScaleY = 1.0,
   });
   final ui.Image? cover;
   final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
+  final double uprightCoverScaleX, uprightCoverScaleY, uprightSpineScaleX, uprightSpineScaleY;
+  final double stackCoverScaleX, stackCoverScaleY, stackSpineScaleX, stackSpineScaleY;
   final Color coverBackground;
   final bool rtl, transparent, realistic, hardcover;
   final double boardOverhangCm, boardThicknessCm;
@@ -467,6 +476,8 @@ class _Book3DPainter extends CustomPainter {
           points,
           image: item.face.textureImage,
           sourceRect: item.face.textureSource,
+          scaleX: item.face.textureScaleX,
+          scaleY: item.face.textureScaleY,
         );
       } else {
         final paint = Paint()..color = item.face.color;
@@ -545,6 +556,8 @@ class _Book3DPainter extends CustomPainter {
         const Color(0xFF302B27),
         texture: true,
         textureImage: b.flat ? stackCover : uprightCover,
+        textureScaleX: b.flat ? stackCoverScaleX : uprightCoverScaleX,
+        textureScaleY: b.flat ? stackCoverScaleY : uprightCoverScaleY,
       ),
       _Face3(back, const Color(0xFF39332F)),
       // Replace the perfectly flat spine slab with a gently rounded,
@@ -556,6 +569,8 @@ class _Book3DPainter extends CustomPainter {
         coverH,
         coverD,
         textureImage: b.flat ? stackSpine : uprightSpine,
+        textureScaleX: b.flat ? stackSpineScaleX : uprightSpineScaleX,
+        textureScaleY: b.flat ? stackSpineScaleY : uprightSpineScaleY,
       ),
       _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
       _Face3(top, const Color(0xFFF0E9DA)),
@@ -569,6 +584,8 @@ class _Book3DPainter extends CustomPainter {
     double coverHeight,
     double coverDepth, {
     ui.Image? textureImage,
+    double textureScaleX = 1.0,
+    double textureScaleY = 1.0,
   }) {
     const segments = 12;
     final halfWidth = book.width / 2;
@@ -609,6 +626,8 @@ class _Book3DPainter extends CustomPainter {
         base,
         texture: textureImage != null,
         textureImage: textureImage,
+        textureScaleX: textureScaleX,
+        textureScaleY: textureScaleY,
         textureSource: textureImage == null
             ? null
             : Rect.fromLTWH(
@@ -671,6 +690,8 @@ class _Book3DPainter extends CustomPainter {
     List<Offset> q, {
     ui.Image? image,
     Rect? sourceRect,
+    double scaleX = 1.0,
+    double scaleY = 1.0,
   }) {
     final texture = image ?? cover;
     if (texture == null) {
@@ -701,8 +722,12 @@ class _Book3DPainter extends CustomPainter {
       final bottom = Offset.lerp(q[0], q[1], u)!;
       return Offset.lerp(top, bottom, v)!;
     }
-    final p0 = point(l, t), p1 = point(r, t);
-    final p2 = point(r, b), p3 = point(l, b);
+    final insetX = (1 - scaleX.clamp(0.1, 2.0)) / 2;
+    final insetY = (1 - scaleY.clamp(0.1, 2.0)) / 2;
+    final u0 = l + (r - l) * insetX, u1 = r - (r - l) * insetX;
+    final v0 = t + (b - t) * insetY, v1 = b - (b - t) * insetY;
+    final p0 = point(u0, v0), p1 = point(u1, v0);
+    final p2 = point(u1, v1), p3 = point(u0, v1);
     final clip = Path()..addPolygon(q, true);
     canvas.drawPath(clip, Paint()..color = const Color(0xFF292522));
     final src = sourceRect ??
@@ -784,6 +809,10 @@ class FourLayerBookMockupPainter extends CustomPainter {
     required this.stackCover,
     required this.stackSpine,
     required this.rtl,
+    this.uprightCoverScaleX = 1.0, this.uprightCoverScaleY = 1.0,
+    this.uprightSpineScaleX = 1.0, this.uprightSpineScaleY = 1.0,
+    this.stackCoverScaleX = 1.0, this.stackCoverScaleY = 1.0,
+    this.stackSpineScaleX = 1.0, this.stackSpineScaleY = 1.0,
   }) : _delegate = _Book3DPainter(
           cover: null,
           coverBackground: const Color(0xFF5B5148),
@@ -806,9 +835,15 @@ class FourLayerBookMockupPainter extends CustomPainter {
           uprightSpine: uprightSpine,
           stackCover: stackCover,
           stackSpine: stackSpine,
+          uprightCoverScaleX: uprightCoverScaleX, uprightCoverScaleY: uprightCoverScaleY,
+          uprightSpineScaleX: uprightSpineScaleX, uprightSpineScaleY: uprightSpineScaleY,
+          stackCoverScaleX: stackCoverScaleX, stackCoverScaleY: stackCoverScaleY,
+          stackSpineScaleX: stackSpineScaleX, stackSpineScaleY: stackSpineScaleY,
         );
 
   final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
+  final double uprightCoverScaleX, uprightCoverScaleY, uprightSpineScaleX, uprightSpineScaleY;
+  final double stackCoverScaleX, stackCoverScaleY, stackSpineScaleX, stackSpineScaleY;
   final bool rtl;
   final _Book3DPainter _delegate;
 
@@ -821,5 +856,9 @@ class FourLayerBookMockupPainter extends CustomPainter {
       old.uprightSpine != uprightSpine ||
       old.stackCover != stackCover ||
       old.stackSpine != stackSpine ||
+      old.uprightCoverScaleX != uprightCoverScaleX || old.uprightCoverScaleY != uprightCoverScaleY ||
+      old.uprightSpineScaleX != uprightSpineScaleX || old.uprightSpineScaleY != uprightSpineScaleY ||
+      old.stackCoverScaleX != stackCoverScaleX || old.stackCoverScaleY != stackCoverScaleY ||
+      old.stackSpineScaleX != stackSpineScaleX || old.stackSpineScaleY != stackSpineScaleY ||
       old.rtl != rtl;
 }
