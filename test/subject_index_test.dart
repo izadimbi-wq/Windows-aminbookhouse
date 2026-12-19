@@ -144,4 +144,38 @@ void main() {
       containsAll(['record-1', 'record-2']),
     );
   });
+  test('adds new Excel subject categories without replacing the fixed taxonomy', () {
+    const book = Book(
+      id: 'test-custom-category',
+      title: 'A Book',
+      subjects: 'موضوع آزمایشی',
+      subjectCategories: 'مطالعات محیط زیست',
+    );
+
+    final index = classifyBooks(const [book]);
+    const customId = 'custom:مطالعات محیط زیست';
+
+    expect(index.categories.length, subjectCategories.length + 1);
+    expect(
+      index.categories.any(
+        (category) =>
+            category.id == customId &&
+            category.title == 'مطالعات محیط زیست',
+      ),
+      isTrue,
+    );
+    expect(
+      index.subjectsByCategory[customId]!.keys.single.title,
+      'موضوع آزمایشی',
+    );
+    expect(
+      index.subjectsByCategory[customId]!.values.single.single.id,
+      book.id,
+    );
+    expect(
+      index.categories.map((category) => category.id),
+      containsAll(subjectCategories.map((category) => category.id)),
+    );
+  });
+
 }
