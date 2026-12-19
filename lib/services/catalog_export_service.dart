@@ -310,7 +310,7 @@ class CatalogExportService {
   /// Detect Arabic-script content independently of the book's catalog language.
   /// This prevents missing glyphs in mixed-language titles and metadata.
   static bool _containsRtlScript(String value) =>
-      RegExp(r'[\\u0590-\\u08FF\\uFB1D-\\uFEFC]').hasMatch(value);
+      RegExp(r'[\u0590-\u08FF\uFB1D-\uFEFC]').hasMatch(value);
 
   static pw.Font _fontForValue(
     String value,
