@@ -145,7 +145,14 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   }
 
   Widget _buildCategoryList(SubjectIndex index) {
-    if (index.subjectsByCategory.isEmpty) {
+    final hasVisibleCategory = index.categories.any((category) {
+      if (category.parentId != null) return false;
+      return index.subjectsByCategory.containsKey(category.id) ||
+          category.id.startsWith('custom:') ||
+          index.categories.any((child) => child.parentId == category.id);
+    });
+
+    if (!hasVisibleCategory) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -169,9 +176,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
               final hasOwnSubjects =
                   index.subjectsByCategory.containsKey(category.id);
               final hasChildren = index.categories.any(
-                (child) =>
-                    child.parentId == category.id &&
-                    index.subjectsByCategory.containsKey(child.id),
+                (child) => child.parentId == category.id,
               );
               return hasOwnSubjects || hasChildren;
             })
@@ -181,9 +186,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
 
           final childCategories = index.categories
               .where(
-                (child) =>
-                    child.parentId == category.id &&
-                    index.subjectsByCategory.containsKey(child.id),
+                (child) => child.parentId == category.id,
               )
               .toList(growable: false);
 
