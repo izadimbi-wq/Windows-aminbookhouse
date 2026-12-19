@@ -440,9 +440,33 @@ class _Book3DPainter extends CustomPainter {
     final renderFaces = <({List<_P3> points, _Face3 face})>[];
     final books = _books();
 
-    // A soft contact shadow beneath the complete stack. It is painted on
-    // the transparent canvas, so the exported PNG keeps real alpha outside
-    // the books and their natural shadow.
+    // Soft contact shadows under each horizontal volume. The shadow polygons
+    // follow each book's own stagger/yaw, rather than treating the pile as one
+    // rectangular block. They are painted before every face, preserving the
+    // transparent PNG background and keeping the measured spine untouched.
+    if (realistic && books.any((book) => book.flat)) {
+      for (final book in books.where((book) => book.flat)) {
+        final overhang = hardcover ? boardOverhangCm * 20 : 0.0;
+        final shadowZ = book.depth / 2 + (hardcover ? boardThicknessCm * 10 : 0) + .35;
+        final shadowVertices = [
+          _V3(-book.width / 2 - overhang, -book.height / 2 - overhang, shadowZ),
+          _V3(book.width / 2 + overhang, -book.height / 2 - overhang, shadowZ),
+          _V3(book.width / 2 + overhang, book.height / 2 + overhang, shadowZ),
+          _V3(-book.width / 2 - overhang, book.height / 2 + overhang, shadowZ),
+        ];
+        final shadowPath = Path()
+          ..addPolygon(shadowVertices.map((v) =>
+            _project(_cameraPoint(_world(v, book), book)).point).toList(), true);
+        canvas.drawShadow(
+          shadowPath,
+          const Color(0x66000000),
+          hardcover ? 8 : 5,
+          true,
+        );
+      }
+    }
+
+    // Retain a broad, very soft grounding shadow for the complete composition.
     if (scene == 2 && books.length == 4 && realistic) {
       final bottomY = books.first.position.y - books.first.depth / 2 - .7;
       final shadowBook = _Book3(
@@ -458,7 +482,7 @@ class _Book3DPainter extends CustomPainter {
       final shadowPath = Path()
         ..addPolygon(shadowVertices.map((v) =>
           _project(_cameraPoint(_world(v, shadowBook), shadowBook)).point).toList(), true);
-      canvas.drawShadow(shadowPath, const Color(0x99000000), 15, true);
+      canvas.drawShadow(shadowPath, const Color(0x77000000), 12, true);
     }
 
     for (final book in books) {
