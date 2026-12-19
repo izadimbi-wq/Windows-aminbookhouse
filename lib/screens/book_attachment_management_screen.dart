@@ -199,18 +199,15 @@ class _BookAttachmentManagementScreenState
 
   List<BookAttachment> _getUploadableAttachments() {
     final result = _result;
-    if (result == null || result.globalIssues.isNotEmpty) return [];
+    if (result == null) return [];
 
-    final booksWithFiles = result.books
-        .where((book) => book.totalFiles > 0)
-        .toList();
-
-    if (booksWithFiles.isEmpty ||
-        booksWithFiles.any((book) => !book.canUpload)) {
-      return [];
-    }
-
-    return booksWithFiles.expand((book) => book.attachments).toList();
+    // The preview contains only files that passed integrity verification.
+    // Keep those good files eligible even when another file or BookID has
+    // a scan/integrity issue. Each upload is isolated in its own try/catch
+    // below, so one GitHub failure cannot stop the remaining files.
+    return result.books
+        .expand((book) => book.attachments)
+        .toList(growable: false);
   }
 
   Future<void> _uploadVerifiedFiles() async {
