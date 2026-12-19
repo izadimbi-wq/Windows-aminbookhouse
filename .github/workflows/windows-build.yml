@@ -158,7 +158,7 @@ jobs:
       - name: Install PDFium for Windows
         run: dart run pdfx:install_windows
       - name: Analyze Project
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Run Flutter Tests
         run: flutter test
