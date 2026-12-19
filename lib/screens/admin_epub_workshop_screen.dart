@@ -25,7 +25,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
   String _language = 'fa';
   bool _rightToLeft = true;
   bool _isWorking = false;
-  String _status = 'برای شروع، یک فایل Word با پسوند DOCX انتخاب کنید.';
+  String _status = 'برای شروع، یک فایل Word (DOCX) یا PDF انتخاب کنید.';
   bool _hasError = false;
 
   static const Map<String, String> _languages = {
@@ -50,12 +50,12 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
     super.dispose();
   }
 
-  Future<void> _pickDocx() async {
+  Future<void> _pickInputFile() async {
     try {
       final result = await FilePicker.platform.pickFiles(
-        dialogTitle: 'انتخاب فایل Word',
+        dialogTitle: 'انتخاب فایل Word یا PDF',
         type: FileType.custom,
-        allowedExtensions: const ['docx'],
+        allowedExtensions: const ['docx', 'pdf'],
         withData: true,
       );
       if (result == null || result.files.isEmpty) return;
@@ -72,7 +72,9 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
           final name = file.name;
           _titleController.text = name.toLowerCase().endsWith('.docx')
               ? name.substring(0, name.length - 5)
-              : name;
+              : name.toLowerCase().endsWith('.pdf')
+                  ? name.substring(0, name.length - 4)
+                  : name;
         }
         _status = 'فایل انتخاب شد و برای تبدیل آماده است.';
         _hasError = false;
@@ -85,7 +87,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
   Future<Uint8List> _readSelectedBytes() async {
     final selected = _selectedFile;
     if (selected == null) {
-      throw const FormatException('ابتدا فایل DOCX را انتخاب کنید.');
+      throw const FormatException('ابتدا فایل Word یا PDF را انتخاب کنید.');
     }
     if (selected.bytes != null) return selected.bytes!;
 
@@ -101,7 +103,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
 
     final title = _titleController.text.trim();
     if (_selectedFile == null) {
-      _showError('ابتدا فایل Word را انتخاب کنید.');
+      _showError('ابتدا فایل Word یا PDF را انتخاب کنید.');
       return;
     }
     if (title.isEmpty) {
@@ -116,16 +118,31 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
     });
 
     try {
-      final docxBytes = await _readSelectedBytes();
-      final epubBytes = EpubConversionService.convertDocxToEpub(
-        docxBytes: docxBytes,
-        bookTitle: title,
-        author: _authorController.text.trim().isEmpty
-            ? null
-            : _authorController.text.trim(),
-        language: _language,
-        rightToLeft: _rightToLeft,
-      );
+      final inputBytes = await _readSelectedBytes();
+      final extension = (_selectedFile!.extension ?? '').toLowerCase();
+      final author = _authorController.text.trim().isEmpty
+          ? null
+          : _authorController.text.trim();
+      final Uint8List epubBytes;
+      if (extension == 'pdf') {
+        epubBytes = await EpubConversionService.convertPdfToEpub(
+          pdfBytes: inputBytes,
+          bookTitle: title,
+          author: author,
+          language: _language,
+          rightToLeft: _rightToLeft,
+        );
+      } else if (extension == 'docx') {
+        epubBytes = EpubConversionService.convertDocxToEpub(
+          docxBytes: inputBytes,
+          bookTitle: title,
+          author: author,
+          language: _language,
+          rightToLeft: _rightToLeft,
+        );
+      } else {
+        throw const FormatException('فقط فایل‌های DOCX و PDF پشتیبانی می‌شوند.');
+      }
 
       final suggestedName = _safeFileName(title);
       await FileSaver.instance.saveFile(
@@ -172,7 +189,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('کارگاه تبدیل Word به EPUB'),
+          title: const Text('کارگاه تبدیل Word و PDF به EPUB'),
           centerTitle: true,
         ),
         body: Center(
@@ -212,15 +229,15 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                         ),
                         const SizedBox(height: 12),
                         const Text(
-                          'فایل DOCX روی همین رایانه پردازش می‌شود. برای این تبدیل، اتصال اینترنت یا ارتباط با سرور لازم نیست.',
+                          'فایل Word یا PDF روی همین رایانه پردازش می‌شود و خروجی هر دو، EPUB است. برای تبدیل اتصال به سرور لازم نیست.',
                         ),
                         const SizedBox(height: 22),
                         OutlinedButton.icon(
-                          onPressed: _isWorking ? null : _pickDocx,
+                          onPressed: _isWorking ? null : _pickInputFile,
                           icon: const Icon(Icons.upload_file),
                           label: Text(
                             _selectedFile == null
-                                ? 'انتخاب فایل Word (DOCX)'
+                                ? 'انتخاب فایل Word (DOCX) یا PDF'
                                 : 'انتخاب فایل دیگر',
                           ),
                         ),
@@ -364,7 +381,7 @@ class _AdminEpubWorkshopScreenState extends State<AdminEpubWorkshopScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'محدودیت نسخه فعلی: متن پاراگراف‌ها و تیترهای Word منتقل می‌شوند. تصاویر، جدول‌ها، پاورقی‌ها و صفحه‌آرایی پیچیده هنوز در این نسخه وارد EPUB نمی‌شوند.',
+                  'محدودیت نسخه فعلی: در Word، متن و تیترها منتقل می‌شوند؛ در PDF، متن‌های قابل انتخاب استخراج می‌شوند. PDFهای اسکن‌شده به OCR نیاز دارند. تصاویر، جدول‌ها و صفحه‌آرایی پیچیده هنوز به‌طور کامل منتقل نمی‌شوند.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
