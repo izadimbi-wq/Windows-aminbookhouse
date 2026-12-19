@@ -12,6 +12,7 @@ on:
       - 'windows/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'test/**'
       - '.github/workflows/windows-build.yml'
   push:
     branches:
