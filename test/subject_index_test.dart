@@ -178,4 +178,35 @@ void main() {
     );
   });
 
+
+  test('preserves parent and child categories from Excel paths', () {
+    const book = Book(
+      id: 'test-hierarchical-category',
+      title: 'A Book',
+      subjects: 'نماز جمعه، نماز عید فطر',
+      subjectCategories:
+          'خطبه‌ها > نماز جمعه / خطبه‌ها > نماز عید فطر',
+    );
+
+    final index = classifyBooks(const [book]);
+    final parent = index.categories.firstWhere(
+      (category) => category.title == 'خطبه‌ها',
+    );
+    final children = index.categories
+        .where((category) => category.parentId == parent.id)
+        .map((category) => category.title)
+        .toSet();
+
+    expect(children, containsAll(['نماز جمعه', 'نماز عید فطر']));
+    expect(
+      index.subjectsByCategory['${parent.id}::نماز جمعه'],
+      isNotNull,
+    );
+    expect(
+      index.subjectsByCategory['${parent.id}::نماز عید فطر'],
+      isNotNull,
+    );
+  });
+
+
 }
