@@ -282,31 +282,6 @@ class CatalogExportService {
         code == 'ug';
   }
 
-  static pw.Font _fontForBook(
-    Book book,
-    Map<String, pw.Font> fonts,
-  ) {
-    final code = _languageCode(book);
-
-    if (code == 'fa' || code.startsWith('fa-')) {
-      return fonts['persian']!;
-    }
-
-    if (code == 'ur' || code.startsWith('ur-')) {
-      return fonts['urdu']!;
-    }
-
-    if (code == 'ps' || code.startsWith('ps-')) {
-      return fonts['pashto']!;
-    }
-
-    if (_isRtl(book)) {
-      return fonts['arabic']!;
-    }
-
-    return fonts['base']!;
-  }
-
   /// Detect Arabic-script content independently of the book's catalog language.
   /// This prevents missing glyphs in mixed-language titles and metadata.
   static bool _containsRtlScript(String value) =>
