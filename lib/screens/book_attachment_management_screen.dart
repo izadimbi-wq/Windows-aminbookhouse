@@ -617,7 +617,7 @@ class _BookAttachmentManagementScreenState
             ),
             _statCard('Ready', '${result.readyBooks}', Icons.check_circle),
             _statCard('Warnings', '${result.warningBooks}', Icons.warning),
-            _statCard('Blocked', '${result.blockedBooks}', Icons.block),
+            _statCard('File errors', '${result.totalRejected}', Icons.error_outline),
           ],
         ),
         Card(
@@ -638,24 +638,17 @@ class _BookAttachmentManagementScreenState
               trailing: Text('${result.duplicateGroups.length}'),
             ),
           ),
-        if (result.globalIssues.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          const Text(
-            'Files requiring review',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-          ...result.globalIssues.map(
-            (issue) => ListTile(
-              leading: const Icon(Icons.error_outline, color: Colors.red),
-              title: Text(issue.message),
-              subtitle: Text(issue.filePath),
-            ),
-          ),
-        ],
         const SizedBox(height: 12),
         const Text(
           'Files requiring review',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        ...result.globalIssues.map(
+          (issue) => ListTile(
+            leading: const Icon(Icons.error_outline, color: Colors.red),
+            title: Text(issue.message),
+            subtitle: Text(issue.filePath),
+          ),
         ),
         if (result.globalIssues.isEmpty &&
             result.books.every((book) => book.issues.isEmpty && !book.hasDuplicates))
@@ -691,14 +684,16 @@ class _BookAttachmentManagementScreenState
                   Text(
                     '${_uploadedBlobShas.length} of ${_uploadStatuses.length} files confirmed by GitHub.',
                   ),
-                  ..._uploadStatuses.entries
-                      .where((entry) => entry.value.startsWith('Not uploaded'))
+                  ..._getUploadableAttachments()
+                      .where((attachment) =>
+                          (_uploadStatuses[attachment.attachmentId] ?? '')
+                              .startsWith('Not uploaded'))
                       .map(
-                        (entry) => ListTile(
+                        (attachment) => ListTile(
                           dense: true,
                           leading: const Icon(Icons.error_outline, color: Colors.red),
-                          title: Text(entry.key),
-                          subtitle: Text(entry.value),
+                          title: Text(attachment.fileName),
+                          subtitle: Text(_uploadStatuses[attachment.attachmentId]!),
                         ),
                       ),
                 ],
