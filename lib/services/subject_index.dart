@@ -437,7 +437,7 @@ String _ensureCategoryPath(
 
   for (var i = 1; i < parts.length; i++) {
     final label = parts[i];
-    final id = '\${parentId}::\${_normalize(label)}';
+    final id = '$parentId::${_normalize(label)}';
     if (!categoriesById.containsKey(id)) {
       categoriesById[id] = SubjectCategory(
         id: id,
