@@ -145,7 +145,14 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   }
 
   Widget _buildCategoryList(SubjectIndex index) {
-    if (index.subjectsByCategory.isEmpty) {
+    final hasVisibleCategory = index.categories.any((category) {
+      if (category.parentId != null) return false;
+      return index.subjectsByCategory.containsKey(category.id) ||
+          category.id.startsWith('custom:') ||
+          index.categories.any((child) => child.parentId == category.id);
+    });
+
+    if (!hasVisibleCategory) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -164,13 +171,24 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
         const SizedBox(height: 16),
 
         ...index.categories
-            .where(
-              (category) => index.subjectsByCategory
-                  .containsKey(category.id),
-            )
+            .where((category) {
+              if (category.parentId != null) return false;
+              final hasOwnSubjects =
+                  index.subjectsByCategory.containsKey(category.id);
+              final hasChildren = index.categories.any(
+                (child) => child.parentId == category.id,
+              );
+              return hasOwnSubjects || hasChildren;
+            })
             .map((category) {
           final subjects =
-              index.subjectsByCategory[category.id]!;
+              index.subjectsByCategory[category.id] ?? const {};
+
+          final childCategories = index.categories
+              .where(
+                (child) => child.parentId == category.id,
+              )
+              .toList(growable: false);
 
           final bookIds = <String>{};
 
@@ -195,7 +213,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                 ),
               ),
               subtitle: Text(
-                '${subjects.length} ${_ui('subjects_count')} · '
+                '${subjects.length + childCategories.length} ${_ui('subjects_count')} · '
                 '${bookIds.length} ${_ui('editions_count')}',
               ),
               children: [
@@ -249,11 +267,74 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                     }).toList(),
                   ),
                 ),
+                ...childCategories.map(
+                  (child) => _buildNestedCategoryTile(child, index),
+                ),
               ],
             ),
           );
         }),
       ],
+    );
+  }
+
+
+  Widget _buildNestedCategoryTile(
+    SubjectCategory category,
+    SubjectIndex index,
+  ) {
+    final subjects =
+        index.subjectsByCategory[category.id] ?? const {};
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 20),
+      child: ExpansionTile(
+        leading: const Icon(Icons.subdirectory_arrow_right),
+        title: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            category.title,
+            textAlign: TextAlign.right,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        subtitle: Text(
+          '${subjects.length} ${_ui('subjects_count')}',
+        ),
+        children: [
+          ...subjects.entries.map((entry) {
+            final subject = entry.key;
+            final subjectBooks = entry.value;
+            return ListTile(
+              contentPadding: const EdgeInsetsDirectional.only(
+                start: 24,
+                end: 12,
+              ),
+              leading: const Icon(Icons.tag, color: Colors.brown),
+              title: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Text(subject.title, textAlign: TextAlign.right),
+              ),
+              subtitle: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Text(
+                  subject.tags.join('  '),
+                  textAlign: TextAlign.right,
+                ),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${subjectBooks.length}'),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              onTap: () => _selectSubject(subject),
+            );
+          }),
+        ],
+      ),
     );
   }
 

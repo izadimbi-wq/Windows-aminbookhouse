@@ -12,6 +12,7 @@ on:
       - 'windows/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'test/**'
       - '.github/workflows/windows-build.yml'
   push:
     branches:
@@ -156,9 +157,25 @@ jobs:
         run: flutter pub get
       - name: Install PDFium for Windows
         run: dart run pdfx:install_windows
-      - name: Analyze Project
-        continue-on-error: true
-        run: flutter analyze
+      - name: Analyze Changed Dart Files
+        shell: pwsh
+        run: |
+          $files = @(
+            "lib/services/catalog_export_service.dart",
+            "lib/services/subject_index.dart",
+            "lib/screens/subjects_screen.dart",
+            "test/subject_index_test.dart"
+          )
+
+          foreach ($file in $files) {
+            flutter analyze --no-fatal-infos --no-fatal-warnings $file
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }
+
+      - name: Run Flutter Tests
+        run: flutter test
 
       - name: Build Windows Release
         run: flutter build windows --release
