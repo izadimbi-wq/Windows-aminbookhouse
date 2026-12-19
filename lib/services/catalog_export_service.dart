@@ -307,6 +307,25 @@ class CatalogExportService {
     return fonts['base']!;
   }
 
+  /// Detect Arabic-script content independently of the book's catalog language.
+  /// This prevents missing glyphs in mixed-language titles and metadata.
+  static bool _containsRtlScript(String value) =>
+      RegExp(r'[\\u0590-\\u08FF\\uFB1D-\\uFEFC]').hasMatch(value);
+
+  static pw.Font _fontForValue(
+    String value,
+    Book book,
+    Map<String, pw.Font> fonts,
+  ) {
+    if (!_containsRtlScript(value)) return fonts['base']!;
+
+    final code = _languageCode(book);
+    if (code == 'ur' || code.startsWith('ur-')) return fonts['urdu']!;
+    if (code == 'ps' || code.startsWith('ps-')) return fonts['pashto']!;
+    if (code == 'fa' || code.startsWith('fa-')) return fonts['persian']!;
+    return fonts['arabic']!;
+  }
+
   static List<MapEntry<String, String>> _metadata(Book book) {
     final fields = <MapEntry<String, String?>>[
       MapEntry('Language', _clean(book.language)),
@@ -364,18 +383,19 @@ class CatalogExportService {
     required int index,
     required Map<String, pw.Font> fonts,
   }) {
-    final base = fonts['base']!;
     final bold = fonts['bold']!;
-    final rtl = _isRtl(book);
-    final scriptFont = _fontForBook(book, fonts);
+    final titleRtl = _containsRtlScript(book.title);
+    final titleFont = titleRtl
+        ? _fontForValue(book.title, book, fonts)
+        : bold;
 
     final widgets = <pw.Widget>[
       pw.SizedBox(height: 8),
       _text(
         '$index. ${book.title}',
-        font: rtl ? scriptFont : bold,
+        font: titleFont,
         size: 12,
-        rtl: rtl,
+        rtl: titleRtl,
         color: const PdfColor.fromInt(0xFF17324D),
       ),
       pw.SizedBox(height: 5),
@@ -408,9 +428,9 @@ class CatalogExportService {
 
       widgets.add(_text(
         field.value,
-        font: rtl ? scriptFont : base,
+        font: _fontForValue(field.value, book, fonts),
         size: 8.5,
-        rtl: rtl,
+        rtl: _containsRtlScript(field.value),
       ));
 
       widgets.add(pw.SizedBox(height: 3));
