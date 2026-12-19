@@ -383,47 +383,43 @@ String? _categoryForSubject(String subject) {
   return bestId;
 }
 
-/// Resolves explicit category labels to stable category IDs.
-/// Only known category IDs are returned; unknown labels are ignored.
-List<String> _explicitCategoryIds(String? raw) {
-  final labels = _splitCategoryLabels(raw);
-  if (labels.isEmpty) return const [];
+/// Resolves Excel category labels. Known labels map to the fixed taxonomy;
+/// any genuinely new label becomes a stable dynamic category instead of
+/// being discarded or silently moved to Other.
+String _categoryIdForLabel(
+  String label,
+  Map<String, SubjectCategory> categoriesById,
+) {
+  final normalized = _normalize(label);
+  final id = normalized.replaceAll(' ', '_');
 
-  final validIds = subjectCategories.map((item) => item.id).toSet();
-  final result = <String>[];
+  if (categoriesById.containsKey(id)) return id;
 
-  for (final label in labels) {
-    final normalized = _normalize(label);
-
-    // Accept stable IDs from the database or Excel.
-    final id = normalized.replaceAll(' ', '_');
-    if (validIds.contains(id)) {
-      if (!result.contains(id)) result.add(id);
-      continue;
-    }
-
-    // Match canonical category titles and descriptions.
-    String? matchedId;
-
-    for (final category in subjectCategories) {
-      if (_normalize(category.title) == normalized ||
-          _normalize(category.description) == normalized) {
-        matchedId = category.id;
-        break;
-      }
-    }
-
-    // Match translated category labels and category phrases.
-    // The longest matching alias wins, as in subject classification.
-    matchedId ??= _categoryForSubject(label);
-
-    if (matchedId != null &&
-        validIds.contains(matchedId) &&
-        !result.contains(matchedId)) {
-      result.add(matchedId);
+  for (final category in subjectCategories) {
+    if (_normalize(category.title) == normalized ||
+        _normalize(category.description) == normalized) {
+      return category.id;
     }
   }
 
+  final matchedId = _categoryForSubject(label);
+  if (matchedId != null && categoriesById.containsKey(matchedId)) {
+    return matchedId;
+  }
+
+  // Prefix avoids collisions with the 13 fixed category IDs.
+  return 'custom:$normalized';
+}
+
+List<String> _explicitCategoryIds(
+  String? raw,
+  Map<String, SubjectCategory> categoriesById,
+) {
+  final result = <String>[];
+  for (final label in _splitCategoryLabels(raw)) {
+    final id = _categoryIdForLabel(label, categoriesById);
+    if (!result.contains(id)) result.add(id);
+  }
   return result;
 }
 
@@ -432,6 +428,25 @@ String _makeTag(String value) =>
 
 SubjectIndex classifyBooks(List<Book> books) {
   final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
+  final categoriesById = <String, SubjectCategory>{
+    for (final category in subjectCategories) category.id: category,
+  };
+
+  // Discover new category labels from the imported Excel field across all
+  // books. The original 13 categories and Other remain unchanged.
+  for (final book in books) {
+    for (final label in _splitCategoryLabels(book.subjectCategories)) {
+      final id = _categoryIdForLabel(label, categoriesById);
+      if (!categoriesById.containsKey(id)) {
+        categoriesById[id] = SubjectCategory(
+          id: id,
+          title: label,
+          description: 'Imported from Excel',
+        );
+      }
+    }
+  }
+  final categories = categoriesById.values.toList();
 
   for (final book in books) {
     // Subjects come only from the imported Excel Subjects column.
@@ -444,7 +459,7 @@ SubjectIndex classifyBooks(List<Book> books) {
         book.subjectCategories!.trim().isNotEmpty;
 
     final explicitCategoryIds =
-        _explicitCategoryIds(book.subjectCategories);
+        _explicitCategoryIds(book.subjectCategories, categoriesById);
 
     for (final value in importedSubjects) {
       final inferredCategoryId = _categoryForSubject(value);
@@ -457,9 +472,7 @@ SubjectIndex classifyBooks(List<Book> books) {
           : [inferredCategoryId ?? 'other'];
 
       for (final categoryId in categoryIds) {
-        final category = subjectCategories.firstWhere(
-          (item) => item.id == categoryId,
-        );
+        final category = categoriesById[categoryId]!;
 
         final normalized = _normalize(value);
 
@@ -493,7 +506,7 @@ SubjectIndex classifyBooks(List<Book> books) {
 
   final ordered = <String, Map<SubjectDefinition, List<Book>>>{};
 
-  for (final category in subjectCategories) {
+  for (final category in categories) {
     final group = grouped[category.id];
 
     if (group == null || group.isEmpty) continue;
@@ -508,7 +521,7 @@ SubjectIndex classifyBooks(List<Book> books) {
   }
 
   return SubjectIndex(
-    categories: subjectCategories,
+    categories: List<SubjectCategory>.unmodifiable(categories),
     subjectsByCategory: ordered,
   );
 }
