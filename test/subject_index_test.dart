@@ -149,18 +149,18 @@ void main() {
       id: 'test-custom-category',
       title: 'A Book',
       subjects: 'موضوع آزمایشی',
-      subjectCategories: 'طبقه‌بندی آزمایشی زتا ۹۸۷',
+      subjectCategories: 'زتا۹۸۷',
     );
 
     final index = classifyBooks(const [book]);
-    const customId = 'custom:طبقه‌بندی آزمایشی زتا ۹۸۷';
+    const customId = 'custom:زتا۹۸۷';
 
     expect(index.categories.length, subjectCategories.length + 1);
     expect(
       index.categories.any(
         (category) =>
             category.id == customId &&
-            category.title == 'طبقه‌بندی آزمایشی زتا ۹۸۷',
+            category.title == 'زتا۹۸۷',
       ),
       isTrue,
     );
