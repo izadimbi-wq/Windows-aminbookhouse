@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'lib/services/github_attachment_upload_service.dart'
+      - 'lib/screens/book_attachment_management_screen.dart'
       - 'lib/models/book_attachment.dart'
       - 'test/github_attachment_upload_service_test.dart'
       - 'pubspec.yaml'
