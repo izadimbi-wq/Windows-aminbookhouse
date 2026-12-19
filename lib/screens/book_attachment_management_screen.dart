@@ -216,7 +216,7 @@ class _BookAttachmentManagementScreenState
     final attachments = _getUploadableAttachments();
     if (attachments.isEmpty) {
       setState(() {
-        _error = 'Upload is blocked. Run a fresh scan and resolve all file issues and duplicates first.';
+        _error = 'No verified files are available to upload. Run a fresh scan after checking the selected folders.';
       });
       return;
     }
@@ -541,55 +541,40 @@ class _BookAttachmentManagementScreenState
     );
   }
 
-  Widget _bookCard(BookAttachmentPreview book) {
-    final color = _statusColor(book.status);
+  Widget _bookErrorCard(BookAttachmentPreview book) {
+    if (book.issues.isEmpty && !book.hasDuplicates) {
+      return const SizedBox.shrink();
+    }
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 7),
       child: ExpansionTile(
         initiallyExpanded: true,
-        leading: Icon(Icons.menu_book, color: color),
+        leading: const Icon(Icons.error_outline, color: Colors.red),
         title: Text(
           book.bookId,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Text(
-          '${book.totalFiles} files'
-          ' • ${_formatSize(book.totalSizeBytes)}'
-          ' • ${_statusText(book.status)}',
-          style: TextStyle(color: color),
+          '${book.issues.length + book.duplicateFiles.length} مورد نیازمند بررسی',
         ),
         children: [
-          _attachmentList('Covers', book.covers, Icons.image),
-          _attachmentList('Text files', book.texts, Icons.description),
-          _attachmentList(
-            'Audiobook chapters',
-            book.audiobooks,
-            Icons.headphones,
+          ...book.issues.map(
+            (issue) => ListTile(
+              dense: true,
+              leading: const Icon(Icons.error_outline, color: Colors.red),
+              title: Text(issue.message),
+              subtitle: Text(issue.filePath),
+            ),
           ),
-          if (book.hasDuplicates)
-            const ListTile(
-              leading: Icon(Icons.warning_amber, color: Colors.orange),
-              title: Text('Duplicate content detected'),
-              subtitle: Text('Review duplicate files before proceeding.'),
+          ...book.duplicateFiles.map(
+            (file) => ListTile(
+              dense: true,
+              leading: const Icon(Icons.copy, color: Colors.orange),
+              title: Text(file.fileName),
+              subtitle: const Text('محتوای تکراری؛ فایل در گزارش خطا نمایش داده شده است.'),
             ),
-          if (book.issues.isNotEmpty)
-            ...book.issues.map(
-              (issue) => ListTile(
-                leading: const Icon(Icons.error_outline, color: Colors.red),
-                title: Text(issue.message),
-                subtitle: Text(issue.filePath),
-              ),
-            ),
-          if (book.totalFiles == 0 && book.issues.isEmpty)
-            const ListTile(
-              leading: Icon(Icons.info_outline),
-              title: Text('No attachments found for this BookID.'),
-              subtitle: Text(
-                'The record is retained in the preview. '
-                'No upload will be attempted for it.',
-              ),
-            ),
+          ),
         ],
       ),
     );
@@ -632,7 +617,7 @@ class _BookAttachmentManagementScreenState
             ),
             _statCard('Ready', '${result.readyBooks}', Icons.check_circle),
             _statCard('Warnings', '${result.warningBooks}', Icons.warning),
-            _statCard('Blocked', '${result.blockedBooks}', Icons.block),
+            _statCard('File errors', '${result.totalRejected}', Icons.error_outline),
           ],
         ),
         Card(
@@ -653,26 +638,30 @@ class _BookAttachmentManagementScreenState
               trailing: Text('${result.duplicateGroups.length}'),
             ),
           ),
-        if (result.globalIssues.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          const Text(
-            'Files requiring review',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-          ...result.globalIssues.map(
-            (issue) => ListTile(
-              leading: const Icon(Icons.error_outline, color: Colors.red),
-              title: Text(issue.message),
-              subtitle: Text(issue.filePath),
-            ),
-          ),
-        ],
         const SizedBox(height: 12),
         const Text(
-          'Books and Attachments',
+          'Files requiring review',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        ...result.books.map(_bookCard),
+        ...result.globalIssues.map(
+          (issue) => ListTile(
+            leading: const Icon(Icons.error_outline, color: Colors.red),
+            title: Text(issue.message),
+            subtitle: Text(issue.filePath),
+          ),
+        ),
+        if (result.globalIssues.isEmpty &&
+            result.books.every((book) => book.issues.isEmpty && !book.hasDuplicates))
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.check_circle, color: Colors.green),
+              title: Text('No attachment errors found.'),
+              subtitle: Text('Verified files are not listed in this report.'),
+            ),
+          ),
+        ...result.books
+            .where((book) => book.issues.isNotEmpty || book.hasDuplicates)
+            .map(_bookErrorCard),
         const SizedBox(height: 12),
         if (_uploadStatuses.isNotEmpty)
           Card(
@@ -695,6 +684,18 @@ class _BookAttachmentManagementScreenState
                   Text(
                     '${_uploadedBlobShas.length} of ${_uploadStatuses.length} files confirmed by GitHub.',
                   ),
+                  ..._getUploadableAttachments()
+                      .where((attachment) =>
+                          (_uploadStatuses[attachment.attachmentId] ?? '')
+                              .startsWith('Not uploaded'))
+                      .map(
+                        (attachment) => ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.error_outline, color: Colors.red),
+                          title: Text(attachment.fileName),
+                          subtitle: Text(_uploadStatuses[attachment.attachmentId]!),
+                        ),
+                      ),
                 ],
               ),
             ),
@@ -721,8 +722,7 @@ class _BookAttachmentManagementScreenState
           ),
           const SizedBox(height: 6),
           const Text(
-            'Only fully verified files are eligible. Existing files are not overwritten. '
-            'Books with scan errors or duplicate content must be reviewed first.',
+            'Each file is handled independently. A failed file or duplicate does not stop other verified files from uploading. Existing repository files are never overwritten.',
             style: TextStyle(fontSize: 12),
           ),
         ],

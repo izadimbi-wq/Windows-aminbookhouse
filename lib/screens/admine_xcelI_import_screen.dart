@@ -26,16 +26,21 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
   int _pageSize = 50;
   int _currentPage = 0;
 
-  int get _pageCount =>
-      _rows.isEmpty ? 1 : (_rows.length / _pageSize).ceil();
+  // Keep all parsed rows for import, but show only invalid rows in the report.
+  List<_ImportRow> get _reportRows =>
+      _rows.where((row) => row.problems.isNotEmpty).toList(growable: false);
+
+  int get _pageCount => _reportRows.isEmpty
+      ? 1
+      : (_reportRows.length / _pageSize).ceil();
 
   int get _pageStart => _currentPage * _pageSize;
 
   int get _pageEnd =>
-      (_pageStart + _pageSize).clamp(0, _rows.length);
+      (_pageStart + _pageSize).clamp(0, _reportRows.length);
 
   List<_ImportRow> get _visibleRows =>
-      _rows.sublist(_pageStart, _pageEnd);
+      _reportRows.sublist(_pageStart, _pageEnd);
 
   static const Map<String, List<String>> _aliases = {
     'recordId': [
@@ -474,7 +479,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
                 ),
                 Text(
                   'نمایش ${_rows.isEmpty ? 0 : _pageStart + 1} تا '
-                  '$_pageEnd از ${_rows.length} رکورد',
+                  '$_pageEnd از ${_reportRows.length} ردیف خطادار',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -802,7 +807,7 @@ Widget _statCard({
                         ),
                       ),
                       Text(
-                        '${_rows.length} ردیف',
+                        '${_invalidCount} ردیف خطادار',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -870,6 +875,23 @@ Widget _statCard({
                         padding: EdgeInsets.all(18),
                         child: Text(
                           'پس از ردیف سرستون‌ها، رکوردی برای ورود پیدا نشد.',
+                        ),
+                      ),
+                    )
+                  else if (_invalidCount == 0)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(18),
+                        child: Row(
+                          children: [
+                            Icon(Icons.check_circle, color: Colors.green),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'هیچ خطایی پیدا نشد. همه ردیف‌ها معتبر هستند؛ جزئیات ردیف‌های سالم در گزارش نمایش داده نمی‌شود.',
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     )
