@@ -6,11 +6,13 @@ class SubjectCategory {
     required this.id,
     required this.title,
     this.description = '',
+    this.parentId,
   });
 
   final String id;
   final String title;
   final String description;
+  final String? parentId;
 }
 
 class SubjectDefinition {
@@ -411,13 +413,51 @@ String _categoryIdForLabel(
   return 'custom:$normalized';
 }
 
+/// Registers a category path such as "خطبه‌ها > نماز جمعه".
+/// Slash remains the separator between independent paths.
+String _ensureCategoryPath(
+  String rawPath,
+  Map<String, SubjectCategory> categoriesById,
+) {
+  final parts = rawPath
+      .split('>')
+      .map((part) => _clean(part))
+      .where((part) => part.isNotEmpty)
+      .toList(growable: false);
+  if (parts.isEmpty) return 'other';
+
+  var parentId = _categoryIdForLabel(parts.first, categoriesById);
+  if (!categoriesById.containsKey(parentId)) {
+    categoriesById[parentId] = SubjectCategory(
+      id: parentId,
+      title: parts.first,
+      description: 'Imported from Excel',
+    );
+  }
+
+  for (var i = 1; i < parts.length; i++) {
+    final label = parts[i];
+    final id = '\${parentId}::\${_normalize(label)}';
+    if (!categoriesById.containsKey(id)) {
+      categoriesById[id] = SubjectCategory(
+        id: id,
+        title: label,
+        description: 'Imported from Excel',
+        parentId: parentId,
+      );
+    }
+    parentId = id;
+  }
+  return parentId;
+}
+
 List<String> _explicitCategoryIds(
   String? raw,
   Map<String, SubjectCategory> categoriesById,
 ) {
   final result = <String>[];
-  for (final label in _splitCategoryLabels(raw)) {
-    final id = _categoryIdForLabel(label, categoriesById);
+  for (final path in _splitCategoryLabels(raw)) {
+    final id = _ensureCategoryPath(path, categoriesById);
     if (!result.contains(id)) result.add(id);
   }
   return result;
@@ -435,15 +475,8 @@ SubjectIndex classifyBooks(List<Book> books) {
   // Discover new category labels from the imported Excel field across all
   // books. The original 13 categories and Other remain unchanged.
   for (final book in books) {
-    for (final label in _splitCategoryLabels(book.subjectCategories)) {
-      final id = _categoryIdForLabel(label, categoriesById);
-      if (!categoriesById.containsKey(id)) {
-        categoriesById[id] = SubjectCategory(
-          id: id,
-          title: label,
-          description: 'Imported from Excel',
-        );
-      }
+    for (final path in _splitCategoryLabels(book.subjectCategories)) {
+      _ensureCategoryPath(path, categoriesById);
     }
   }
   final categories = categoriesById.values.toList();
