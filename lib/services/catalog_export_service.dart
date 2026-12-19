@@ -206,9 +206,8 @@ class CatalogExportService {
       'urdu': await _loadFont('Noto Nastaliq Urdu.ttf'),
 
       // Pashto
-      'pashto': await _loadFont(
-        'NotoNaskhArabic-VariableFont_wght.ttf',
-      ),
+      // Use a static TrueType font for reliable PDF embedding.
+      'pashto': await _loadFont('NotoSansArabic-Regular.ttf'),
 
       // Arabic and Kurdish
       'arabic': await _loadFont('NotoSansArabic-Regular.ttf'),
