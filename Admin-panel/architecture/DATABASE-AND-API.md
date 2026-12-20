@@ -18,10 +18,10 @@ The existing applications must remain operational until migration and synchroniz
 The current Windows application uses SQLite.
 
 Current Windows database version in this feature branch:
-16
+17
 
 Current Android database version in this feature branch:
-15
+16
 
 Existing main tables:
 - languages
@@ -40,6 +40,7 @@ Important existing fields in editions:
 - edition
 - printing_number
 - series
+- volume_number
 - publisher
 - publication_place
 - publication_year
@@ -108,6 +109,7 @@ Proposed tables:
 - edition
 - printing_number
 - series
+- volume_number
 - publisher
 - publication_place
 - publication_year
@@ -289,10 +291,10 @@ The administration panel must eventually support:
 - Database restore
 - Bulk metadata updates
 
-Import matching priority:
-1. Record ID
-2. Book ID
-3. Verified existing relationship
+Import matching rule:
+1. Book ID (`catalog_id`) is the sole import identity.
+2. Preserve the existing internal Record ID (`editions.id`) when Book ID matches.
+3. Never match or overwrite records based only on title similarity.
 
 A title match alone must never automatically overwrite an existing record.
 
