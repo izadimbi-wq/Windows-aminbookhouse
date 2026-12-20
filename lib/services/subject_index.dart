@@ -320,6 +320,16 @@ String _normalize(String value) => value
     .replaceAll(RegExp(r'\s+'), ' ')
     .toLowerCase();
 
+// Normalize category aliases once, not for every book during indexing.
+final List<_CategoryRule> _normalizedRules = List<_CategoryRule>.unmodifiable(
+  _rules.map(
+    (rule) => _CategoryRule(
+      rule.id,
+      List<String>.unmodifiable(rule.aliases.map(_normalize)),
+    ),
+  ),
+);
+
 String _clean(String value) =>
     value.replaceAll(RegExp(r'^#+'), '').trim();
 
@@ -368,9 +378,8 @@ String? _categoryForSubject(String subject) {
   String? bestId;
   var bestLength = 0;
 
-  for (final rule in _rules) {
-    for (final alias in rule.aliases) {
-      final phrase = _normalize(alias);
+  for (final rule in _normalizedRules) {
+    for (final phrase in rule.aliases) {
       if (phrase.isEmpty) continue;
 
       final matches = normalized == phrase ||
