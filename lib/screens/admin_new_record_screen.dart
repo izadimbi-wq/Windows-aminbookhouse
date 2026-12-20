@@ -23,6 +23,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
   final _edition = TextEditingController();
   final _printingNumber = TextEditingController();
   final _series = TextEditingController();
+  final _volumeNumber = TextEditingController();
   final _publisher = TextEditingController();
   final _publicationPlace = TextEditingController();
   final _publicationYear = TextEditingController();
@@ -39,7 +40,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
   void dispose() {
     for (final controller in [
       _bookId, _title, _persianTitle, _language, _languageCode, _author,
-      _translator, _editor, _edition, _printingNumber, _series, _publisher,
+      _translator, _editor, _edition, _printingNumber, _series, _volumeNumber, _publisher,
       _publicationPlace, _publicationYear, _pageCount, _isbn, _subjects,
       _subjectCategories, _hashtags, _summary,
     ]) {
@@ -107,6 +108,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
           'edition': _edition.text.trim(),
           'printingNumber': _printingNumber.text.trim(),
           'series': _series.text.trim(),
+          'volumeNumber': _volumeNumber.text.trim(),
           'publisher': _publisher.text.trim(),
           'publicationPlace': _publicationPlace.text.trim(),
           'publicationYear': _publicationYear.text.trim(),
@@ -204,6 +206,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                         _field('ویرایش', _edition),
                         _field('نوبت چاپ', _printingNumber),
                         _field('فروست', _series),
+                        _field('شماره جلد', _volumeNumber),
                         _field('ناشر', _publisher),
                         _field('محل نشر', _publicationPlace),
                         _field('سال انتشار', _publicationYear),
