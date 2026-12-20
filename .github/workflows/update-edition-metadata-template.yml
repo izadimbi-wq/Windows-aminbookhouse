@@ -3,6 +3,7 @@ name: Update edition metadata Excel template
 on:
   push:
     branches:
+      - main
       - feature/edition-metadata-record-entry-20261221
     paths:
       - 'scripts/add_edition_metadata_columns.py'
