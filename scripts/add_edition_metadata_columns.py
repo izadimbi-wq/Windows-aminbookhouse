@@ -137,7 +137,11 @@ def main():
         # first occurrence of each metadata column and remove duplicate columns.
         existing = set()
         duplicate_columns = set()
+        repaired_inline_strings = 0
         for cell in header_row.findall("m:c", NS):
+            if cell.find("m:is", NS) is not None and cell.attrib.get("t") != "inlineStr":
+                cell.set("t", "inlineStr")
+                repaired_inline_strings += 1
             header = norm(cell_text(cell, shared_strings))
             if header not in wanted_headers:
                 continue
@@ -178,7 +182,7 @@ def main():
             next_column += 1
             added += 1
 
-        if not added and not duplicate_columns:
+        if not added and not duplicate_columns and not repaired_inline_strings:
             print("Workbook already contains all four edition metadata columns.")
             return
 
@@ -213,7 +217,7 @@ def main():
             if os.path.exists(temp_path):
                 os.remove(temp_path)
 
-        print(f"Added {added} metadata columns and removed {len(duplicate_columns)} duplicate columns in {WORKBOOK}.")
+        print(f"Added {added} metadata columns, removed {len(duplicate_columns)} duplicate columns, and repaired {repaired_inline_strings} header cells in {WORKBOOK}.")
 
 if __name__ == "__main__":
     main()
