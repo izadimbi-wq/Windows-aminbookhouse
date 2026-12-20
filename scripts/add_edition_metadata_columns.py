@@ -131,6 +131,7 @@ def main():
             ("edition", "Edition"),
             ("printingnumber", "Printing Number"),
             ("series", "Series"),
+            ("volumenumber", "Volume Number"),
         ]
         next_column = max(
             (col_number(cell.attrib["r"]) for cell in header_row.findall("m:c", NS)),
@@ -156,7 +157,7 @@ def main():
             added += 1
 
         if not added:
-            print("Workbook already contains all three edition metadata columns.")
+            print("Workbook already contains all four edition metadata columns.")
             return
 
         cells = header_row.findall("m:c", NS)
@@ -183,7 +184,7 @@ def main():
             if os.path.exists(temp_path):
                 os.remove(temp_path)
 
-        print(f"Added Edition, Printing Number, Series to {WORKBOOK}.")
+        print(f"Added Edition, Printing Number, Series, Volume Number to {WORKBOOK}.")
 
 if __name__ == "__main__":
     main()
