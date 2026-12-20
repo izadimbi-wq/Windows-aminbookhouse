@@ -38,6 +38,10 @@ class AdminBibliographyExportService {
     ],
     'translator': ['Translator', 'مترجم'],
     'editor': ['Editor', 'ویراستار'],
+    'edition': ['Edition', 'ویرایش'],
+    'printingNumber': ['Printing Number', 'Print Number', 'نوبت چاپ'],
+    'series': ['Series', 'Froost', 'فروست'],
+    'volumeNumber': ['Volume Number', 'Volume', 'شماره جلد'],
     'publisher': ['Publisher', 'ناشر'],
     'publicationPlace': [
       'Publication Place',
@@ -131,6 +135,10 @@ class AdminBibliographyExportService {
 
     const optionalColumns = <String, String>{
      'isbn': 'TEXT',
+     'edition': 'TEXT',
+     'printing_number': 'TEXT',
+     'series': 'TEXT',
+     'volume_number': 'TEXT',
      'status': 'TEXT',
      'audiobook_asset_path': 'TEXT',
      'subject_categories': 'TEXT',
@@ -215,6 +223,10 @@ class AdminBibliographyExportService {
         e.author AS author,
         e.translator AS translator,
         e.editor AS editor,
+        e.edition AS edition,
+        e.printing_number AS printing_number,
+        e.series AS series,
+        e.volume_number AS volume_number,
         e.publisher AS publisher,
         e.publication_place AS publication_place,
         e.publication_year AS publication_year,
@@ -295,6 +307,30 @@ class AdminBibliographyExportService {
       );
     }
 
+    // Older copies of the workbook remain compatible: add the four new
+    // edition-level columns when exporting if the template predates them.
+    var nextColumn = headerColumns.values.fold<int>(
+      -1,
+      (current, value) => value > current ? value : current,
+    ) + 1;
+    const generatedHeaders = <String, String>{
+      'edition': 'Edition',
+      'printingNumber': 'Printing Number',
+      'series': 'Series',
+      'volumeNumber': 'Volume Number',
+    };
+    for (final entry in generatedHeaders.entries) {
+      if (headerColumns.containsKey(entry.key)) continue;
+      sheet
+          .cell(CellIndex.indexByColumnRow(
+            columnIndex: nextColumn,
+            rowIndex: headerIndex,
+          ))
+          .value = TextCellValue(entry.value);
+      headerColumns[entry.key] = nextColumn;
+      nextColumn++;
+    }
+
     while (sheet.maxRows > headerIndex + 1) {
       sheet.removeRow(headerIndex + 1);
     }
@@ -315,6 +351,14 @@ class AdminBibliographyExportService {
           return row['translator'];
         case 'editor':
           return row['editor'];
+        case 'edition':
+          return row['edition'];
+        case 'printingNumber':
+          return row['printing_number'];
+        case 'series':
+          return row['series'];
+        case 'volumeNumber':
+          return row['volume_number'];
         case 'publisher':
           return row['publisher'];
         case 'publicationPlace':
