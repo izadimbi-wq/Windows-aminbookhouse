@@ -777,6 +777,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     rtl: rtl,
                   ),
 
+                if (book.volumeNumber?.trim().isNotEmpty == true)
+                  _linkedRow(
+                    context,
+                    label: 'شماره جلد',
+                    value: book.volumeNumber!,
+                    rtl: rtl,
+                  ),
+
                 if (book.publicationPlace?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
