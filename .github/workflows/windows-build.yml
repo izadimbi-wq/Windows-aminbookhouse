@@ -161,7 +161,17 @@ jobs:
         shell: pwsh
         run: |
           $files = @(
+            "lib/data/catalog_database.dart",
+            "lib/l10n/bibliographic_labels.dart",
+            "lib/models/book.dart",
+            "lib/screens/admin_dashboard_screen.dart",
+            "lib/screens/admin_new_record_screen.dart",
+            "lib/screens/admine_xcelI_import_screen.dart",
+            "lib/screens/book_detail_screen.dart",
+            "lib/services/admin_bibliography_export_service.dart",
             "lib/services/catalog_export_service.dart",
+            "lib/services/catalog_windows_sync_export_service.dart",
+            "lib/services/excel_bibliography_importer.dart",
             "lib/services/subject_index.dart",
             "lib/screens/subjects_screen.dart",
             "test/subject_index_test.dart"
