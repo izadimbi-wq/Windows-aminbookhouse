@@ -5,6 +5,7 @@ import '../data/catalog_database.dart';
 import '../services/admin_auth_service.dart';
 import 'catalog_screen.dart';
 import 'admine_xcelI_import_screen.dart';
+import 'admin_new_record_screen.dart';
 import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_layers_screen.dart';
@@ -187,6 +188,15 @@ class _AdminDashboardScreenState
                 },
               ),
               ListTile(
+                leading: const Icon(Icons.add_circle_outline_rounded),
+                title: const Text('Add New Record'),
+                subtitle: const Text('Create a new bibliographic edition record.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openNewRecord();
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.file_upload_rounded),
                 title: const Text('Import Excel'),
                 subtitle: const Text('Validate, preview and import catalog records.'),
@@ -224,6 +234,16 @@ class _AdminDashboardScreenState
       ),
     ).then((_) {
       if (mounted) _refreshStats();
+    });
+  }
+
+  void _openNewRecord() {
+    Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => const AdminNewRecordScreen(),
+      ),
+    ).then((created) {
+      if (created == true && mounted) _refreshStats();
     });
   }
 
