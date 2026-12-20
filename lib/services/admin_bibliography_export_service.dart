@@ -135,6 +135,10 @@ class AdminBibliographyExportService {
 
     const optionalColumns = <String, String>{
      'isbn': 'TEXT',
+     'edition': 'TEXT',
+     'printing_number': 'TEXT',
+     'series': 'TEXT',
+     'volume_number': 'TEXT',
      'status': 'TEXT',
      'audiobook_asset_path': 'TEXT',
      'subject_categories': 'TEXT',
