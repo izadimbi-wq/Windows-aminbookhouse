@@ -68,6 +68,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
     'edition': ['Edition', 'ویرایش'],
     'printingNumber': ['Printing Number', 'Print Number', 'نوبت چاپ'],
     'series': ['Series', 'Froost', 'فروست'],
+    'volumeNumber': ['Volume Number', 'Volume', 'شماره جلد'],
     'publicationPlace': [
       'Publication Place', 'Place of Publication', 'محل نشر',
     ],
@@ -240,6 +241,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           'ویرایش': field('edition'),
           'نوبت چاپ': field('printingNumber'),
           'فروست': field('series'),
+          'شماره جلد': field('volumeNumber'),
           'محل نشر': field('publicationPlace'),
           'ناشر': field('publisher'),
           'سال انتشار': field('publicationYear'),
@@ -353,6 +355,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
           'edition': row.fields['ویرایش'] ?? '',
           'printingNumber': row.fields['نوبت چاپ'] ?? '',
           'series': row.fields['فروست'] ?? '',
+          'volumeNumber': row.fields['شماره جلد'] ?? '',
           'publicationPlace': row.fields['محل نشر'] ?? '',
           'publisher': row.fields['ناشر'] ?? '',
           'publicationYear': row.fields['سال انتشار'] ?? '',
