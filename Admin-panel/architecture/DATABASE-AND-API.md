@@ -17,8 +17,11 @@ The existing applications must remain operational until migration and synchroniz
 
 The current Windows application uses SQLite.
 
-Current database version:
-13
+Current Windows database version in this feature branch:
+16
+
+Current Android database version in this feature branch:
+15
 
 Existing main tables:
 - languages
@@ -34,6 +37,9 @@ Important existing fields in editions:
 - translator
 - author
 - editor
+- edition
+- printing_number
+- series
 - publisher
 - publication_place
 - publication_year
@@ -99,6 +105,9 @@ Proposed tables:
 - translator
 - author
 - editor
+- edition
+- printing_number
+- series
 - publisher
 - publication_place
 - publication_year
