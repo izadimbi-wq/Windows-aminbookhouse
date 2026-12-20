@@ -38,6 +38,9 @@ class AdminBibliographyExportService {
     ],
     'translator': ['Translator', 'مترجم'],
     'editor': ['Editor', 'ویراستار'],
+    'edition': ['Edition', 'ویرایش'],
+    'printingNumber': ['Printing Number', 'Print Number', 'نوبت چاپ'],
+    'series': ['Series', 'Froost', 'فروست'],
     'publisher': ['Publisher', 'ناشر'],
     'publicationPlace': [
       'Publication Place',
@@ -215,6 +218,9 @@ class AdminBibliographyExportService {
         e.author AS author,
         e.translator AS translator,
         e.editor AS editor,
+        e.edition AS edition,
+        e.printing_number AS printing_number,
+        e.series AS series,
         e.publisher AS publisher,
         e.publication_place AS publication_place,
         e.publication_year AS publication_year,
@@ -315,6 +321,12 @@ class AdminBibliographyExportService {
           return row['translator'];
         case 'editor':
           return row['editor'];
+        case 'edition':
+          return row['edition'];
+        case 'printingNumber':
+          return row['printing_number'];
+        case 'series':
+          return row['series'];
         case 'publisher':
           return row['publisher'];
         case 'publicationPlace':
