@@ -753,6 +753,30 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     rtl: rtl,
                   ),
 
+                if (book.edition?.trim().isNotEmpty == true)
+                  _linkedRow(
+                    context,
+                    label: bibliographicLabel('edition', code),
+                    value: book.edition!,
+                    rtl: rtl,
+                  ),
+
+                if (book.printingNumber?.trim().isNotEmpty == true)
+                  _linkedRow(
+                    context,
+                    label: bibliographicLabel('printingNumber', code),
+                    value: book.printingNumber!,
+                    rtl: rtl,
+                  ),
+
+                if (book.series?.trim().isNotEmpty == true)
+                  _linkedRow(
+                    context,
+                    label: bibliographicLabel('series', code),
+                    value: book.series!,
+                    rtl: rtl,
+                  ),
+
                 if (book.publicationPlace?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
