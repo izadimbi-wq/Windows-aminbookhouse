@@ -90,6 +90,8 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
           ? _languageCode.text.trim().toLowerCase()
           : match.group(1)!.toLowerCase();
 
+      // Reuse the validated Excel import pipeline so manual entry and Excel
+      // entry follow identical Book ID, normalization, and database rules.
       await ExcelBibliographyImporter.instance.importRows([
         {
           'bookId': bookId,
