@@ -1,0 +1,38 @@
+name: Update edition metadata Excel template
+
+on:
+  push:
+    branches:
+      - feature/edition-metadata-record-entry-20261221
+    paths:
+      - 'scripts/add_edition_metadata_columns.py'
+      - '.github/workflows/update-edition-metadata-template.yml'
+      - 'Aminbookhouse_Bibliographical_Import.xlsx'
+
+permissions:
+  contents: write
+
+jobs:
+  update-template:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Update workbook header
+        run: python3 scripts/add_edition_metadata_columns.py
+
+      - name: Commit updated workbook
+        run: |
+          if git diff --quiet -- Aminbookhouse_Bibliographical_Import.xlsx; then
+            echo "Workbook already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Aminbookhouse_Bibliographical_Import.xlsx
+          git commit -m "Add edition metadata columns to Excel template [template-bot]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
