@@ -30,6 +30,7 @@ class CatalogExportService {
         'Edition',
         'Printing Number',
         'Series',
+        'Volume Number',
         'Publisher',
         'Publication Place',
         'Publication Year',
@@ -49,6 +50,7 @@ class CatalogExportService {
         TextCellValue(_clean(b.edition) ?? ''),
         TextCellValue(_clean(b.printingNumber) ?? ''),
         TextCellValue(_clean(b.series) ?? ''),
+        TextCellValue(_clean(b.volumeNumber) ?? ''),
         TextCellValue(_clean(b.publisher) ?? ''),
         TextCellValue(_clean(b.publicationPlace) ?? ''),
         b.publicationYear == null
