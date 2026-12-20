@@ -14,7 +14,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 15;
+  static const _databaseVersion = 16;
 
   Database? _database;
   Future<Database>? _databaseFuture;
@@ -96,6 +96,9 @@ class CatalogDatabase {
         translator TEXT,
         author TEXT,
         editor TEXT,
+        edition TEXT,
+        printing_number TEXT,
+        series TEXT,
         publisher TEXT,
         publication_place TEXT,
         publication_year INTEGER,
@@ -209,6 +212,9 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
       'translator': 'TEXT',
       'author': 'TEXT',
       'editor': 'TEXT',
+      'edition': 'TEXT',
+      'printing_number': 'TEXT',
+      'series': 'TEXT',
       'publisher': 'TEXT',
       'publication_place': 'TEXT',
       'publication_year': 'INTEGER',
@@ -260,12 +266,13 @@ Future<void> _migrateEditionsForFlexibleLanguages(DatabaseExecutor db) async {
       conditions.add('''
         (e.catalog_id LIKE ? OR e.title LIKE ? OR
          w.persian_title LIKE ? OR e.author LIKE ? OR e.translator LIKE ? OR
-         e.editor LIKE ? OR e.publisher LIKE ? OR e.publication_place LIKE ? OR
+         e.editor LIKE ? OR e.edition LIKE ? OR e.printing_number LIKE ? OR
+         e.series LIKE ? OR e.publisher LIKE ? OR e.publication_place LIKE ? OR
          e.subjects LIKE ? OR e.subject_categories LIKE ? OR
 e.hashtags LIKE ? OR l.name LIKE ? OR
          e.language_code LIKE ? OR CAST(e.publication_year AS TEXT) LIKE ?)
       ''');
-      args.addAll(List<Object?>.filled(14, pattern));
+      args.addAll(List<Object?>.filled(17, pattern));
     }
     if (languageCode != null && languageCode.isNotEmpty) {
       conditions.add('e.language_code = ?');
@@ -428,6 +435,9 @@ e.hashtags LIKE ? OR l.name LIKE ? OR
       translator: row['translator'] as String?,
       author: row['author'] as String?,
       editor: row['editor'] as String?,
+      edition: row['edition'] as String?,
+      printingNumber: row['printing_number'] as String?,
+      series: row['series'] as String?,
       publisher: row['publisher'] as String?,
       isbn: row['isbn'] as String?,
       publicationPlace: row['publication_place'] as String?,
