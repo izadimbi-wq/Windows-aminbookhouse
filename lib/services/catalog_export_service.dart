@@ -159,6 +159,7 @@ class CatalogExportService {
       18,
       18,
       24,
+      18,
       26,
       22,
       16,
