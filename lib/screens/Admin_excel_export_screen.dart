@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/admin_bibliography_export_service.dart';
+import '../services/android_catalog_excel_backup_service.dart';
 import '../services/catalog_windows_sync_export_service.dart';
 
 class AdminExcelExportScreen extends StatefulWidget {
@@ -71,6 +72,24 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
         _error = error.toString().replaceFirst('Bad state: ', '');
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _backupAndroidExcel() async {
+    if (_loading) return;
+    FocusScope.of(context).unfocus();
+    setState(() { _loading = true; _message = null; _error = null; });
+    try {
+      final result = await AndroidCatalogExcelBackupService.exportFromGitHub();
+      if (!mounted) return;
+      final date = result.generatedAt.isEmpty ? '' : '؛ زمان snapshot: ${result.generatedAt}';
+      setState(() {
+        _message = 'فایل پشتیبان اکسل از مخزن اندروید با ${result.recordCount} رکورد ساخته شد$date. پایگاه داده ویندوز تغییر نکرد.';
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _error = error.toString().replaceFirst('Bad state: ', ''); _loading = false; });
     }
   }
 
@@ -226,6 +245,44 @@ class _AdminExcelExportScreenState extends State<AdminExcelExportScreen> {
                       ]),
                     ),
                     const SizedBox(height: 14),
+                    Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: colors.outlineVariant),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Icon(Icons.cloud_download_outlined, color: colors.primary),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text('پشتیبان اکسل از اطلاعات اندروید', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold))),
+                            ]),
+                            const SizedBox(height: 6),
+                            Text(
+                              'آخرین فایل catalog_windows_sync.json را مستقیماً از شاخه main مخزن اندروید دریافت می‌کند و با قالب رسمی قابل ورود به ویندوز، فایل Excel می‌سازد. این عملیات فقط خواندنی است و پایگاه داده ویندوز را تغییر نمی‌دهد.',
+                              style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: _loading ? null : _backupAndroidExcel,
+                                icon: _loading
+                                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                    : const Icon(Icons.download_for_offline_outlined),
+                                label: const Text('دریافت مستقیم اکسل از اطلاعات اندروید'),
+                                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Card(
                       elevation: 0,
                       shape: RoundedRectangleBorder(
