@@ -13,6 +13,9 @@ class Book {
     this.translator,
     this.author,
     this.editor,
+    this.edition,
+    this.printingNumber,
+    this.series,
     this.publisher,
     this.isbn,
     this.publicationPlace,
@@ -47,6 +50,9 @@ class Book {
   final String? translator;
   final String? author;
   final String? editor;
+  final String? edition;
+  final String? printingNumber;
+  final String? series;
   final String? publisher;
   final String? isbn;
   final String? publicationPlace;
