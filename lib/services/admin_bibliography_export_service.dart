@@ -301,6 +301,29 @@ class AdminBibliographyExportService {
       );
     }
 
+    // Older copies of the workbook remain compatible: add the three new
+    // edition-level columns when exporting if the template predates them.
+    var nextColumn = headerColumns.values.fold<int>(
+      -1,
+      (current, value) => value > current ? value : current,
+    ) + 1;
+    const generatedHeaders = <String, String>{
+      'edition': 'Edition',
+      'printingNumber': 'Printing Number',
+      'series': 'Series',
+    };
+    for (final entry in generatedHeaders.entries) {
+      if (headerColumns.containsKey(entry.key)) continue;
+      sheet
+          .cell(CellIndex.indexByColumnRow(
+            columnIndex: nextColumn,
+            rowIndex: headerIndex,
+          ))
+          .value = TextCellValue(entry.value);
+      headerColumns[entry.key] = nextColumn;
+      nextColumn++;
+    }
+
     while (sheet.maxRows > headerIndex + 1) {
       sheet.removeRow(headerIndex + 1);
     }
