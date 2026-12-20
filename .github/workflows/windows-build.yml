@@ -14,6 +14,7 @@ on:
       - 'pubspec.lock'
       - 'test/**'
       - 'Admin-panel/architecture/**'
+      - '.github/workflows/update-edition-metadata-template.yml'
       - '.github/workflows/windows-build.yml'
   push:
     branches:
@@ -25,6 +26,7 @@ on:
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - 'Admin-panel/architecture/**'
+      - '.github/workflows/update-edition-metadata-template.yml'
       - '.github/workflows/windows-build.yml'
 
 permissions:
