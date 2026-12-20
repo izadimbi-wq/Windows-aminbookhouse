@@ -41,6 +41,7 @@ class AdminBibliographyExportService {
     'edition': ['Edition', 'ویرایش'],
     'printingNumber': ['Printing Number', 'Print Number', 'نوبت چاپ'],
     'series': ['Series', 'Froost', 'فروست'],
+    'volumeNumber': ['Volume Number', 'Volume', 'شماره جلد'],
     'publisher': ['Publisher', 'ناشر'],
     'publicationPlace': [
       'Publication Place',
@@ -221,6 +222,7 @@ class AdminBibliographyExportService {
         e.edition AS edition,
         e.printing_number AS printing_number,
         e.series AS series,
+        e.volume_number AS volume_number,
         e.publisher AS publisher,
         e.publication_place AS publication_place,
         e.publication_year AS publication_year,
@@ -301,7 +303,7 @@ class AdminBibliographyExportService {
       );
     }
 
-    // Older copies of the workbook remain compatible: add the three new
+    // Older copies of the workbook remain compatible: add the four new
     // edition-level columns when exporting if the template predates them.
     var nextColumn = headerColumns.values.fold<int>(
       -1,
@@ -311,6 +313,7 @@ class AdminBibliographyExportService {
       'edition': 'Edition',
       'printingNumber': 'Printing Number',
       'series': 'Series',
+      'volumeNumber': 'Volume Number',
     };
     for (final entry in generatedHeaders.entries) {
       if (headerColumns.containsKey(entry.key)) continue;
@@ -350,6 +353,8 @@ class AdminBibliographyExportService {
           return row['printing_number'];
         case 'series':
           return row['series'];
+        case 'volumeNumber':
+          return row['volume_number'];
         case 'publisher':
           return row['publisher'];
         case 'publicationPlace':
