@@ -160,6 +160,7 @@ jobs:
       - name: Analyze Changed Dart Files
         shell: pwsh
         run: |
+          # Explicitly analyze the new edition-metadata and admin-entry paths.
           $files = @(
             "lib/data/catalog_database.dart",
             "lib/l10n/bibliographic_labels.dart",
