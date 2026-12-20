@@ -39,7 +39,7 @@ def col_letters(number: int) -> str:
 
 def cell_text(cell, shared_strings):
     kind = cell.attrib.get("t")
-    if kind == "inlineStr":
+    if kind == "inlineStr" or cell.find("m:is", NS) is not None:
         return "".join(node.text or "" for node in cell.findall(".//m:t", NS))
     value = cell.find("m:v", NS)
     if value is None or value.text is None:
@@ -59,8 +59,7 @@ def update_dimension(root, max_column):
     match = re.fullmatch(r"([A-Z]+\d+):([A-Z]+)(\d+)", ref)
     if not match:
         return
-    last_column = max(col_number(match.group(2)), max_column)
-    dimension.set("ref", f"{match.group(1)}:{col_letters(last_column)}{match.group(3)}")
+    dimension.set("ref", f"{match.group(1)}:{col_letters(max_column)}{match.group(3)}")
 
 def update_autofilter(root, max_column):
     auto_filter = root.find("m:autoFilter", NS)
@@ -70,8 +69,7 @@ def update_autofilter(root, max_column):
     match = re.fullmatch(r"([A-Z]+\d+):([A-Z]+)(\d+)", ref)
     if not match:
         return
-    last_column = max(col_number(match.group(2)), max_column)
-    auto_filter.set("ref", f"{match.group(1)}:{col_letters(last_column)}{match.group(3)}")
+    auto_filter.set("ref", f"{match.group(1)}:{col_letters(max_column)}{match.group(3)}")
 
 def main():
     if not os.path.isfile(WORKBOOK):
@@ -123,16 +121,38 @@ def main():
         if header_row is None:
             raise SystemExit("Could not find the Bibliography header row (Book ID).")
 
-        existing = {
-            norm(cell_text(cell, shared_strings))
-            for cell in header_row.findall("m:c", NS)
-        }
         wanted = [
             ("edition", "Edition"),
             ("printingnumber", "Printing Number"),
             ("series", "Series"),
             ("volumenumber", "Volume Number"),
         ]
+        wanted_headers = {
+            norm(value)
+            for pair in wanted
+            for value in pair
+        }
+
+        # Recognize valid and earlier malformed inline-string cells. Keep the
+        # first occurrence of each metadata column and remove duplicate columns.
+        existing = set()
+        duplicate_columns = set()
+        for cell in header_row.findall("m:c", NS):
+            header = norm(cell_text(cell, shared_strings))
+            if header not in wanted_headers:
+                continue
+            column = col_number(cell.attrib["r"])
+            if header in existing:
+                duplicate_columns.add(column)
+            else:
+                existing.add(header)
+
+        if duplicate_columns:
+            for row in sheet_data.findall("m:row", NS):
+                for cell in list(row.findall("m:c", NS)):
+                    if col_number(cell.attrib["r"]) in duplicate_columns:
+                        row.remove(cell)
+
         next_column = max(
             (col_number(cell.attrib["r"]) for cell in header_row.findall("m:c", NS)),
             default=0,
@@ -141,9 +161,12 @@ def main():
 
         added = 0
         for key, label in wanted:
-            if key in existing or norm(label) in existing:
+            if norm(label) in existing:
                 continue
-            attrs = {"r": f"{col_letters(next_column)}{header_row.attrib['r']}"}
+            attrs = {
+                "r": f"{col_letters(next_column)}{header_row.attrib['r']}",
+                "t": "inlineStr",
+            }
             if style is not None:
                 attrs["s"] = style
             cell = ET.Element(f"{{{MAIN_NS}}}c", attrs)
@@ -151,12 +174,11 @@ def main():
             text_node = ET.SubElement(inline, f"{{{MAIN_NS}}}t")
             text_node.text = label
             header_row.append(cell)
-            existing.add(key)
             existing.add(norm(label))
             next_column += 1
             added += 1
 
-        if not added:
+        if not added and not duplicate_columns:
             print("Workbook already contains all four edition metadata columns.")
             return
 
@@ -167,7 +189,14 @@ def main():
         for cell in cells:
             header_row.append(cell)
 
-        max_column = next_column - 1
+        max_column = max(
+            (
+                col_number(cell.attrib["r"])
+                for row in sheet_data.findall("m:row", NS)
+                for cell in row.findall("m:c", NS)
+            ),
+            default=0,
+        )
         update_dimension(worksheet, max_column)
         update_autofilter(worksheet, max_column)
         worksheet_bytes = ET.tostring(worksheet, encoding="utf-8", xml_declaration=True)
@@ -184,7 +213,7 @@ def main():
             if os.path.exists(temp_path):
                 os.remove(temp_path)
 
-        print(f"Added Edition, Printing Number, Series, Volume Number to {WORKBOOK}.")
+        print(f"Added {added} metadata columns and removed {len(duplicate_columns)} duplicate columns in {WORKBOOK}.")
 
 if __name__ == "__main__":
     main()
