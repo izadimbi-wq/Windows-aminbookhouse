@@ -385,7 +385,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'در حال ویرایش رکورد $_editingBookId ?? ''',
+                              'در حال ویرایش رکورد ${_editingBookId ?? ''}',
                               style: TextStyle(
                                 color: theme.colorScheme.onPrimaryContainer,
                                 fontWeight: FontWeight.w600,
