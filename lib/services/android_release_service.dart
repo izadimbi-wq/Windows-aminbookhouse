@@ -288,6 +288,10 @@ class AndroidReleaseService {
       'status': 'TEXT',
       'audiobook_asset_path': 'TEXT',
       'subject_categories': 'TEXT',
+      'edition': 'TEXT',
+      'printing_number': 'TEXT',
+      'series': 'TEXT',
+      'volume_number': 'TEXT',
     };
 
     for (final entry in optionalColumns.entries) {
@@ -330,6 +334,10 @@ class AndroidReleaseService {
         e.summary_text AS summaryText,
         e.subjects,
         e.subject_categories AS subjectCategories,
+        e.edition AS edition,
+        e.printing_number AS printingNumber,
+        e.series AS series,
+        e.volume_number AS volumeNumber,
         e.hashtags,
         e.audiobook_asset_path AS audiobookAssetPath
       FROM editions e
@@ -378,6 +386,10 @@ class AndroidReleaseService {
         'summaryText': row['summaryText'],
         'subjects': row['subjects'],
         'subjectCategories': row['subjectCategories'],
+        'edition': row['edition'],
+        'printingNumber': row['printingNumber'],
+        'series': row['series'],
+        'volumeNumber': row['volumeNumber'],
         'hashtags': row['hashtags'],
         'audiobookAssetPath': row['audiobookAssetPath'],
       });
