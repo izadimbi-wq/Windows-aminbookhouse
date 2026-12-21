@@ -54,32 +54,83 @@ class GitHubAttachmentUploadService {
     final existing = await _request(method: 'GET', path: apiPath, token: token, query: {'ref': _branch}, allowNotFound: true);
     if (existing != null) throw AttachmentUploadException('Upload blocked: $repositoryPath already exists. No existing file was replaced.');
 
-    onProgress?.call('Reading and validating the local file...');
-    final bytes = await source.readAsBytes();
-    if (bytes.length != sizeBeforeRead) throw const AttachmentUploadException('The local file changed while being read. Upload was cancelled.');
-    if (!attachmentBytesMatchVerifiedChecksum(attachment, bytes)) {
+    onProgress?.call('Checking file integrity without loading it all into memory...');
+    final actualDigest = await sha256.bind(source.openRead()).first;
+    if (actualDigest.toString() != attachment.sha256) {
       throw const AttachmentUploadException(
         'File content changed after integrity verification, or its checksum is missing. Upload was cancelled.',
       );
     }
+    if (await source.length() != sizeBeforeRead) {
+      throw const AttachmentUploadException('The local file changed during verification. Upload was cancelled.');
+    }
 
-    onProgress?.call('Uploading $repositoryPath to GitHub...');
-    final response = await _request(
-      method: 'PUT',
+    onProgress?.call('Streaming $repositoryPath to GitHub...');
+    final response = await _uploadFileAsBase64Json(
       path: apiPath,
       token: token,
-      body: {
-        'message': 'Add attachment ${attachment.normalizedBookId}: ${attachment.fileName}',
-        'content': base64Encode(bytes),
-        'branch': _branch,
-      },
+      source: source,
+      message: 'Add attachment ${attachment.normalizedBookId}: ${attachment.fileName}',
     );
-    final data = response?['content'];
+    final data = response['content'];
     final blobSha = data is Map<String, dynamic> ? data['sha']?.toString() : null;
-    if (blobSha == null || blobSha.isEmpty) throw const AttachmentUploadException('GitHub did not return the uploaded file SHA. Verify the repository before retrying.');
+    if (blobSha == null || blobSha.isEmpty) {
+      throw const AttachmentUploadException('GitHub did not return the uploaded file SHA. Verify the repository before retrying.');
+    }
 
     onProgress?.call('GitHub confirmed the upload.');
-    return AttachmentUploadResult(repositoryPath: repositoryPath, gitBlobSha: blobSha, fileSize: bytes.length);
+    return AttachmentUploadResult(repositoryPath: repositoryPath, gitBlobSha: blobSha, fileSize: sizeBeforeRead);
+  }
+
+  /// Streams base64 directly from disk. This avoids holding the raw file,
+  /// its base64 copy, and a JSON-encoded copy in RAM at the same time.
+  Future<Map<String, dynamic>> _uploadFileAsBase64Json({
+    required String path,
+    required String token,
+    required File source,
+    required String message,
+  }) async {
+    final uri = Uri.https('api.github.com', path);
+    try {
+      final request = await _httpClient.openUrl('PUT', uri)
+          .timeout(const Duration(seconds: 30));
+      request.headers
+        ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json')
+        ..set(HttpHeaders.authorizationHeader, 'Bearer $token')
+        ..set('X-GitHub-Api-Version', '2022-11-28')
+        ..set(HttpHeaders.userAgentHeader, 'Aminbookhouse-Windows-Admin')
+        ..contentType = ContentType.json;
+
+      request.write('{"message":${jsonEncode(message)},"content":"');
+      await request.addStream(
+        utf8.encoder.bind(base64.encoder.bind(source.openRead())),
+      );
+      request.write('","branch":${jsonEncode(_branch)}}');
+
+      final response = await request.close().timeout(const Duration(minutes: 3));
+      final responseText = await utf8.decoder.bind(response).join();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        var detail = responseText;
+        try {
+          final decoded = jsonDecode(responseText);
+          if (decoded is Map<String, dynamic>) {
+            detail = decoded['message']?.toString() ?? responseText;
+          }
+        } catch (_) {}
+        throw AttachmentUploadException(
+          'GitHub upload failed (${response.statusCode}): $detail',
+        );
+      }
+      final decoded = jsonDecode(responseText);
+      if (decoded is! Map<String, dynamic>) {
+        throw const AttachmentUploadException('GitHub returned an unexpected upload response.');
+      }
+      return decoded;
+    } on SocketException {
+      throw const AttachmentUploadException('Could not connect to GitHub. Check the internet connection.');
+    } on HttpException catch (error) {
+      throw AttachmentUploadException('GitHub connection error: $error');
+    }
   }
 
   String _validateRepositoryPath(BookAttachment attachment) =>
