@@ -83,7 +83,12 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
     'isbn': ['ISBN', 'شابک', 'شابک (ISBN)'],
     'language': ['Language', 'Book Language', 'زبان کتاب'],
     'subjects': ['Subjects', 'موضوعات', 'موضوع'],
-    'subjectCategory': ['SubjectCategory', 'Subject Category', 'دسته موضوعی', 'دسته‌بندی موضوعی',],
+    'subjectCategory': [
+      'SubjectCategory', 'Subject Category', 'Subject Categories',
+      'Subject_Category', 'Subject_Categories', 'Subject-Category',
+      'دسته موضوعی', 'دسته‌های موضوعی', 'دسته های موضوعی',
+      'دسته‌بندی موضوعی', 'دسته‌بندی موضوعات', 'دسته بندی موضوعات',
+    ],
     'hashtags': ['Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ','Keywords', 'Keyword', 'کلیدواژه‌ها', 'کلیدواژه ها',],
     'summary': [
       'Summary', 'Book Summary', 'Introduction',
@@ -431,6 +436,7 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
         .toLowerCase()
         .replaceAll('ي', 'ی')
         .replaceAll('ك', 'ک')
+        .replaceAll('\u200c', '')
         .replaceAll(RegExp(r'[\s_\-./\\()،,:;؛؟]+'), '');
   }
 
