@@ -68,6 +68,8 @@ class ExcelBibliographyImporter {
     'موضوعات': 'subjects',
     'دستهموضوعی': 'subjectCategories',
     'دستهبندیموضوعی': 'subjectCategories',
+    'دستههایموضوعی': 'subjectCategories',
+    'دستهبندیموضوعات': 'subjectCategories',
     'هشتگ': 'hashtags',
     'هشتگها': 'hashtags',
     'کلیدواژه': 'hashtags',
