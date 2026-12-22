@@ -284,8 +284,13 @@ class AndroidReleaseService {
         .toSet();
 
     const optionalColumns = <String, String>{
+      'edition': 'TEXT',
+      'printing_number': 'TEXT',
+      'series': 'TEXT',
+      'volume_number': 'TEXT',
       'isbn': 'TEXT',
       'status': 'TEXT',
+      'sync_clear_fields': 'TEXT',
       'audiobook_asset_path': 'TEXT',
       'subject_categories': 'TEXT',
     };
@@ -311,12 +316,16 @@ class AndroidReleaseService {
         e.catalog_id AS catalogId,
         e.work_id AS workId,
         e.language_code AS languageCode,
-        l.name AS languageName,
+        COALESCE(NULLIF(TRIM(l.name), ''), e.language_code) AS languageName,
         w.persian_title AS persianTitle,
         e.title,
         e.translator,
         e.author,
         e.editor,
+        e.edition,
+        e.printing_number AS printingNumber,
+        e.series,
+        e.volume_number AS volumeNumber,
         e.publisher,
         e.publication_place AS publicationPlace,
         e.publication_year AS publicationYear,
@@ -324,6 +333,7 @@ class AndroidReleaseService {
         e.source_page AS sourcePage,
         e.isbn AS isbn,
         e.status AS status,
+        e.sync_clear_fields AS clearFields,
         e.pdf_asset_path AS pdfAssetPath,
         e.pdf_remote_id AS pdfRemoteId,
         e.cover_image_path AS coverImagePath,
@@ -333,8 +343,8 @@ class AndroidReleaseService {
         e.hashtags,
         e.audiobook_asset_path AS audiobookAssetPath
       FROM editions e
-      INNER JOIN works w ON w.id = e.work_id
-      INNER JOIN languages l ON l.code = e.language_code
+      LEFT JOIN works w ON w.id = e.work_id
+      LEFT JOIN languages l ON l.code = e.language_code
       ORDER BY e.language_code, e.catalog_id
     ''');
 
@@ -343,6 +353,7 @@ class AndroidReleaseService {
     }
 
     final records = <Map<String, dynamic>>[];
+    final seenCatalogIds = <String>{};
 
     for (final row in rows) {
       final catalogId = (row['catalogId'] as String?)?.trim();
@@ -353,25 +364,41 @@ class AndroidReleaseService {
           'Please correct the local catalog before synchronization.',
         );
       }
+      if (!seenCatalogIds.add(catalogId.toUpperCase())) {
+        throw StateError('Duplicate Book ID in Windows database: $catalogId');
+      }
+      final workId = row['workId']?.toString().trim() ?? '';
+      final languageCode = row['languageCode']?.toString().trim() ?? '';
+      if (workId.isEmpty || languageCode.isEmpty) {
+        throw StateError('Record $catalogId is missing its work or language link.');
+      }
+      final rawStatus = row['status']?.toString().trim().toLowerCase();
+      final title = row['title']?.toString().trim() ?? '';
 
       records.add({
         'id': row['id'],
         'catalogId': catalogId,
-        'workId': row['workId'],
-        'languageCode': row['languageCode'],
+        'workId': workId,
+        'languageCode': languageCode,
         'languageName': row['languageName'],
-        'title': row['title'],
+        'title': title.isEmpty ? catalogId : title,
         'persianTitle': row['persianTitle'],
         'translator': row['translator'],
         'author': row['author'],
         'editor': row['editor'],
+        'edition': row['edition'],
+        'printingNumber': row['printingNumber'],
+        'series': row['series'],
+        'volumeNumber': row['volumeNumber'],
         'publisher': row['publisher'],
         'publicationPlace': row['publicationPlace'],
         'publicationYear': row['publicationYear'],
         'pageCount': row['pageCount'],
         'sourcePage': row['sourcePage'],
         'isbn': row['isbn'],
-        'status': row['status'],
+        // Empty or null means active; only explicit inactive is inactive.
+        'status': rawStatus == 'inactive' ? 'inactive' : 'active',
+        'clearFields': row['clearFields'],
         'pdfAssetPath': row['pdfAssetPath'],
         'pdfRemoteId': row['pdfRemoteId'],
         'coverImagePath': row['coverImagePath'],
