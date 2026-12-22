@@ -39,10 +39,27 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
   @override
   void dispose() {
     for (final controller in [
-      _bookId, _title, _persianTitle, _language, _languageCode, _author,
-      _translator, _editor, _edition, _printingNumber, _series, _volumeNumber, _publisher,
-      _publicationPlace, _publicationYear, _pageCount, _isbn, _subjects,
-      _subjectCategories, _hashtags, _summary,
+      _bookId,
+      _title,
+      _persianTitle,
+      _language,
+      _languageCode,
+      _author,
+      _translator,
+      _editor,
+      _edition,
+      _printingNumber,
+      _series,
+      _volumeNumber,
+      _publisher,
+      _publicationPlace,
+      _publicationYear,
+      _pageCount,
+      _isbn,
+      _subjects,
+      _subjectCategories,
+      _hashtags,
+      _summary,
     ]) {
       controller.dispose();
     }
@@ -59,7 +76,8 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
     return TextFormField(
       controller: controller,
       textDirection: TextDirection.rtl,
-      textInputAction: maxLines > 1 ? TextInputAction.newline : TextInputAction.next,
+      textInputAction:
+          maxLines > 1 ? TextInputAction.newline : TextInputAction.next,
       minLines: maxLines > 1 ? 3 : 1,
       maxLines: maxLines,
       validator: validator,
@@ -67,8 +85,97 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.primary,
+            width: 1.5,
+          ),
+        ),
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      ),
+    );
+  }
+
+  Widget _grid(
+    BoxConstraints constraints, {
+    required List<Widget> children,
+    int? wideColumns,
+  }) {
+    final columns = wideColumns ??
+        (constraints.maxWidth >= 560 ? 2 : 1);
+    final ratio = columns >= 4
+        ? 5.8
+        : columns == 2
+            ? 8.2
+            : 6.2;
+    return GridView.count(
+      crossAxisCount: columns,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 10,
+      mainAxisSpacing: 7,
+      childAspectRatio: ratio,
+      children: children,
+    );
+  }
+
+  Widget _section({
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 13),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: colors.outlineVariant, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 18, color: colors.onPrimaryContainer),
+              ),
+              const SizedBox(width: 9),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
+                    ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Divider(
+                  color: colors.outlineVariant,
+                  thickness: 1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
       ),
     );
   }
@@ -104,8 +211,6 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
           ? _languageCode.text.trim().toLowerCase()
           : match.group(1)!.toLowerCase();
 
-      // Reuse the validated Excel import pipeline so manual entry and Excel
-      // entry follow identical Book ID, normalization, and database rules.
       await ExcelBibliographyImporter.instance.importRows([
         {
           'bookId': bookId,
@@ -164,7 +269,8 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
               onPressed: _saving ? null : _save,
               icon: _saving
                   ? const SizedBox(
-                      width: 16, height: 16,
+                      width: 16,
+                      height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_outlined),
@@ -181,167 +287,136 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 children: [
-                  Text(
-                    'مشخصات نسخه کتاب',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  _section(
+                    title: 'شناسه و مشخصات پایه',
+                    icon: Icons.menu_book_outlined,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => _grid(
+                        constraints,
+                        children: [
+                          _field(
+                            'شناسه کتاب (Book ID) *',
+                            _bookId,
+                            hint: 'مثلاً UR0001',
+                            validator: (value) {
+                              final v = (value ?? '').trim().toUpperCase();
+                              return RegExp(r'^[A-Z]{2,8}\d{4}$').hasMatch(v)
+                                  ? null
+                                  : 'قالب شناسه مانند UR0001 باشد.';
+                            },
+                          ),
+                          _field('عنوان فارسی', _persianTitle),
+                          _field('زبان کتاب', _language),
+                          _field('کد زبان (اختیاری)', _languageCode),
+                          _field('دسته‌بندی موضوعی', _subjectCategories),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 700 ? 2 : 1;
-                    return GridView.count(
-                      crossAxisCount: columns,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 6,
-                      // Keep each grid tile close to the actual field height.
-                      // The previous ratios left a large blank area below fields.
-                      childAspectRatio: columns == 2 ? 8.2 : 6.2,
-                      children: [
-                        _field('شناسه کتاب (Book ID) *', _bookId,
-                          hint: 'مثلاً UR0001',
-                          validator: (value) {
-                            final v = (value ?? '').trim().toUpperCase();
-                            return RegExp(r'^[A-Z]{2,8}\d{4}$').hasMatch(v)
-                                ? null : 'قالب شناسه مانند UR0001 باشد.';
-                          }),
-                        _field('عنوان فارسی', _persianTitle),
-                        _field('زبان کتاب', _language),
-                        _field('کد زبان (اختیاری)', _languageCode),
-                        _field('دسته‌بندی موضوعی', _subjectCategories),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 560 ? 2 : 1;
-                    return GridView.count(
-                      crossAxisCount: columns,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 6,
-                      childAspectRatio: columns == 2 ? 8.2 : 6.2,
-                      children: [
-                        _field('عنوان در زبان ترجمه *', _title,
-                          validator: (value) => (value ?? '').trim().isEmpty
-                              ? 'عنوان ترجمه الزامی است.' : null),
-                        _field('نویسنده / گردآورنده', _author),
-                        _field('مترجم', _translator),
-                        _field('ویراستار', _editor),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 560 ? 2 : 1;
-                    return GridView.count(
-                      crossAxisCount: columns,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 6,
-                      childAspectRatio: columns == 2 ? 8.2 : 6.2,
-                      children: [
-                        _field('موضوعات (با / جدا شود)', _subjects),
-                        _field('کلیدواژه‌ها', _hashtags),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 900
-                        ? 4
-                        : constraints.maxWidth >= 560
-                            ? 2
-                            : 1;
-                    return GridView.count(
-                      crossAxisCount: columns,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 6,
-                      childAspectRatio: columns == 4 ? 5.8 : columns == 2 ? 8.2 : 6.2,
-                      children: [
-                        _field('ناشر', _publisher),
-                        _field('محل نشر', _publicationPlace),
-                        _field('سال نشر', _publicationYear),
-                        _field('ویرایش', _edition),
-                        _field('شماره جلد', _volumeNumber),
-                        _field('تعداد صفحات', _pageCount),
-                        _field('شابک', _isbn,
-                          hint: '۱۰ تا ۱۲ رقم',
-                          validator: (value) {
-                            final v = (value ?? '').trim();
-                            if (v.isEmpty) return null;
-                            return RegExp(r'^[0-9۰-۹٠-٩]{10,12}
-                        _field('فروست', _series),
-                        _field('نوبت چاپ', _printingNumber),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: 8),
-                  _field('خلاصه کتاب', _summary, maxLines: 5),
-                  const SizedBox(height: 14),
+                  _section(
+                    title: 'عنوان و پدیدآورندگان',
+                    icon: Icons.people_alt_outlined,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => _grid(
+                        constraints,
+                        children: [
+                          _field(
+                            'عنوان در زبان ترجمه *',
+                            _title,
+                            validator: (value) =>
+                                (value ?? '').trim().isEmpty
+                                    ? 'عنوان ترجمه الزامی است.'
+                                    : null,
+                          ),
+                          _field('نویسنده / گردآورنده', _author),
+                          _field('مترجم', _translator),
+                          _field('ویراستار', _editor),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _section(
+                    title: 'موضوعات و کلیدواژه‌ها',
+                    icon: Icons.tag_outlined,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => _grid(
+                        constraints,
+                        children: [
+                          _field('موضوعات (با / جدا شود)', _subjects),
+                          _field('کلیدواژه‌ها', _hashtags),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _section(
+                    title: 'اطلاعات نشر و نسخه',
+                    icon: Icons.library_books_outlined,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columns = constraints.maxWidth >= 900
+                            ? 4
+                            : constraints.maxWidth >= 560
+                                ? 2
+                                : 1;
+                        return _grid(
+                          constraints,
+                          wideColumns: columns,
+                          children: [
+                            _field('ناشر', _publisher),
+                            _field('محل نشر', _publicationPlace),
+                            _field('سال نشر', _publicationYear),
+                            _field('ویرایش', _edition),
+                            _field('شماره جلد', _volumeNumber),
+                            _field('تعداد صفحات', _pageCount),
+                            _field(
+                              'شابک',
+                              _isbn,
+                              hint: '۱۰ تا ۱۲ رقم',
+                              validator: (value) {
+                                final v = (value ?? '').trim();
+                                if (v.isEmpty) return null;
+                                return RegExp(r'^[0-9۰-۹٠-٩]{10,12}$')
+                                        .hasMatch(v)
+                                    ? null
+                                    : 'شابک باید فقط شامل ۱۰ تا ۱۲ رقم باشد.';
+                              },
+                            ),
+                            _field('فروست', _series),
+                            _field('نوبت چاپ', _printingNumber),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  _section(
+                    title: 'خلاصه کتاب',
+                    icon: Icons.notes_outlined,
+                    child: _field('خلاصه کتاب', _summary, maxLines: 5),
+                  ),
+                  const SizedBox(height: 2),
                   FilledButton.icon(
                     onPressed: _saving ? null : _save,
                     icon: _saving
                         ? const SizedBox(
-                            width: 18, height: 18,
+                            width: 18,
+                            height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.add_circle_outline),
-                    label: Text(_saving ? 'در حال ثبت...' : 'ثبت رکورد جدید'),
+                    label: Text(
+                      _saving ? 'در حال ثبت...' : 'ثبت رکورد جدید',
+                    ),
                     style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 9),
                   Text(
-                    '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. Book ID کلید یکتای رکورد است.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-).hasMatch(v)
-                                ? null
-                                : 'شابک باید فقط شامل ۱۰ تا ۱۲ رقم باشد.';
-                          }),
-                        _field('فروست', _series),
-                        _field('نوبت چاپ', _printingNumber),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: 8),
-                  _field('خلاصه کتاب', _summary, maxLines: 5),
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: _saving ? null : _save,
-                    icon: _saving
-                        ? const SizedBox(
-                            width: 18, height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add_circle_outline),
-                    label: Text(_saving ? 'در حال ثبت...' : 'ثبت رکورد جدید'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. Book ID کلید یکتای رکورد است.',
+                    '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. '
+                    'Book ID کلید یکتای رکورد است.',
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
