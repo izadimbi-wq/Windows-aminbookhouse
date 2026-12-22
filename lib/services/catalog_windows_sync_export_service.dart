@@ -103,7 +103,9 @@ class CatalogWindowsSyncExportService {
         'pageCount': row['page_count'],
         'sourcePage': row['source_page'],
         'isbn': row['isbn'],
-        'status': row['status'],
+        'status': row['status']?.toString().trim().isNotEmpty == true
+            ? row['status'].toString().trim()
+            : 'active',
         'clearFields': row['sync_clear_fields'],
         'pdfAssetPath': row['pdf_asset_path'],
         'pdfRemoteId': row['pdf_remote_id'],
