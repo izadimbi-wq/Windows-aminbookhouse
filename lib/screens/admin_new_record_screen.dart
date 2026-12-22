@@ -197,18 +197,46 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                             return RegExp(r'^[A-Z]{2,8}\d{4}$').hasMatch(v)
                                 ? null : 'قالب شناسه مانند UR0001 باشد.';
                           }),
-                        _field('عنوان در زبان ترجمه *', _title,
-                          validator: (value) => (value ?? '').trim().isEmpty
-                              ? 'عنوان ترجمه الزامی است.' : null),
                         _field('عنوان فارسی', _persianTitle),
                         _field('زبان کتاب', _language),
                         _field('کد زبان (اختیاری)', _languageCode),
+                        _field('شماره جلد', _volumeNumber),
+                        _field('دسته‌بندی موضوعی', _subjectCategories),
+                      ],
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 560 ? 2 : 1;
+                    return GridView.count(
+                      crossAxisCount: columns,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 6,
+                      childAspectRatio: columns == 2 ? 8.2 : 6.2,
+                      children: [
+                        _field('عنوان در زبان ترجمه *', _title,
+                          validator: (value) => (value ?? '').trim().isEmpty
+                              ? 'عنوان ترجمه الزامی است.' : null),
                         _field('نویسنده / گردآورنده', _author),
                         _field('مترجم', _translator),
                         _field('ویراستار', _editor),
-                        _field('شماره جلد', _volumeNumber),
+                      ],
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 560 ? 2 : 1;
+                    return GridView.count(
+                      crossAxisCount: columns,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 6,
+                      childAspectRatio: columns == 2 ? 8.2 : 6.2,
+                      children: [
                         _field('موضوعات (با / جدا شود)', _subjects),
-                        _field('دسته‌بندی موضوعی', _subjectCategories),
                         _field('کلیدواژه‌ها', _hashtags),
                       ],
                     );
