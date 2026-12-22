@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
+import '../models/book.dart';
 import '../services/excel_bibliography_importer.dart';
 
 class AdminNewRecordScreen extends StatefulWidget {
-  const AdminNewRecordScreen({super.key});
+  const AdminNewRecordScreen({super.key, this.book});
+
+  final Book? book;
 
   @override
   State<AdminNewRecordScreen> createState() => _AdminNewRecordScreenState();
@@ -33,8 +36,37 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
   final _subjectCategories = TextEditingController();
   final _hashtags = TextEditingController();
   final _summary = TextEditingController();
+  final _clearFields = TextEditingController();
 
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final book = widget.book;
+    if (book == null) return;
+    _bookId.text = book.catalogId ?? '';
+    _title.text = book.title;
+    _persianTitle.text = book.persianTitle ?? '';
+    _language.text = book.language ?? '';
+    _languageCode.text = book.languageCode ?? '';
+    _author.text = book.author ?? '';
+    _translator.text = book.translator ?? '';
+    _editor.text = book.editor ?? '';
+    _edition.text = book.edition ?? '';
+    _printingNumber.text = book.printingNumber ?? '';
+    _series.text = book.series ?? '';
+    _volumeNumber.text = book.volumeNumber ?? '';
+    _publisher.text = book.publisher ?? '';
+    _publicationPlace.text = book.publicationPlace ?? '';
+    _publicationYear.text = book.publicationYear?.toString() ?? '';
+    _pageCount.text = book.pageCount?.toString() ?? '';
+    _isbn.text = book.isbn ?? '';
+    _subjects.text = book.subjects ?? '';
+    _subjectCategories.text = book.subjectCategories ?? '';
+    _hashtags.text = book.hashtags ?? '';
+    _summary.text = book.summaryText ?? '';
+  }
 
   @override
   void dispose() {
@@ -60,6 +92,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
       _subjectCategories,
       _hashtags,
       _summary,
+      _clearFields,
     ]) {
       controller.dispose();
     }
@@ -191,8 +224,12 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
     setState(() => _saving = true);
     try {
       final existing = await CatalogDatabase.instance.getBook(bookId);
-      if (existing != null) {
+      if (widget.book == null && existing != null) {
         throw StateError('این Book ID قبلاً ثبت شده است: $bookId');
+      }
+      if (widget.book != null &&
+          (existing == null || existing.id != widget.book!.id)) {
+        throw StateError('رکورد برای ویرایش پیدا نشد یا شناسه آن تغییر کرده است.');
       }
 
       final normalizedIsbn = _isbn.text.trim()
@@ -236,13 +273,17 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
           'subjectCategories': _subjectCategories.text.trim(),
           'hashtags': _hashtags.text.trim(),
           'summary': _summary.text.trim(),
-          'clearFields': '',
+          'clearFields': _clearFields.text.trim(),
         },
       ]);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('رکورد جدید با موفقیت ثبت شد.')),
+        SnackBar(
+          content: Text(widget.book == null
+              ? 'رکورد جدید با موفقیت ثبت شد.'
+              : 'ویرایش رکورد با موفقیت ذخیره شد.'),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -261,7 +302,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ثبت رکورد جدید'),
+        title: Text(widget.book == null ? 'ثبت رکورد جدید' : 'ویرایش رکورد'),
         actions: [
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 12),
@@ -274,7 +315,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_outlined),
-              label: const Text('ثبت رکورد'),
+              label: Text(widget.book == null ? 'ثبت رکورد' : 'ذخیره ویرایش'),
             ),
           ),
         ],
@@ -396,6 +437,17 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                     icon: Icons.notes_outlined,
                     child: _field('خلاصه کتاب', _summary, maxLines: 5),
                   ),
+                  if (widget.book != null)
+                    _section(
+                      title: 'پاک‌کردن فیلدهای انتخابی',
+                      icon: Icons.cleaning_services_outlined,
+                      child: _field(
+                        'نام فیلدها برای پاک‌کردن (با ویرگول جدا کنید)',
+                        _clearFields,
+                        hint: 'مثلاً isbn, summary, subjects',
+                        maxLines: 2,
+                      ),
+                    ),
                   const SizedBox(height: 2),
                   FilledButton.icon(
                     onPressed: _saving ? null : _save,
@@ -407,7 +459,11 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                           )
                         : const Icon(Icons.add_circle_outline),
                     label: Text(
-                      _saving ? 'در حال ثبت...' : 'ثبت رکورد جدید',
+                      _saving
+                          ? 'در حال ذخیره...'
+                          : widget.book == null
+                              ? 'ثبت رکورد جدید'
+                              : 'ذخیره تغییرات',
                     ),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 13),
@@ -416,7 +472,8 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                   const SizedBox(height: 9),
                   Text(
                     '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. '
-                    'Book ID کلید یکتای رکورد است.',
+                    'Book ID کلید یکتای رکورد است. در ویرایش، فیلد خالی حفظ می‌شود؛ '
+                    'برای پاک‌کردن مقدار، نام آن را در بخش پاک‌کردن فیلدهای انتخابی وارد کنید.',
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
