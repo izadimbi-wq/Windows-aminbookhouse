@@ -88,6 +88,18 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
         throw StateError('این Book ID قبلاً ثبت شده است: $bookId');
       }
 
+      final normalizedIsbn = _isbn.text.trim()
+          .replaceAll('۰', '0').replaceAll('۱', '1')
+          .replaceAll('۲', '2').replaceAll('۳', '3')
+          .replaceAll('۴', '4').replaceAll('۵', '5')
+          .replaceAll('۶', '6').replaceAll('۷', '7')
+          .replaceAll('۸', '8').replaceAll('۹', '9')
+          .replaceAll('٠', '0').replaceAll('١', '1')
+          .replaceAll('٢', '2').replaceAll('٣', '3')
+          .replaceAll('٤', '4').replaceAll('٥', '5')
+          .replaceAll('٦', '6').replaceAll('٧', '7')
+          .replaceAll('٨', '8').replaceAll('٩', '9');
+
       final languageCode = _languageCode.text.trim().isNotEmpty
           ? _languageCode.text.trim().toLowerCase()
           : match.group(1)!.toLowerCase();
@@ -114,7 +126,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
           'publicationPlace': _publicationPlace.text.trim(),
           'publicationYear': _publicationYear.text.trim(),
           'pageCount': _pageCount.text.trim(),
-          'isbn': _isbn.text.trim(),
+          'isbn': normalizedIsbn,
           'subjects': _subjects.text.trim(),
           'subjectCategories': _subjectCategories.text.trim(),
           'hashtags': _hashtags.text.trim(),
@@ -261,7 +273,51 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                         _field('سال نشر', _publicationYear),
                         _field('ویرایش', _edition),
                         _field('تعداد صفحات', _pageCount),
-                        _field('شابک', _isbn),
+                        _field('شابک', _isbn,
+                          hint: '۱۰ تا ۱۲ رقم',
+                          validator: (value) {
+                            final v = (value ?? '').trim();
+                            if (v.isEmpty) return null;
+                            return RegExp(r'^[0-9۰-۹٠-٩]{10,12}
+                        _field('فروست', _series),
+                        _field('نوبت چاپ', _printingNumber),
+                      ],
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  _field('خلاصه کتاب', _summary, maxLines: 5),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18, height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_circle_outline),
+                    label: Text(_saving ? 'در حال ثبت...' : 'ثبت رکورد جدید'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. Book ID کلید یکتای رکورد است.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+).hasMatch(v)
+                                ? null
+                                : 'شابک باید فقط شامل ۱۰ تا ۱۲ رقم باشد.';
+                          }),
                         _field('فروست', _series),
                         _field('نوبت چاپ', _printingNumber),
                       ],
