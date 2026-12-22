@@ -415,31 +415,121 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                             : constraints.maxWidth >= 560
                                 ? 2
                                 : 1;
-                        return _grid(
-                          constraints,
-                          wideColumns: columns,
+                        final publicationFields = constraints.maxWidth >= 560
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: _field('محل نشر', _publicationPlace),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    flex: 5,
+                                    child: _field('ناشر', _publisher),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    flex: 2,
+                                    child: _field('سال نشر', _publicationYear),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  _field('محل نشر', _publicationPlace),
+                                  const SizedBox(height: 8),
+                                  _field('ناشر', _publisher),
+                                  const SizedBox(height: 8),
+                                  _field('سال نشر', _publicationYear),
+                                ],
+                              );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _field('ناشر', _publisher),
-                            _field('محل نشر', _publicationPlace),
-                            _field('سال نشر', _publicationYear),
-                            _field('ویرایش', _edition),
-                            _field('شماره جلد', _volumeNumber),
-                            _field('تعداد صفحات', _pageCount),
-                            _field(
-                              'شابک',
-                              _isbn,
-                              hint: '۱۰ تا ۱۲ رقم',
-                              validator: (value) {
-                                final v = (value ?? '').trim();
-                                if (v.isEmpty) return null;
-                                return RegExp(r'^[0-9۰-۹٠-٩]{10,12}$')
-                                        .hasMatch(v)
-                                    ? null
-                                    : 'شابک باید فقط شامل ۱۰ تا ۱۲ رقم باشد.';
-                              },
+                            publicationFields,
+                            const SizedBox(height: 8),
+                            _grid(
+                              constraints,
+                              wideColumns: columns,
+                              children: [
+                                _field('ویرایش', _edition),
+                                _field('شماره جلد', _volumeNumber),
+                                _field('تعداد صفحات', _pageCount),
+                                _field(
+                                  'شابک',
+                                  _isbn,
+                                  hint: '۱۰ تا ۱۲ رقم',
+                                  validator: (value) {
+                                    final v = (value ?? '').trim();
+                                    if (v.isEmpty) return null;
+                                    return RegExp(r'^[0-9۰-۹٠-٩]{10,12}
+                      },
+                    ),
+                  ),
+                  _section(
+                    title: 'خلاصه کتاب',
+                    icon: Icons.notes_outlined,
+                    child: _field('خلاصه کتاب', _summary, maxLines: 5),
+                  ),
+                  if (widget.book != null)
+                    _section(
+                      title: 'پاک‌کردن فیلدهای انتخابی',
+                      icon: Icons.cleaning_services_outlined,
+                      child: _field(
+                        'نام فیلدها برای پاک‌کردن (با ویرگول جدا کنید)',
+                        _clearFields,
+                        hint: 'مثلاً isbn, summary, subjects',
+                        maxLines: 2,
+                      ),
+                    ),
+                  const SizedBox(height: 2),
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_circle_outline),
+                    label: Text(
+                      _saving
+                          ? 'در حال ذخیره...'
+                          : widget.book == null
+                              ? 'ثبت رکورد جدید'
+                              : 'ذخیره تغییرات',
+                    ),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. '
+                    'Book ID کلید یکتای رکورد است. در ویرایش، فیلد خالی حفظ می‌شود؛ '
+                    'برای پاک‌کردن مقدار، نام آن را در بخش پاک‌کردن فیلدهای انتخابی وارد کنید.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+)
+                                            .hasMatch(v)
+                                        ? null
+                                        : 'شابک باید فقط شامل ۱۰ تا ۱۲ رقم باشد.';
+                                  },
+                                ),
+                                _field('فروست', _series),
+                                _field('نوبت چاپ', _printingNumber),
+                              ],
                             ),
-                            _field('فروست', _series),
-                            _field('نوبت چاپ', _printingNumber),
                           ],
                         );
                       },
