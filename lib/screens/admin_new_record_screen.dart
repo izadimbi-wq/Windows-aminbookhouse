@@ -105,9 +105,11 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
     String? hint,
     int maxLines = 1,
     String? Function(String?)? validator,
+    bool readOnly = false,
   }) {
     return TextFormField(
       controller: controller,
+      readOnly: readOnly,
       textDirection: TextDirection.rtl,
       textInputAction:
           maxLines > 1 ? TextInputAction.newline : TextInputAction.next,
@@ -342,6 +344,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                             'شناسه کتاب (Book ID) *',
                             _bookId,
                             hint: 'مثلاً UR0001',
+                            readOnly: widget.book != null,
                             validator: (value) {
                               final v = (value ?? '').trim().toUpperCase();
                               return RegExp(r'^[A-Z]{2,8}\d{4}$').hasMatch(v)
