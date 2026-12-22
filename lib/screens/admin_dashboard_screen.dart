@@ -197,6 +197,15 @@ class _AdminDashboardScreenState
                 },
               ),
               ListTile(
+                leading: const Icon(Icons.edit_note_rounded),
+                title: const Text('Edit Existing Record'),
+                subtitle: const Text('Find a record by Book ID and edit its bibliographic details.'),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openEditRecord();
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.file_upload_rounded),
                 title: const Text('Import Excel'),
                 subtitle: const Text('Validate, preview and import catalog records.'),
@@ -245,6 +254,51 @@ class _AdminDashboardScreenState
     ).then((created) {
       if (created == true && mounted) _refreshStats();
     });
+  }
+
+  Future<void> _openEditRecord() async {
+    final controller = TextEditingController();
+    try {
+      final bookId = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('ویرایش رکورد'),
+          content: SizedBox(
+            width: 380,
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              textDirection: TextDirection.ltr,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Book ID',
+                hintText: 'مثلاً UR0001',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim().toUpperCase()), child: const Text('جست‌وجو')),
+          ],
+        ),
+      );
+      if (bookId == null || bookId.isEmpty || !mounted) return;
+      final book = await CatalogDatabase.instance.getBook(bookId);
+      if (!mounted) return;
+      if (book == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('رکوردی با شناسه $bookId پیدا نشد.')),
+        );
+        return;
+      }
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(builder: (_) => AdminNewRecordScreen(book: book)),
+      );
+      if (saved == true && mounted) await _refreshStats();
+    } finally {
+      controller.dispose();
+    }
   }
 
   void _openExcelImport() {
