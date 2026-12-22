@@ -225,6 +225,16 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
 
     setState(() => _saving = true);
     try {
+      final clearRequest = _clearFields.text.toLowerCase();
+      const protectedAttachmentFields = [
+        'pdfassetpath', 'pdfremoteid', 'coverimagepath',
+        'audiobookassetpath', 'audiobookattachmentpath', 'audiopath',
+        'مسیرفایلpdf', 'شناسهpdfآنلاین', 'مسیرتصویرجلد',
+        'مسیرپیوستصوتی', 'مسیرفایلصوتی',
+      ];
+      if (protectedAttachmentFields.any(clearRequest.contains)) {
+        throw StateError('برای حفظ پیوند فایل‌ها، پاک‌کردن فیلدهای پیوست از این فرم مجاز نیست.');
+      }
       final existing = await CatalogDatabase.instance.getBook(bookId);
       if (widget.book == null && existing != null) {
         throw StateError('این Book ID قبلاً ثبت شده است: $bookId');
