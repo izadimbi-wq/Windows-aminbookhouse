@@ -212,7 +212,6 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                         _field('عنوان فارسی', _persianTitle),
                         _field('زبان کتاب', _language),
                         _field('کد زبان (اختیاری)', _languageCode),
-                        _field('شماره جلد', _volumeNumber),
                         _field('دسته‌بندی موضوعی', _subjectCategories),
                       ],
                     );
@@ -272,6 +271,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                         _field('محل نشر', _publicationPlace),
                         _field('سال نشر', _publicationYear),
                         _field('ویرایش', _edition),
+                        _field('شماره جلد', _volumeNumber),
                         _field('تعداد صفحات', _pageCount),
                         _field('شابک', _isbn,
                           hint: '۱۰ تا ۱۲ رقم',
