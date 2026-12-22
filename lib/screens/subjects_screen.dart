@@ -145,12 +145,9 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   }
 
   Widget _buildCategoryList(SubjectIndex index) {
-    final hasVisibleCategory = index.categories.any((category) {
-      if (category.parentId != null) return false;
-      return index.subjectsByCategory.containsKey(category.id) ||
-          category.id.startsWith('custom:') ||
-          index.categories.any((child) => child.parentId == category.id);
-    });
+    final hasVisibleCategory = index.categories.any(
+      (category) => category.parentId == null,
+    );
 
     if (!hasVisibleCategory) {
       return Center(
@@ -171,15 +168,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
         const SizedBox(height: 16),
 
         ...index.categories
-            .where((category) {
-              if (category.parentId != null) return false;
-              final hasOwnSubjects =
-                  index.subjectsByCategory.containsKey(category.id);
-              final hasChildren = index.categories.any(
-                (child) => child.parentId == category.id,
-              );
-              return hasOwnSubjects || hasChildren;
-            })
+            .where((category) => category.parentId == null)
             .map((category) {
           final subjects =
               index.subjectsByCategory[category.id] ?? const {};

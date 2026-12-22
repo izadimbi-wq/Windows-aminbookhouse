@@ -5,7 +5,7 @@ import '../data/catalog_database.dart';
 import '../services/admin_auth_service.dart';
 import 'catalog_screen.dart';
 import 'admine_xcelI_import_screen.dart';
-import 'admin_new_record_screen.dart';
+import 'admin_new_record_screen.dart' show AdminNewRecordScreen;
 import 'Admin_excel_export_screen.dart';
 import 'android_release_screen.dart';
 import 'admin_book_mockup_layers_screen.dart';
