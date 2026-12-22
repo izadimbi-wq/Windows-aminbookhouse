@@ -206,18 +206,36 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                         _field('نویسنده / گردآورنده', _author),
                         _field('مترجم', _translator),
                         _field('ویراستار', _editor),
-                        _field('ویرایش', _edition),
-                        _field('نوبت چاپ', _printingNumber),
-                        _field('فروست', _series),
                         _field('شماره جلد', _volumeNumber),
-                        _field('ناشر', _publisher),
-                        _field('سال انتشار', _publicationYear),
-                        _field('محل نشر', _publicationPlace),
-                        _field('تعداد صفحات', _pageCount),
                         _field('موضوعات (با / جدا شود)', _subjects),
-                        _field('شابک', _isbn),
                         _field('دسته‌بندی موضوعی', _subjectCategories),
                         _field('کلیدواژه‌ها', _hashtags),
+                      ],
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 900
+                        ? 4
+                        : constraints.maxWidth >= 560
+                            ? 2
+                            : 1;
+                    return GridView.count(
+                      crossAxisCount: columns,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 6,
+                      childAspectRatio: columns == 4 ? 5.8 : columns == 2 ? 8.2 : 6.2,
+                      children: [
+                        _field('ناشر', _publisher),
+                        _field('محل نشر', _publicationPlace),
+                        _field('سال نشر', _publicationYear),
+                        _field('ویرایش', _edition),
+                        _field('تعداد صفحات', _pageCount),
+                        _field('شابک', _isbn),
+                        _field('فروست', _series),
+                        _field('نوبت چاپ', _printingNumber),
                       ],
                     );
                   }),
