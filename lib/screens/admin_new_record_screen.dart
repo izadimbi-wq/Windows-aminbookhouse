@@ -68,6 +68,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
         hintText: hint,
         border: const OutlineInputBorder(),
         isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
     );
   }
@@ -168,7 +169,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 children: [
                   Text(
                     'مشخصات نسخه کتاب',
@@ -176,16 +177,18 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   LayoutBuilder(builder: (context, constraints) {
                     final columns = constraints.maxWidth >= 700 ? 2 : 1;
                     return GridView.count(
                       crossAxisCount: columns,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: columns == 2 ? 5.2 : 5.8,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 6,
+                      // Keep each grid tile close to the actual field height.
+                      // The previous ratios left a large blank area below fields.
+                      childAspectRatio: columns == 2 ? 8.2 : 6.2,
                       children: [
                         _field('شناسه کتاب (Book ID) *', _bookId,
                           hint: 'مثلاً UR0001',
@@ -218,9 +221,9 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                       ],
                     );
                   }),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   _field('خلاصه کتاب', _summary, maxLines: 5),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
                   FilledButton.icon(
                     onPressed: _saving ? null : _save,
                     icon: _saving
@@ -231,10 +234,10 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                         : const Icon(Icons.add_circle_outline),
                     label: Text(_saving ? 'در حال ثبت...' : 'ثبت رکورد جدید'),
                     style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
                     '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. Book ID کلید یکتای رکورد است.',
                     style: theme.textTheme.bodySmall,
