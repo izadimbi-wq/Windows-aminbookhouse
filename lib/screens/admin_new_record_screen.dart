@@ -463,64 +463,7 @@ class _AdminNewRecordScreenState extends State<AdminNewRecordScreen> {
                                   validator: (value) {
                                     final v = (value ?? '').trim();
                                     if (v.isEmpty) return null;
-                                    return RegExp(r'^[0-9۰-۹٠-٩]{10,12}
-                      },
-                    ),
-                  ),
-                  _section(
-                    title: 'خلاصه کتاب',
-                    icon: Icons.notes_outlined,
-                    child: _field('خلاصه کتاب', _summary, maxLines: 5),
-                  ),
-                  if (widget.book != null)
-                    _section(
-                      title: 'پاک‌کردن فیلدهای انتخابی',
-                      icon: Icons.cleaning_services_outlined,
-                      child: _field(
-                        'نام فیلدها برای پاک‌کردن (با ویرگول جدا کنید)',
-                        _clearFields,
-                        hint: 'مثلاً isbn, summary, subjects',
-                        maxLines: 2,
-                      ),
-                    ),
-                  const SizedBox(height: 2),
-                  FilledButton.icon(
-                    onPressed: _saving ? null : _save,
-                    icon: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add_circle_outline),
-                    label: Text(
-                      _saving
-                          ? 'در حال ذخیره...'
-                          : widget.book == null
-                              ? 'ثبت رکورد جدید'
-                              : 'ذخیره تغییرات',
-                    ),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  Text(
-                    '* فیلدهای الزامی؛ سایر مشخصات اختیاری‌اند. '
-                    'Book ID کلید یکتای رکورد است. در ویرایش، فیلد خالی حفظ می‌شود؛ '
-                    'برای پاک‌کردن مقدار، نام آن را در بخش پاک‌کردن فیلدهای انتخابی وارد کنید.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-)
+                                    return RegExp(r'^[0-9۰-۹٠-٩]{10,12}$')
                                             .hasMatch(v)
                                         ? null
                                         : 'شابک باید فقط شامل ۱۰ تا ۱۲ رقم باشد.';
