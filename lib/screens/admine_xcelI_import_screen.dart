@@ -83,7 +83,10 @@ class _AdminExcelImportScreenState extends State<AdminExcelImportScreen> {
     'isbn': ['ISBN', 'شابک', 'شابک (ISBN)'],
     'language': ['Language', 'Book Language', 'زبان کتاب'],
     'subjects': ['Subjects', 'موضوعات', 'موضوع'],
-    'subjectCategory': ['SubjectCategory', 'Subject Category', 'دسته موضوعی', 'دسته‌بندی موضوعی',],
+    'subjectCategory': [
+      'SubjectCategory', 'Subject Category', 'SubjectCategories',
+      'Subject Categories', 'دسته موضوعی', 'دسته‌بندی موضوعی',
+    ],
     'hashtags': ['Hashtags', 'Hashtag', 'هشتگ ها', 'هشتگ‌ها', 'هشتگ','Keywords', 'Keyword', 'کلیدواژه‌ها', 'کلیدواژه ها',],
     'summary': [
       'Summary', 'Book Summary', 'Introduction',
