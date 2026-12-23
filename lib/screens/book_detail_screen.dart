@@ -432,11 +432,10 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          textDirection: TextDirection.rtl,
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.start,
+        textDirection: TextDirection.rtl,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
@@ -474,7 +473,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               ),
             ),
           ],
-        ),
       ),
     );
   }
