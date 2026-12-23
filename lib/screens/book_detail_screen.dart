@@ -724,26 +724,34 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                             ),
                             if (book.persianTitle?.trim().isNotEmpty == true) ...[
                               const SizedBox(height: 8),
-                              Text(
-                                'عنوان فارسی',
+                              Row(
                                 textDirection: TextDirection.rtl,
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontFamily: persianFieldFontFamily(),
-                                  fontSize: 11,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              Text(
-                                book.persianTitle!,
-                                textDirection: TextDirection.rtl,
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontFamily: persianFieldFontFamily(),
-                                  fontSize: 14,
-                                  height: 1.6,
-                                  color: colors.onSurface,
-                                ),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'عنوان فارسی',
+                                    textDirection: TextDirection.rtl,
+                                    style: TextStyle(
+                                      fontFamily: persianFieldFontFamily(),
+                                      fontSize: 11,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      book.persianTitle!,
+                                      textDirection: TextDirection.rtl,
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontFamily: persianFieldFontFamily(),
+                                        fontSize: 14,
+                                        height: 1.6,
+                                        color: colors.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ],
