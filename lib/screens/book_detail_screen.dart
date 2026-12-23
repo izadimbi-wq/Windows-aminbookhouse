@@ -423,6 +423,62 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
+  Widget _compactRtlValueRow(
+    BuildContext context, {
+    required String label,
+    required String value,
+  }) {
+    final family = bookFontFamily(book.languageCode);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: TextDirection.rtl,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(
+                fontFamily: family,
+                fontSize: 12,
+                height: 1.5,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => _openSearch(context, value),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: Text(
+                  value,
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.left,
+                  style: TextStyle(
+                    fontFamily: family,
+                    fontSize: 14,
+                    height: book.languageCode == 'ur'
+                        ? 1.8
+                        : book.languageCode == 'ps'
+                            ? 1.7
+                            : 1.45,
+                    color: Theme.of(context).colorScheme.primary,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _linkedRow(
     BuildContext context, {
     required String label,
@@ -830,21 +886,33 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                           rtl: rtl,
                         ),
                       if (book.publicationYear != null)
-                        _linkedRow(
-                          context,
-                          label: bibliographicLabel('year', code),
-                          value: '${book.publicationYear}',
-                          rtl: rtl,
-                          valueLtr: true,
-                        ),
+                        rtl
+                            ? _compactRtlValueRow(
+                                context,
+                                label: bibliographicLabel('year', code),
+                                value: '${book.publicationYear}',
+                              )
+                            : _linkedRow(
+                                context,
+                                label: bibliographicLabel('year', code),
+                                value: '${book.publicationYear}',
+                                rtl: false,
+                                valueLtr: true,
+                              ),
                       if (book.pageCount != null)
-                        _linkedRow(
-                          context,
-                          label: bibliographicLabel('pages', code),
-                          value: '${book.pageCount}',
-                          rtl: rtl,
-                          valueLtr: true,
-                        ),
+                        rtl
+                            ? _compactRtlValueRow(
+                                context,
+                                label: bibliographicLabel('pages', code),
+                                value: '${book.pageCount}',
+                              )
+                            : _linkedRow(
+                                context,
+                                label: bibliographicLabel('pages', code),
+                                value: '${book.pageCount}',
+                                rtl: false,
+                                valueLtr: true,
+                              ),
                     ],
                   ),
                 ),
