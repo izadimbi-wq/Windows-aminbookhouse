@@ -34,6 +34,7 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
   bool _negated = false;
   bool _hasText = false;
   bool _hasAudio = false;
+  bool _advancedExpanded = false;
 
   Future<List<Book>>? _results;
   String? _error;
@@ -450,12 +451,37 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
             child: ListView(
               padding: const EdgeInsets.all(14),
               children: [
-                Text(
-                  _t('build_combined_search'),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                ...List.generate(
+                if (!_advancedExpanded) ...[
+                  Text(
+                    _t('build_combined_search'),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _rows.first.value,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _search(),
+                    decoration: InputDecoration(
+                      labelText: _t('search_value'),
+                      hintText: _t('title'),
+                      prefixIcon: const Icon(Icons.search),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                Card(
+                  margin: const EdgeInsets.only(top: 10),
+                  child: ExpansionTile(
+                    initiallyExpanded: _advancedExpanded,
+                    onExpansionChanged: (expanded) {
+                      setState(() => _advancedExpanded = expanded);
+                    },
+                    leading: const Icon(Icons.tune),
+                    title: Text(_t('advanced_search')),
+                    subtitle: Text(_t('build_combined_search')),
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    children: [
+                                  ...List.generate(
                   _rows.length,
                   (index) => _buildCondition(_rows[index], index),
                 ),
@@ -547,6 +573,10 @@ ListTile(
   title: Text(_t('audio_available')),
 ),
 
+
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
