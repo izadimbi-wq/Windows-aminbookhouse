@@ -429,66 +429,71 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     required String value,
     bool rtl = false,
     bool persian = false,
+    bool valueLtr = false,
     String? languageCode,
     String? publicationPlace,
   }) {
     final family = persian
         ? persianFieldFontFamily()
         : bookFontFamily(book.languageCode);
+    final rowDirection = persian || rtl
+        ? TextDirection.rtl
+        : TextDirection.ltr;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        textDirection: persian
-            ? TextDirection.rtl
-            : (rtl ? TextDirection.rtl : TextDirection.ltr),
+        textDirection: rowDirection,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 116,
-            child: Text(
-              label,
-              textDirection: persian
-                  ? TextDirection.rtl
-                  : null,
-              textAlign: persian || rtl
-                  ? TextAlign.right
-                  : TextAlign.start,
-              style: TextStyle(
-                fontFamily: family,
-                color: Theme.of(context)
-                    .colorScheme
-                    .secondary,
+            width: 104,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                label,
+                textDirection: persian ? TextDirection.rtl : null,
+                textAlign: persian || rtl ? TextAlign.right : TextAlign.start,
+                style: TextStyle(
+                  fontFamily: family,
+                  fontSize: 12,
+                  height: 1.5,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: InkWell(
+              borderRadius: BorderRadius.circular(6),
               onTap: () => _openSearch(
                 context,
                 value,
                 languageCode: languageCode,
                 publicationPlace: publicationPlace,
               ),
-              child: Text(
-                value,
-                textDirection: persian || rtl
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
-                textAlign: persian || rtl
-                    ? TextAlign.right
-                    : TextAlign.left,
-                style: TextStyle(
-                  fontFamily: family,
-                  height: book.languageCode == 'ur'
-                      ? 2.0
-                      : book.languageCode == 'ps'
-                          ? 1.8
-                          : 1.5,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primary,
-                  decoration: TextDecoration.underline,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: Text(
+                  value,
+                  textDirection: valueLtr
+                      ? TextDirection.ltr
+                      : rowDirection,
+                  textAlign: valueLtr
+                      ? TextAlign.left
+                      : (persian || rtl ? TextAlign.right : TextAlign.left),
+                  style: TextStyle(
+                    fontFamily: family,
+                    fontSize: 14,
+                    height: book.languageCode == 'ur'
+                        ? 1.8
+                        : book.languageCode == 'ps'
+                            ? 1.7
+                            : 1.45,
+                    color: Theme.of(context).colorScheme.primary,
+                    decoration: TextDecoration.none,
+                  ),
                 ),
               ),
             ),
@@ -545,14 +550,17 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     String value,
     String? family,
   ) {
-    return Text(
-      value,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontFamily: family,
-        fontSize: 20,
-        height: 1.35,
-        fontWeight: FontWeight.w500,
-        color: Theme.of(context).colorScheme.onSurface,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        value,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontFamily: family,
+          fontSize: 16,
+          height: 1.35,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     );
   }
@@ -595,28 +603,35 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     final code = book.languageCode?.toLowerCase();
     final direction = bookTextDirection(code);
     final rtl = direction == TextDirection.rtl;
-
     final family = bookFontFamily(code);
     final subjects = _subjectList();
     final keywords = _keywordList();
     final summary = book.summaryText?.trim();
-
     final bookId = book.catalogId?.trim().isNotEmpty == true
         ? book.catalogId!.trim()
         : 'Not assigned';
-
-    final lineHeight = code == 'ur'
-        ? 2.0
-        : code == 'ps'
-            ? 1.8
-            : 1.5;
+    final lineHeight = code == 'ur' ? 1.8 : code == 'ps' ? 1.7 : 1.45;
 
     final baseTheme = Theme.of(context);
     final detailTheme = baseTheme.copyWith(
-      textTheme: baseTheme.textTheme.apply(
-        fontFamily: family,
-      ),
+      textTheme: baseTheme.textTheme.apply(fontFamily: family),
     );
+    final colors = detailTheme.colorScheme;
+
+    Widget panel(Widget child) {
+      return Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        color: colors.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: child,
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -627,272 +642,301 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         child: Directionality(
           textDirection: direction,
           child: DefaultTextStyle(
-            style: TextStyle(
-              fontFamily: family,
-              height: lineHeight,
-            ),
+            style: TextStyle(fontFamily: family, height: lineHeight),
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(9),
-                    child: SizedBox(
-                      width: 140,
-                      height: 188,
-                      child: book.coverImagePath != null &&
-                              book.coverImagePath!.isNotEmpty
-                          ? Image.asset(
-                              book.coverImagePath!,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) =>
-                                  _coverPlaceholder(),
-                            )
-                          : _coverPlaceholder(),
-                    ),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: colors.outlineVariant),
                   ),
-                ),
-                const SizedBox(height: 12),
-
-                Align(
-                  alignment: Alignment.centerLeft,
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    textDirection: TextDirection.ltr,
+                    textDirection: direction,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Book ID:',
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          fontFamily: 'NotoSans',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w400,
-                          color: Color(0xFF82796D),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 108,
+                          height: 148,
+                          child: book.coverImagePath != null && book.coverImagePath!.isNotEmpty
+                  ? Image.asset(
+                      book.coverImagePath!,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => _coverPlaceholder(),
+                    )
+                  : _coverPlaceholder(),
                         ),
                       ),
-                      const SizedBox(width: 5),
-                      SelectableText(
-                        bookId,
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          fontFamily: 'NotoSans',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w400,
-                          color: Color(0xFF82796D),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment:
+                              rtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primary.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                'Book ID: $bookId',
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  fontFamily: 'NotoSans',
+                                  fontSize: 10,
+                                  height: 1.3,
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              bibliographicLabel('title', code),
+                              textDirection: direction,
+                              textAlign: rtl ? TextAlign.right : TextAlign.left,
+                              style: TextStyle(
+                                fontFamily: family,
+                                fontSize: 11,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              book.title,
+                              textDirection: direction,
+                              textAlign: rtl ? TextAlign.right : TextAlign.left,
+                              style: TextStyle(
+                                fontFamily: family,
+                                fontSize: 20,
+                                height: lineHeight,
+                                fontWeight: FontWeight.w700,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                            if (book.persianTitle?.trim().isNotEmpty == true) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'عنوان فارسی',
+                                textDirection: TextDirection.rtl,
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontFamily: persianFieldFontFamily(),
+                                  fontSize: 11,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                book.persianTitle!,
+                                textDirection: TextDirection.rtl,
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontFamily: persianFieldFontFamily(),
+                                  fontSize: 14,
+                                  height: 1.6,
+                                  color: colors.onSurface,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
+
                 const SizedBox(height: 14),
-
-                Text(
-                  bibliographicLabel('title', code),
-                  style: detailTheme.textTheme.labelLarge,
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  book.title,
-                  textDirection: direction,
-                  textAlign: rtl ? TextAlign.right : TextAlign.left,
-                  style: detailTheme.textTheme.headlineSmall?.copyWith(
-                    fontFamily: family,
-                    height: lineHeight,
-                    fontWeight: FontWeight.bold,
+                panel(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _sectionTitle(context, _label('bibliography'), family),
+                      if (book.language?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('language', code),
+                          value: _displayLanguage(),
+                          languageCode: code,
+                          rtl: rtl,
+                        ),
+                      if (book.author?.trim().isNotEmpty == true)
+                        _linkedRow(context, label: _label('author'), value: book.author!, rtl: rtl),
+                      if (book.translator?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('translator', code),
+                          value: book.translator!,
+                          rtl: rtl,
+                        ),
+                      if (book.editor?.trim().isNotEmpty == true)
+                        _linkedRow(context, label: _label('editor'), value: book.editor!, rtl: rtl),
+                      if (book.edition?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('edition', code),
+                          value: book.edition!,
+                          rtl: rtl,
+                        ),
+                      if (book.printingNumber?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('printingNumber', code),
+                          value: book.printingNumber!,
+                          rtl: rtl,
+                        ),
+                      if (book.series?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('series', code),
+                          value: book.series!,
+                          rtl: rtl,
+                        ),
+                      if (book.volumeNumber?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('volumeNumber', code),
+                          value: book.volumeNumber!,
+                          rtl: rtl,
+                        ),
+                      if (book.publicationPlace?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('place', code),
+                          value: book.publicationPlace!,
+                          publicationPlace: book.publicationPlace,
+                          rtl: rtl,
+                        ),
+                      if (book.publisher?.trim().isNotEmpty == true)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('publisher', code),
+                          value: book.publisher!,
+                          rtl: rtl,
+                        ),
+                      if (book.publicationYear != null)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('year', code),
+                          value: '${book.publicationYear}',
+                          rtl: rtl,
+                          valueLtr: true,
+                        ),
+                      if (book.pageCount != null)
+                        _linkedRow(
+                          context,
+                          label: bibliographicLabel('pages', code),
+                          value: '${book.pageCount}',
+                          rtl: rtl,
+                          valueLtr: true,
+                        ),
+                    ],
                   ),
                 ),
 
-                if (book.persianTitle?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: 'عنوان فارسی',
-                    value: book.persianTitle!,
-                    rtl: true,
-                    persian: true,
-                  ),
-
-                const SizedBox(height: 16),
-
-                _sectionTitle(
-                  context,
-                  _label('bibliography'),
-                  family,
-                ),
-
-                if (book.language?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('language', code),
-                    value: _displayLanguage(),
-                    languageCode: code,
-                    rtl: rtl,
-                  ),
-
-                if (book.author?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: _label('author'),
-                    value: book.author!,
-                    rtl: rtl,
-                  ),
-
-                if (book.translator?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('translator', code),
-                    value: book.translator!,
-                    rtl: rtl,
-                  ),
-
-                if (book.editor?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: _label('editor'),
-                    value: book.editor!,
-                    rtl: rtl,
-                  ),
-
-                if (book.edition?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('edition', code),
-                    value: book.edition!,
-                    rtl: rtl,
-                  ),
-
-                if (book.printingNumber?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('printingNumber', code),
-                    value: book.printingNumber!,
-                    rtl: rtl,
-                  ),
-
-                if (book.series?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('series', code),
-                    value: book.series!,
-                    rtl: rtl,
-                  ),
-
-                if (book.volumeNumber?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('volumeNumber', code),
-                    value: book.volumeNumber!,
-                    rtl: rtl,
-                  ),
-
-                if (book.publicationPlace?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('place', code),
-                    value: book.publicationPlace!,
-                    publicationPlace: book.publicationPlace,
-                    rtl: rtl,
-                  ),
-
-                if (book.publisher?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('publisher', code),
-                    value: book.publisher!,
-                    rtl: rtl,
-                  ),
-
-                if (book.publicationYear != null)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('year', code),
-                    value: '${book.publicationYear}',
-                  ),
-
-                if (book.pageCount != null)
-                  _linkedRow(
-                    context,
-                    label: bibliographicLabel('pages', code),
-                    value: '${book.pageCount}',
-                  ),
-
-                // Subjects: displayed without hashtag symbols.
                 if (subjects.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  _sectionTitle(
-                    context,
-                    _label('subjects'),
-                    family,
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 9,
-                    children: subjects.map((subject) {
-                      return ActionChip(
-                        label: Text(
-                          subject,
-                          textDirection: direction,
-                          style: TextStyle(fontFamily: family),
+                  const SizedBox(height: 14),
+                  panel(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _sectionTitle(context, _label('subjects'), family),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: subjects.map((subject) {
+                            final cleanSubject = subject.replaceFirst(
+                              RegExp(r'^#+'),
+                              '',
+                            ).trim();
+                            if (cleanSubject.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(
+                                cleanSubject,
+                                textDirection: direction,
+                                style: TextStyle(fontFamily: family, fontSize: 12),
+                              ),
+                              onPressed: () => _openSearch(context, cleanSubject),
+                            );
+                          }).toList(),
                         ),
-                        onPressed: () => _openSearch(context, subject),
-                      );
-                    }).toList(),
-                  ),
-                ],
-
-                // Keywords: separate from subjects.
-                if (keywords.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  _sectionTitle(
-                    context,
-                    _label('keywords'),
-                    family,
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 9,
-                    children: keywords.map((keyword) {
-                      return ActionChip(
-                        label: Text(
-                          keyword,
-                          textDirection: direction,
-                          style: TextStyle(fontFamily: family),
-                        ),
-                        onPressed: () => _openSearch(context, keyword),
-                      );
-                    }).toList(),
-                  ),
-                ],
-
-                if (summary != null && summary.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  _sectionTitle(
-                    context,
-                    bibliographicLabel('summary', code),
-                    family,
-                  ),
-                  const SizedBox(height: 12),
-                  SelectableText(
-                    summary,
-                    textDirection: direction,
-                    textAlign: rtl ? TextAlign.right : TextAlign.left,
-                    style: detailTheme.textTheme.bodyLarge?.copyWith(
-                      fontFamily: family,
-                      height: lineHeight,
+                      ],
                     ),
                   ),
                 ],
 
-                const SizedBox(height: 24),
-                _sectionTitle(
-                  context,
-                  _label('readBook'),
-                  family,
+                if (keywords.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  panel(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _sectionTitle(context, _label('keywords'), family),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: keywords.map((keyword) {
+                            return ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(
+                                keyword,
+                                textDirection: direction,
+                                style: TextStyle(fontFamily: family, fontSize: 12),
+                              ),
+                              onPressed: () => _openSearch(context, keyword),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                if (summary != null && summary.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  panel(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _sectionTitle(
+                          context,
+                          bibliographicLabel('summary', code),
+                          family,
+                        ),
+                        SelectableText(
+                          summary,
+                          textDirection: direction,
+                          textAlign: rtl ? TextAlign.right : TextAlign.left,
+                          style: detailTheme.textTheme.bodyMedium?.copyWith(
+                            fontFamily: family,
+                            height: lineHeight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 14),
+                panel(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _sectionTitle(context, _label('readBook'), family),
+                      _readingOptions(context),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-                _readingOptions(context),
               ],
             ),
           ),
