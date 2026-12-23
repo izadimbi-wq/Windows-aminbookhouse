@@ -716,7 +716,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                               textAlign: rtl ? TextAlign.right : TextAlign.left,
                               style: TextStyle(
                                 fontFamily: family,
-                                fontSize: 20,
+                                fontSize: 17,
                                 height: lineHeight,
                                 fontWeight: FontWeight.w700,
                                 color: colors.onSurface,
