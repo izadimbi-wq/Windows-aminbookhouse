@@ -796,15 +796,26 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: Text(
-                                      book.persianTitle!,
-                                      textDirection: TextDirection.rtl,
-                                      textAlign: TextAlign.right,
-                                      style: TextStyle(
-                                        fontFamily: persianFieldFontFamily(),
-                                        fontSize: 14,
-                                        height: 1.6,
-                                        color: colors.onSurface,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () => _openSearch(
+                                        context,
+                                        book.persianTitle!,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 2),
+                                        child: Text(
+                                          book.persianTitle!,
+                                          textDirection: TextDirection.rtl,
+                                          textAlign: TextAlign.right,
+                                          style: TextStyle(
+                                            fontFamily: persianFieldFontFamily(),
+                                            fontSize: 14,
+                                            height: 1.6,
+                                            color: colors.primary,
+                                            decoration: TextDecoration.none,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
