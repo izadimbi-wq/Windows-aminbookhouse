@@ -433,46 +433,49 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.start,
         textDirection: TextDirection.rtl,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: family,
-                fontSize: 12,
-                height: 1.5,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              fontFamily: family,
+              fontSize: 12,
+              height: 1.5,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 8),
-            InkWell(
-              borderRadius: BorderRadius.circular(6),
-              onTap: () => _openSearch(context, value),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 1),
-                child: Text(
-                  value,
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.left,
-                  style: TextStyle(
-                    fontFamily: family,
-                    fontSize: 14,
-                    height: book.languageCode == 'ur'
-                        ? 1.8
-                        : book.languageCode == 'ps'
-                            ? 1.7
-                            : 1.45,
-                    color: Theme.of(context).colorScheme.primary,
-                    decoration: TextDecoration.none,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => _openSearch(context, value),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 1),
+                  child: Text(
+                    value,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
+                    style: TextStyle(
+                      fontFamily: family,
+                      fontSize: 14,
+                      height: book.languageCode == 'ur'
+                          ? 1.8
+                          : book.languageCode == 'ps'
+                              ? 1.7
+                              : 1.45,
+                      color: Theme.of(context).colorScheme.primary,
+                      decoration: TextDecoration.none,
+                    ),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
+        ],
       ),
     );
   }
@@ -770,9 +773,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                               textAlign: rtl ? TextAlign.right : TextAlign.left,
                               style: TextStyle(
                                 fontFamily: family,
-                                fontSize: 15,
-                                height: lineHeight,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                                height: 1.35,
+                                fontWeight: FontWeight.w600,
                                 color: colors.onSurface,
                               ),
                             ),
