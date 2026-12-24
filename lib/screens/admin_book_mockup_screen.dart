@@ -562,10 +562,10 @@ class _Book3DPainter extends CustomPainter {
     return [
       _Face3(
         front,
-        b.flat && !b.upperStack ? coverBackground : const Color(0xFF302B27),
-        // The PSD provides one editable top surface for the upper horizontal
-        // book. The lower book's top face is mostly concealed by that volume.
-        texture: !b.flat || b.upperStack,
+        const Color(0xFF302B27),
+        // One horizontal-cover input is shared by both horizontal books.
+        // No separate fifth artwork surface or image input is rendered.
+        texture: true,
         textureImage: b.flat ? stackTopCover : uprightCover,
         textureScaleX: b.flat ? stackTopCoverScaleX : uprightCoverScaleX,
         textureScaleY: b.flat ? stackTopCoverScaleY : uprightCoverScaleY,
@@ -840,8 +840,8 @@ class _Book3DPainter extends CustomPainter {
     old.stackPitch != stackPitch;
 }
 
-/// Five independently supplied PSD artwork layers rendered with the shared
-/// perspective model used by the original 3D book workshop.
+/// Four independently supplied artwork inputs: upright cover and spine,
+/// plus shared horizontal cover and spine artwork.
 class FourLayerBookMockupPainter extends CustomPainter {
   FourLayerBookMockupPainter({
     required this.uprightCover,
