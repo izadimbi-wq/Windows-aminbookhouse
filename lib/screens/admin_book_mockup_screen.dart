@@ -523,16 +523,15 @@ class _Book3DPainter extends CustomPainter {
       ];
     }
 
-    // The top volume is the support plane for the upright book. Match its
-    // horizontal centre so the upright book sits naturally on the staggered pile.
+    // The second horizontal volume is the support plane for the upright book.
     final stackTop = .5 * d + stackGap;
     final uprightCenterY = stackTop + h / 2;
-    final topOffset = offsets[2];
+    final topOffset = offsets[1];
 
     return [
-      for (var i = 0; i < 3; i++)
+      for (var i = 0; i < 2; i++)
         _Book3(
-          _V3(offsets[i].$1, (i - 1) * (d + stackGap), offsets[i].$2),
+          _V3(offsets[i].$1, (i - .5) * (d + stackGap), offsets[i].$2),
           true, w, h, d, localYaw: offsets[i].$3,
         ),
       _Book3(
