@@ -447,7 +447,7 @@ class _AdminBookMockupLayersScreenState
                     key: _previewKey,
                     child: CustomPaint(
                       size: const Size(720, 500),
-                      painter: FourLayerBookMockupPainter(
+                      painter: FiveLayerBookMockupPainter(
                         uprightCover: _images['uprightCover'],
                         uprightSpine: _images['uprightSpine'],
                         stackTopCover: _images['stackTopCover'],
