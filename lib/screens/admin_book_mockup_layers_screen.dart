@@ -39,11 +39,6 @@ class _AdminBookMockupLayersScreenState
       detail: 'تصویر مشترک سطح رویی کتاب‌های افقی',
       icon: Icons.layers,
     ),
-    'uprightSpine': (
-      title: '۳. عطف کتاب ایستاده',
-      detail: 'تصویر عطف کتاب عمودی',
-      icon: Icons.view_agenda,
-    ),
     'stackSpine': (
       title: '۴. عطف کتاب‌های خوابیده',
       detail: 'یک تصویر مشترک برای عطف هر دو کتاب افقی',
@@ -446,7 +441,7 @@ class _AdminBookMockupLayersScreenState
                     key: _previewKey,
                     child: CustomPaint(
                       size: const Size(720, 500),
-                      painter: FiveLayerBookMockupPainter(
+                      painter: FourLayerBookMockupPainter(
                         uprightCover: _images['uprightCover'],
                         uprightSpine: _images['uprightSpine'],
                         stackTopCover: _images['stackTopCover'],
