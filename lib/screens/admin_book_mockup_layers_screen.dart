@@ -429,7 +429,7 @@ class _AdminBookMockupLayersScreenState
             Text(
               widget.hardcover
                   ? 'سه کتاب (دو افقی و یک عمودی) با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ چهار تصویر مستقل مطابق نیاز کارگاه روی سطوح مربوط قرار می‌گیرند.'
-                  : 'دو کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ پنج سطح قابل‌ویرایش مطابق لایه‌های PSD تصویر می‌گیرند.',
+                  : 'دو کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ چهار تصویر مستقل روی سطوح مربوط قرار می‌گیرند.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
@@ -516,7 +516,7 @@ class _AdminBookMockupLayersScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.hardcover ? 'کارگاه موکاپ چهارلایه جلد سخت' : 'کارگاه موکاپ پنج‌لایه شومیز'),
+        title: Text(widget.hardcover ? 'کارگاه موکاپ چهارلایه جلد سخت' : 'کارگاه موکاپ چهارلایه شومیز'),
         centerTitle: true,
       ),
       body: Directionality(
