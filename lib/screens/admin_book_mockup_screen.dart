@@ -413,21 +413,18 @@ class _Book3DPainter extends CustomPainter {
     this.uprightCover,
     this.uprightSpine,
     this.stackTopCover,
-    this.upperStackSpine,
-    this.lowerStackSpine,
+    this.stackSpine,
     this.uprightCoverScaleX = 1.0, this.uprightCoverScaleY = 1.0,
     this.uprightSpineScaleX = 1.0, this.uprightSpineScaleY = 1.0,
     this.stackTopCoverScaleX = 1.0, this.stackTopCoverScaleY = 1.0,
-    this.upperStackSpineScaleX = 1.0, this.upperStackSpineScaleY = 1.0,
-    this.lowerStackSpineScaleX = 1.0, this.lowerStackSpineScaleY = 1.0,
+    this.stackSpineScaleX = 1.0, this.stackSpineScaleY = 1.0,
   });
   final ui.Image? cover;
   final ui.Image? uprightCover, uprightSpine;
-  final ui.Image? stackTopCover, upperStackSpine, lowerStackSpine;
+  final ui.Image? stackTopCover, stackSpine;
   final double uprightCoverScaleX, uprightCoverScaleY, uprightSpineScaleX, uprightSpineScaleY;
   final double stackTopCoverScaleX, stackTopCoverScaleY;
-  final double upperStackSpineScaleX, upperStackSpineScaleY;
-  final double lowerStackSpineScaleX, lowerStackSpineScaleY;
+  final double stackSpineScaleX, stackSpineScaleY;
   final Color coverBackground;
   final bool rtl, transparent, realistic, hardcover;
   final double boardOverhangCm, boardThicknessCm;
@@ -582,9 +579,9 @@ class _Book3DPainter extends CustomPainter {
         rtl ? 1.0 : -1.0,
         coverH,
         coverD,
-        textureImage: b.flat ? (b.upperStack ? upperStackSpine : lowerStackSpine) : uprightSpine,
-        textureScaleX: b.flat ? (b.upperStack ? upperStackSpineScaleX : lowerStackSpineScaleX) : uprightSpineScaleX,
-        textureScaleY: b.flat ? (b.upperStack ? upperStackSpineScaleY : lowerStackSpineScaleY) : uprightSpineScaleY,
+        textureImage: b.flat ? stackSpine : uprightSpine,
+        textureScaleX: b.flat ? stackSpineScaleX : uprightSpineScaleX,
+        textureScaleY: b.flat ? stackSpineScaleY : uprightSpineScaleY,
       ),
       _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
       _Face3(top, const Color(0xFFF0E9DA)),
@@ -850,8 +847,7 @@ class FiveLayerBookMockupPainter extends CustomPainter {
     required this.uprightCover,
     required this.uprightSpine,
     required this.stackTopCover,
-    required this.upperStackSpine,
-    required this.lowerStackSpine,
+    required this.stackSpine,
     required this.rtl,
     this.uprightCoverScaleX = 1.0,
     this.uprightCoverScaleY = 1.0,
@@ -859,10 +855,8 @@ class FiveLayerBookMockupPainter extends CustomPainter {
     this.uprightSpineScaleY = 1.0,
     this.stackTopCoverScaleX = 1.0,
     this.stackTopCoverScaleY = 1.0,
-    this.upperStackSpineScaleX = 1.0,
-    this.upperStackSpineScaleY = 1.0,
-    this.lowerStackSpineScaleX = 1.0,
-    this.lowerStackSpineScaleY = 1.0,
+    this.stackSpineScaleX = 1.0,
+    this.stackSpineScaleY = 1.0,
     this.widthCm = 14.5,
     this.heightCm = 21.5,
     this.spineCm = 1.5,
@@ -890,18 +884,15 @@ class FiveLayerBookMockupPainter extends CustomPainter {
           uprightCover: uprightCover,
           uprightSpine: uprightSpine,
           stackTopCover: stackTopCover,
-          upperStackSpine: upperStackSpine,
-          lowerStackSpine: lowerStackSpine,
+          stackSpine: stackSpine,
           uprightCoverScaleX: uprightCoverScaleX,
           uprightCoverScaleY: uprightCoverScaleY,
           uprightSpineScaleX: uprightSpineScaleX,
           uprightSpineScaleY: uprightSpineScaleY,
           stackTopCoverScaleX: stackTopCoverScaleX,
           stackTopCoverScaleY: stackTopCoverScaleY,
-          upperStackSpineScaleX: upperStackSpineScaleX,
-          upperStackSpineScaleY: upperStackSpineScaleY,
-          lowerStackSpineScaleX: lowerStackSpineScaleX,
-          lowerStackSpineScaleY: lowerStackSpineScaleY,
+          stackSpineScaleX: stackSpineScaleX,
+          stackSpineScaleY: stackSpineScaleY,
         );
 
   final ui.Image? uprightCover, uprightSpine;
@@ -924,18 +915,15 @@ class FiveLayerBookMockupPainter extends CustomPainter {
       old.uprightCover != uprightCover ||
       old.uprightSpine != uprightSpine ||
       old.stackTopCover != stackTopCover ||
-      old.upperStackSpine != upperStackSpine ||
-      old.lowerStackSpine != lowerStackSpine ||
+      old.stackSpine != stackSpine ||
       old.uprightCoverScaleX != uprightCoverScaleX ||
       old.uprightCoverScaleY != uprightCoverScaleY ||
       old.uprightSpineScaleX != uprightSpineScaleX ||
       old.uprightSpineScaleY != uprightSpineScaleY ||
       old.stackTopCoverScaleX != stackTopCoverScaleX ||
       old.stackTopCoverScaleY != stackTopCoverScaleY ||
-      old.upperStackSpineScaleX != upperStackSpineScaleX ||
-      old.upperStackSpineScaleY != upperStackSpineScaleY ||
-      old.lowerStackSpineScaleX != lowerStackSpineScaleX ||
-      old.lowerStackSpineScaleY != lowerStackSpineScaleY ||
+      old.stackSpineScaleX != stackSpineScaleX ||
+      old.stackSpineScaleY != stackSpineScaleY ||
       old.widthCm != widthCm ||
       old.heightCm != heightCm ||
       old.spineCm != spineCm ||
