@@ -35,12 +35,12 @@ class _AdminBookMockupLayersScreenState
       icon: Icons.view_sidebar,
     ),
     'stackTopCover': (
-      title: '۲. روی جلد کتاب خوابیده',
+      title: '۳. روی جلد کتاب‌های خوابیده',
       detail: 'تصویر مشترک سطح رویی کتاب‌های افقی',
       icon: Icons.layers,
     ),
     'stackSpine': (
-      title: '۴. عطف کتاب‌های خوابیده',
+      title: '۴. عطف مشترک کتاب‌های خوابیده',
       detail: 'یک تصویر مشترک برای عطف هر دو کتاب افقی',
       icon: Icons.view_agenda_outlined,
     ),
@@ -294,14 +294,13 @@ class _AdminBookMockupLayersScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'چهار تصویر مستقل؛ یک صحنهٔ ثابت',
+              'چهار ورودی تصویر؛ یک صحنهٔ ثابت',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             const Text(
-              'هر تصویر فقط روی سطح مربوط به خودش قرار می‌گیرد. '
-              'تعویض یا حذف یک تصویر، چهار لایهٔ دیگر را تغییر نمی‌دهد. '
-              'برای آزمایش می‌توانید فقط یک یا چند لایه را بارگذاری کنید.',
+              'چهار ورودی تصویر وجود دارد: روی جلد و عطف کتاب عمودی، روی جلد مشترک دو کتاب افقی و عطف مشترک آن‌ها. '
+              'می‌توانید هر ورودی را جداگانه بارگذاری یا حذف کنید؛ دو تصویر افقی روی هر دو کتاب افقی اعمال می‌شوند.',
             ),
             const SizedBox(height: 12),
             SegmentedButton<bool>(
@@ -428,8 +427,8 @@ class _AdminBookMockupLayersScreenState
             const SizedBox(height: 4),
             Text(
               widget.hardcover
-                  ? 'سه کتاب (دو افقی و یک عمودی) با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ چهار تصویر مستقل مطابق نیاز کارگاه روی سطوح مربوط قرار می‌گیرند.'
-                  : 'دو کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ چهار تصویر مستقل روی سطوح مربوط قرار می‌گیرند.',
+                  ? 'سه کتاب با ساختار جلد سخت؛ چهار ورودی تصویر، شامل دو تصویر مشترک برای هر دو کتاب افقی.'
+                  : 'دو کتاب افقی روی هم و یک کتاب عمودی؛ چهار ورودی تصویر با اشتراک جلد و عطف دو کتاب افقی.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
