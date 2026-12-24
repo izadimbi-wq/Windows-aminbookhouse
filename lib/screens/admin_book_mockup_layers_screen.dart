@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import 'admin_book_mockup_screen.dart';
 
@@ -75,6 +76,54 @@ class _AdminBookMockupLayersScreenState
   String? _message;
   String _fileName = 'book_mockup_four_layers';
   bool _rtl = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBundledArtwork();
+  }
+
+  Future<ui.Image> _decodeBundledArtwork(String assetPath) async {
+    final data = await rootBundle.load(assetPath);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    try {
+      final frame = await codec.getNextFrame();
+      return frame.image;
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  Future<void> _loadBundledArtwork() async {
+    ui.Image? cover;
+    ui.Image? uprightSpine;
+    ui.Image? stackSpine;
+    try {
+      cover = await _decodeBundledArtwork('on-coner.png');
+      uprightSpine = await _decodeBundledArtwork('atf.png');
+      stackSpine = await _decodeBundledArtwork('atf.png');
+      if (!mounted) {
+        cover.dispose();
+        uprightSpine.dispose();
+        stackSpine.dispose();
+        return;
+      }
+      setState(() {
+        _mainCover = cover;
+        _images['uprightSpine'] = uprightSpine;
+        _images['stackSpine'] = stackSpine;
+        _fileName = 'aminbookhouse_mockup';
+        _message = 'جلد و عطف نمونه بارگذاری شد؛ می‌توانید هر لایه را جداگانه جایگزین کنید.';
+      });
+    } catch (error) {
+      cover?.dispose();
+      uprightSpine?.dispose();
+      stackSpine?.dispose();
+      if (mounted) {
+        setState(() => _message = 'بارگذاری تصاویر نمونه ناموفق بود: $error');
+      }
+    }
+  }
 
   @override
   void dispose() {
