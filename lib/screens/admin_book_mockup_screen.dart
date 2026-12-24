@@ -565,8 +565,10 @@ class _Book3DPainter extends CustomPainter {
     return [
       _Face3(
         front,
-        const Color(0xFF302B27),
-        texture: true,
+        b.flat && !b.upperStack ? coverBackground : const Color(0xFF302B27),
+        // The PSD provides one editable top surface for the upper horizontal
+        // book. The lower book's top face is mostly concealed by that volume.
+        texture: !b.flat || b.upperStack,
         textureImage: b.flat ? stackTopCover : uprightCover,
         textureScaleX: b.flat ? stackTopCoverScaleX : uprightCoverScaleX,
         textureScaleY: b.flat ? stackTopCoverScaleY : uprightCoverScaleY,
