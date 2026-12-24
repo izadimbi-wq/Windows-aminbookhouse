@@ -34,20 +34,20 @@ class _AdminBookMockupLayersScreenState
       detail: 'تصویر مستقل عطف کتاب ایستاده',
       icon: Icons.view_sidebar,
     ),
-    'stackTopCover': (
-      title: '۳. روی جلد کتاب افقی بالایی',
-      detail: 'تصویر سطح بالایی جلد؛ مطابق لایهٔ پنجم PSD',
-      icon: Icons.layers,
-    ),
     'upperStackSpine': (
-      title: '۴. عطف کتاب افقی بالایی',
-      detail: 'تصویر مستقل عطف کتاب افقی بالایی',
+      title: '۳. عطف کتاب افقی بالایی',
+      detail: 'تصویر مستقل عطف کتاب افقی بالا؛ لایهٔ سوم PSD',
       icon: Icons.view_agenda,
     ),
     'lowerStackSpine': (
-      title: '۵. عطف کتاب افقی پایینی',
-      detail: 'تصویر مستقل عطف کتاب افقی پایینی',
+      title: '۴. عطف کتاب افقی پایینی',
+      detail: 'تصویر مستقل عطف کتاب افقی پایین؛ لایهٔ چهارم PSD',
       icon: Icons.view_agenda_outlined,
+    ),
+    'stackTopCover': (
+      title: '۵. سطح رویی کتاب افقی بالا',
+      detail: 'تصویر سطح بالایی جلد؛ لایهٔ پنجم PSD',
+      icon: Icons.layers,
     ),
   };
 
