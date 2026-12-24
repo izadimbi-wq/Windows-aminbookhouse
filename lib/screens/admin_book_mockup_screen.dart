@@ -254,8 +254,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   decoration: const InputDecoration(border: OutlineInputBorder()),
                   items: const [
                     DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
-                    DropdownMenuItem(value: 1, child: Text('سه کتاب افقی روی‌هم')),
-                    DropdownMenuItem(value: 2, child: Text('ترکیبی؛ سه کتاب افقی و یک کتاب ایستاده')),
+                    DropdownMenuItem(value: 1, child: Text('دو کتاب افقی روی‌هم')),
+                    DropdownMenuItem(value: 2, child: Text('ترکیبی؛ دو کتاب افقی و یک کتاب ایستاده')),
                   ],
                   onChanged: (v) { if (v != null) setState(() => _scene = v); },
                 ),
@@ -309,7 +309,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 SegmentedButton<bool>(
                   segments: const [
                     ButtonSegment(value: true, label: Text('کتاب ایستاده'), icon: Icon(Icons.book)),
-                    ButtonSegment(value: false, label: Text('سه کتاب افقی'), icon: Icon(Icons.layers)),
+                    ButtonSegment(value: false, label: Text('دو کتاب افقی'), icon: Icon(Icons.layers)),
                   ],
                   selected: <bool>{_adjustingUpright},
                   onSelectionChanged: (v) => setState(() => _adjustingUpright = v.first),
@@ -443,7 +443,7 @@ class _Book3DPainter extends CustomPainter {
     // A soft contact shadow beneath the complete stack. It is painted on
     // the transparent canvas, so the exported PNG keeps real alpha outside
     // the books and their natural shadow.
-    if (scene == 2 && books.length == 4 && realistic) {
+    if (scene == 2 && books.length == 3 && realistic) {
       final bottomY = books.first.position.y - books.first.depth / 2 - .7;
       final shadowBook = _Book3(
         _V3(0, bottomY, 0), true, books.first.width + 14,
@@ -505,19 +505,17 @@ class _Book3DPainter extends CustomPainter {
   List<_Book3> _books() {
     final w = widthCm * 10, h = heightCm * 10, d = spineCm * 10;
     if (scene == 0) return [_Book3(const _V3(0, -8, 0), false, w, h, d)];
-    // Three volumes are deliberately staggered rather than aligned like
-    // identical boxes. Small individual yaw differences and offsets expose
-    // the separate covers, page blocks and rounded spines in the silhouette.
+    // Two horizontal volumes support the upright book, matching the supplied PSD.
+    // Small offsets keep the stack natural while preserving clear page and spine edges.
     final stackGap = math.max(.35, d * .008).toDouble();
     final offsets = <(double x, double z, double yaw)>[
-      (-w * .055, h * .045, -.050), // bottom book
-      ( w * .070, -h * .040, .065), // middle book
-      (-w * .025, h * .055, -.030), // top book
+      (-w * .045, h * .035, -.045), // bottom book
+      ( w * .045, -h * .025, .045), // top book
     ];
 
     if (scene == 1) {
       return [
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 2; i++)
           _Book3(
             _V3(offsets[i].$1, -42 + i * (d + stackGap), offsets[i].$2),
             true, w, h, d, localYaw: offsets[i].$3,
@@ -527,7 +525,7 @@ class _Book3DPainter extends CustomPainter {
 
     // The top volume is the support plane for the upright book. Match its
     // horizontal centre so the upright book sits naturally on the staggered pile.
-    final stackTop = 1.5 * d + stackGap;
+    final stackTop = .5 * d + stackGap;
     final uprightCenterY = stackTop + h / 2;
     final topOffset = offsets[2];
 
