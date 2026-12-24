@@ -831,9 +831,25 @@ class _Book3DPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Book3DPainter old) =>
-    old.cover != cover || old.rtl != rtl || old.scene != scene ||
-    old.background != background || old.transparent != transparent || old.realistic != realistic ||
-    old.hardcover != hardcover || old.boardOverhangCm != boardOverhangCm || old.boardThicknessCm != boardThicknessCm ||
+    old.cover != cover ||
+    old.coverBackground != coverBackground ||
+    old.uprightCover != uprightCover ||
+    old.uprightSpine != uprightSpine ||
+    old.stackTopCover != stackTopCover ||
+    old.stackSpine != stackSpine ||
+    old.uprightCoverScaleX != uprightCoverScaleX ||
+    old.uprightCoverScaleY != uprightCoverScaleY ||
+    old.uprightSpineScaleX != uprightSpineScaleX ||
+    old.uprightSpineScaleY != uprightSpineScaleY ||
+    old.stackTopCoverScaleX != stackTopCoverScaleX ||
+    old.stackTopCoverScaleY != stackTopCoverScaleY ||
+    old.stackSpineScaleX != stackSpineScaleX ||
+    old.stackSpineScaleY != stackSpineScaleY ||
+    old.rtl != rtl || old.scene != scene ||
+    old.background != background || old.transparent != transparent ||
+    old.realistic != realistic || old.hardcover != hardcover ||
+    old.boardOverhangCm != boardOverhangCm ||
+    old.boardThicknessCm != boardThicknessCm ||
     old.widthCm != widthCm || old.heightCm != heightCm ||
     old.spineCm != spineCm || old.uprightYaw != uprightYaw ||
     old.uprightPitch != uprightPitch || old.stackYaw != stackYaw ||
