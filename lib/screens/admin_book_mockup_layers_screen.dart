@@ -34,23 +34,29 @@ class _AdminBookMockupLayersScreenState
       detail: 'تصویر مستقل عطف کتاب ایستاده',
       icon: Icons.view_sidebar,
     ),
-    'stackCover': (
-      title: '۳. روی جلد کتاب‌های افقی',
-      detail: 'تصویر مشترک سطح جلد دو کتاب خوابیده',
+    'stackTopCover': (
+      title: '۳. روی جلد کتاب افقی بالایی',
+      detail: 'تصویر سطح بالایی جلد؛ مطابق لایهٔ پنجم PSD',
       icon: Icons.layers,
     ),
-    'stackSpine': (
-      title: '۴. عطف کتاب‌های افقی',
-      detail: 'تصویر مستقل عطف دو کتاب خوابیده',
+    'upperStackSpine': (
+      title: '۴. عطف کتاب افقی بالایی',
+      detail: 'تصویر مستقل عطف کتاب افقی بالایی',
       icon: Icons.view_agenda,
+    ),
+    'lowerStackSpine': (
+      title: '۵. عطف کتاب افقی پایینی',
+      detail: 'تصویر مستقل عطف کتاب افقی پایینی',
+      icon: Icons.view_agenda_outlined,
     ),
   };
 
   final Map<String, ui.Image?> _images = {
     'uprightCover': null,
     'uprightSpine': null,
-    'stackCover': null,
-    'stackSpine': null,
+    'stackTopCover': null,
+    'upperStackSpine': null,
+    'lowerStackSpine': null,
   };
   final _previewKey = GlobalKey();
   static const Map<String, ({String label, double width, double height})> _cuts = {
@@ -72,7 +78,7 @@ class _AdminBookMockupLayersScreenState
   final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
   bool _busy = false;
   String? _message;
-  String _fileName = 'book_mockup_four_layers';
+  String _fileName = 'book_mockup_five_layers';
   bool _rtl = true;
 
   @override
@@ -159,7 +165,7 @@ class _AdminBookMockupLayersScreenState
       }
       if (outputBytes == null) throw StateError('ساخت تصویر PNG ناموفق بود.');
       await FileSaver.instance.saveFile(
-        name: _fileName + '_four_layers',
+        name: _fileName + '_five_layers',
         bytes: outputBytes,
         fileExtension: 'png',
         mimeType: MimeType.png,
@@ -169,7 +175,7 @@ class _AdminBookMockupLayersScreenState
           ? 'حجم خروجی: ${actualKb.toStringAsFixed(0)} KB'
           : 'حداقل حجم ممکن با حفظ PNG شفاف: ${actualKb.toStringAsFixed(0)} KB؛ از سقف درخواستی بیشتر است.';
       if (mounted) setState(() => _message =
-          'خروجی PNG چهارلایه ذخیره شد. $sizeMessage'
+          'خروجی PNG پنج‌لایه ذخیره شد. $sizeMessage'
           ' وضوح رندر: ${(usedPixelRatio * 100).round()}٪');
     } catch (error) {
       if (mounted) setState(() => _message = 'ذخیره‌سازی ناموفق بود: $error');
@@ -294,13 +300,13 @@ class _AdminBookMockupLayersScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'چهار تصویر مستقل؛ یک صحنهٔ ثابت',
+              'پنج تصویر مستقل؛ یک صحنهٔ ثابت مطابق PSD',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             const Text(
               'هر تصویر فقط روی سطح مربوط به خودش قرار می‌گیرد. '
-              'تعویض یا حذف یک تصویر، سه لایهٔ دیگر را تغییر نمی‌دهد. '
+              'تعویض یا حذف یک تصویر، چهار لایهٔ دیگر را تغییر نمی‌دهد. '
               'برای آزمایش می‌توانید فقط یک یا چند لایه را بارگذاری کنید.',
             ),
             const SizedBox(height: 12),
@@ -423,13 +429,13 @@ class _AdminBookMockupLayersScreenState
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
-            Text(widget.hardcover ? 'پیش‌نمایش چهارلایه جلد سخت' : 'پیش‌نمایش چهارلایه',
+            Text(widget.hardcover ? 'پیش‌نمایش پنج‌لایه جلد سخت' : 'پیش‌نمایش پنج‌لایه',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text(
               widget.hardcover
-                  ? 'سه کتاب (دو افقی و یک عمودی) با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ چهار تصویر مستقل روی سطوح مربوط قرار می‌گیرند.'
-                  : 'دو کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
+                  ? 'سه کتاب (دو افقی و یک عمودی) با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ پنج تصویر مستقل مطابق پنج لایهٔ PSD روی سطوح مربوط قرار می‌گیرند.'
+                  : 'دو کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ پنج سطح قابل‌ویرایش مطابق لایه‌های PSD تصویر می‌گیرند.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
@@ -444,16 +450,19 @@ class _AdminBookMockupLayersScreenState
                       painter: FourLayerBookMockupPainter(
                         uprightCover: _images['uprightCover'],
                         uprightSpine: _images['uprightSpine'],
-                        stackCover: _images['stackCover'],
-                        stackSpine: _images['stackSpine'],
+                        stackTopCover: _images['stackTopCover'],
+                        upperStackSpine: _images['upperStackSpine'],
+                        lowerStackSpine: _images['lowerStackSpine'],
                         uprightCoverScaleX: _imageWidths['uprightCover']!,
                         uprightCoverScaleY: _imageHeights['uprightCover']!,
                         uprightSpineScaleX: _imageWidths['uprightSpine']!,
                         uprightSpineScaleY: _imageHeights['uprightSpine']!,
-                        stackCoverScaleX: _imageWidths['stackCover']!,
-                        stackCoverScaleY: _imageHeights['stackCover']!,
-                        stackSpineScaleX: _imageWidths['stackSpine']!,
-                        stackSpineScaleY: _imageHeights['stackSpine']!,
+                        stackTopCoverScaleX: _imageWidths['stackTopCover']!,
+                        stackTopCoverScaleY: _imageHeights['stackTopCover']!,
+                        upperStackSpineScaleX: _imageWidths['upperStackSpine']!,
+                        upperStackSpineScaleY: _imageHeights['upperStackSpine']!,
+                        lowerStackSpineScaleX: _imageWidths['lowerStackSpine']!,
+                        lowerStackSpineScaleY: _imageHeights['lowerStackSpine']!,
                         rtl: _rtl,
                         widthCm: _widthCm,
                         heightCm: _heightCm,
@@ -516,7 +525,7 @@ class _AdminBookMockupLayersScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.hardcover ? 'کارگاه موکاپ چهارلایه جلد سخت' : 'کارگاه موکاپ چهارلایه شومیز'),
+        title: Text(widget.hardcover ? 'کارگاه موکاپ پنج‌لایه جلد سخت' : 'کارگاه موکاپ پنج‌لایه شومیز'),
         centerTitle: true,
       ),
       body: Directionality(
