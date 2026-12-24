@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import 'admin_book_mockup_screen.dart';
 
@@ -71,15 +72,65 @@ class _AdminBookMockupLayersScreenState
   final Map<String, double> _imageWidths = {for (final key in _layerInfo.keys) key: 1.0};
   final Map<String, double> _imageHeights = {for (final key in _layerInfo.keys) key: 1.0};
   bool _busy = false;
+  ui.Image? _mainCover;
   String? _message;
   String _fileName = 'book_mockup_four_layers';
   bool _rtl = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBundledArtwork();
+  }
+
+  Future<ui.Image> _decodeBundledArtwork(String assetPath) async {
+    final data = await rootBundle.load(assetPath);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    try {
+      final frame = await codec.getNextFrame();
+      return frame.image;
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  Future<void> _loadBundledArtwork() async {
+    ui.Image? cover;
+    ui.Image? uprightSpine;
+    ui.Image? stackSpine;
+    try {
+      cover = await _decodeBundledArtwork('on-coner.png');
+      uprightSpine = await _decodeBundledArtwork('atf.png');
+      stackSpine = await _decodeBundledArtwork('atf.png');
+      if (!mounted) {
+        cover.dispose();
+        uprightSpine.dispose();
+        stackSpine.dispose();
+        return;
+      }
+      setState(() {
+        _mainCover = cover;
+        _images['uprightSpine'] = uprightSpine;
+        _images['stackSpine'] = stackSpine;
+        _fileName = 'aminbookhouse_mockup';
+        _message = 'جلد و عطف نمونه بارگذاری شد؛ می‌توانید هر لایه را جداگانه جایگزین کنید.';
+      });
+    } catch (error) {
+      cover?.dispose();
+      uprightSpine?.dispose();
+      stackSpine?.dispose();
+      if (mounted) {
+        setState(() => _message = 'بارگذاری تصاویر نمونه ناموفق بود: $error');
+      }
+    }
+  }
 
   @override
   void dispose() {
     for (final image in _images.values) {
       image?.dispose();
     }
+    _mainCover?.dispose();
     super.dispose();
   }
 
@@ -117,6 +168,48 @@ class _AdminBookMockupLayersScreenState
     }
   }
 
+  Future<void> _pickMainCover() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
+      allowMultiple: false,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final bytes = result.files.single.bytes;
+    if (bytes == null) {
+      setState(() => _message = 'خواندن تصویر جلد ناموفق بود.');
+      return;
+    }
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      if (!mounted) {
+        frame.image.dispose();
+        return;
+      }
+      final previous = _mainCover;
+      setState(() {
+        _mainCover = frame.image;
+        _fileName = result.files.single.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+        _message = null;
+      });
+      previous?.dispose();
+    } catch (error) {
+      if (mounted) setState(() => _message = 'تصویر جلد قابل خواندن نیست: $error');
+    }
+  }
+
+  void _removeMainCover() {
+    final previous = _mainCover;
+    setState(() {
+      _mainCover = null;
+      _message = 'جلد اصلی حذف شد؛ تصاویر مستقل لایه‌ها بدون تغییر باقی ماندند.';
+    });
+    previous?.dispose();
+  }
+
   void _removeLayer(String key) {
     final previous = _images[key];
     setState(() {
@@ -127,7 +220,7 @@ class _AdminBookMockupLayersScreenState
   }
 
   Future<void> _savePng() async {
-    if (_images.values.every((image) => image == null) || _busy) return;
+    if ((_mainCover == null && _images.values.every((image) => image == null)) || _busy) return;
     setState(() {
       _busy = true;
       _message = null;
@@ -299,9 +392,9 @@ class _AdminBookMockupLayersScreenState
             ),
             const SizedBox(height: 8),
             const Text(
-              'هر تصویر فقط روی سطح مربوط به خودش قرار می‌گیرد. '
-              'تعویض یا حذف یک تصویر، سه لایهٔ دیگر را تغییر نمی‌دهد. '
-              'برای آزمایش می‌توانید فقط یک یا چند لایه را بارگذاری کنید.',
+              'ابتدا می‌توانید فقط یک جلد اصلی بارگذاری کنید تا روی جلد کتاب عمودی و سه کتاب افقی نمایش داده شود. '
+              'در صورت نیاز، چهار لایهٔ مستقلِ روی جلد و عطف را جداگانه بارگذاری کنید؛ '
+              'تصاویر مستقل فقط سطح مربوط به خود را جایگزین می‌کنند.',
             ),
             const SizedBox(height: 12),
             SegmentedButton<bool>(
@@ -408,6 +501,50 @@ class _AdminBookMockupLayersScreenState
               ),
             ],
             const Divider(height: 20),
+            Row(
+              children: [
+                Container(
+                  width: 54,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _mainCover == null
+                      ? const Icon(Icons.menu_book_outlined, size: 30)
+                      : RawImage(image: _mainCover, fit: BoxFit.cover),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('جلد اصلی مشترک',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text(
+                        _mainCover == null
+                            ? 'یک جلد بارگذاری کنید تا روی جلد کتاب عمودی و هر سه کتاب افقی نمایش داده شود.'
+                            : 'جلد اصلی بارگذاری شده؛ لایه‌های مستقل در صورت انتخاب، جایگزین آن می‌شوند.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _pickMainCover,
+                  icon: const Icon(Icons.upload_file),
+                  label: const Text('انتخاب جلد'),
+                ),
+                if (_mainCover != null)
+                  IconButton(
+                    tooltip: 'حذف جلد اصلی',
+                    onPressed: _busy ? null : _removeMainCover,
+                    icon: const Icon(Icons.close),
+                  ),
+              ],
+            ),
+            const Divider(height: 20),
             for (final key in _layerInfo.keys) _layerCard(key),
           ],
         ),
@@ -416,7 +553,7 @@ class _AdminBookMockupLayersScreenState
   }
 
   Widget _buildPreviewCard() {
-    final hasAnyImage = _images.values.any((image) => image != null);
+    final hasAnyImage = _mainCover != null || _images.values.any((image) => image != null);
     return Card(
       elevation: 0,
       child: Padding(
@@ -442,9 +579,9 @@ class _AdminBookMockupLayersScreenState
                     child: CustomPaint(
                       size: const Size(720, 500),
                       painter: FourLayerBookMockupPainter(
-                        uprightCover: _images['uprightCover'],
+                        uprightCover: _images['uprightCover'] ?? _mainCover,
                         uprightSpine: _images['uprightSpine'],
-                        stackCover: _images['stackCover'],
+                        stackCover: _images['stackCover'] ?? _mainCover,
                         stackSpine: _images['stackSpine'],
                         uprightCoverScaleX: _imageWidths['uprightCover']!,
                         uprightCoverScaleY: _imageHeights['uprightCover']!,

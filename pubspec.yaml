@@ -48,6 +48,8 @@ flutter:
     - assets/Attachments/AUDIOBOOK/
     - assets/data/catalog_seed.json
     - assets/data/catalog_additions.json
+    - atf.png
+    - on-coner.png
     - assets/brand/
     - assets/fonts/
 
