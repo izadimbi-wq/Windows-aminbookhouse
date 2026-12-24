@@ -170,6 +170,8 @@ jobs:
             "lib/l10n/bibliographic_labels.dart",
             "lib/models/book.dart",
             "lib/screens/admin_dashboard_screen.dart",
+            "lib/screens/admin_book_mockup_screen.dart",
+            "lib/screens/admin_book_mockup_layers_screen.dart",
             "lib/screens/admin_new_record_screen.dart",
             "lib/screens/admine_xcelI_import_screen.dart",
             "lib/screens/book_detail_screen.dart",
