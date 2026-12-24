@@ -379,11 +379,13 @@ class _Face3 {
     this.textureScaleX = 1.0,
     this.textureScaleY = 1.0,
     this.stroke = true,
+    this.pageHatching = false,
   });
   final List<_V3> vertices;
   final Color color;
   final bool texture;
   final bool stroke;
+  final bool pageHatching;
   final ui.Image? textureImage;
   final Rect? textureSource;
   final double textureScaleX, textureScaleY;
@@ -495,9 +497,11 @@ class _Book3DPainter extends CustomPainter {
             ..strokeWidth = .7
             ..color = Colors.black.withOpacity(.18));
         }
+        if (item.face.pageHatching) {
+          _drawPageHatching(canvas, points);
+        }
       }
     }
-    _pageLines(canvas, books);
   }
 
   double _averageDepth(List<_P3> p) => p.fold<double>(0, (s, v) => s + v.depth) / p.length;
@@ -563,6 +567,7 @@ class _Book3DPainter extends CustomPainter {
         front,
         const Color(0xFF302B27),
         texture: true,
+        stroke: false,
         textureImage: b.flat ? stackCover : uprightCover,
         textureScaleX: b.flat ? stackCoverScaleX : uprightCoverScaleX,
         textureScaleY: b.flat ? stackCoverScaleY : uprightCoverScaleY,
@@ -580,7 +585,7 @@ class _Book3DPainter extends CustomPainter {
         textureScaleX: b.flat ? stackSpineScaleX : uprightSpineScaleX,
         textureScaleY: b.flat ? stackSpineScaleY : uprightSpineScaleY,
       ),
-      _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
+      _Face3(rtl ? left : right, const Color(0xFFE9E1D2), pageHatching: true),
       _Face3(top, const Color(0xFFF0E9DA)),
       _Face3(bottom, const Color(0xFFD8CFBF)),
     ];
@@ -813,24 +818,43 @@ class _Book3DPainter extends CustomPainter {
 
   double _len(Offset a, Offset b) => math.sqrt(math.pow(a.dx-b.dx,2) + math.pow(a.dy-b.dy,2));
 
-  void _pageLines(Canvas canvas, List<_Book3> books) {
-    final paint = Paint()..color = const Color(0xFFB8AD9B).withOpacity(.48)..strokeWidth = .65;
-    for (final book in books) {
-      final x = rtl ? -book.width / 2 : book.width / 2;
-      for (var i = 1; i < 16; i++) {
-        final y = -book.height / 2 + book.height * i / 16;
-        final a = _project(_cameraPoint(_world(_V3(x,y,-book.depth/2), book), book));
-        final b = _project(_cameraPoint(_world(_V3(x,y,book.depth/2), book), book));
-        canvas.drawLine(a.point, b.point, paint);
-      }
+  void _drawPageHatching(Canvas canvas, List<Offset> points) {
+    if (points.length != 4) return;
+    final pageFace = Path()..addPolygon(points, true);
+    final paint = Paint()
+      ..color = const Color(0xFFB8AD9B).withOpacity(.48)
+      ..strokeWidth = .65;
+    canvas.save();
+    canvas.clipPath(pageFace);
+    for (var i = 1; i < 16; i++) {
+      final t = i / 16;
+      final a = Offset.lerp(points[0], points[3], t)!;
+      final b = Offset.lerp(points[1], points[2], t)!;
+      canvas.drawLine(a, b, paint);
     }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _Book3DPainter old) =>
-    old.cover != cover || old.rtl != rtl || old.scene != scene ||
-    old.background != background || old.transparent != transparent || old.realistic != realistic ||
-    old.hardcover != hardcover || old.boardOverhangCm != boardOverhangCm || old.boardThicknessCm != boardThicknessCm ||
+    old.cover != cover ||
+    old.uprightCover != uprightCover ||
+    old.uprightSpine != uprightSpine ||
+    old.stackCover != stackCover ||
+    old.stackSpine != stackSpine ||
+    old.uprightCoverScaleX != uprightCoverScaleX ||
+    old.uprightCoverScaleY != uprightCoverScaleY ||
+    old.uprightSpineScaleX != uprightSpineScaleX ||
+    old.uprightSpineScaleY != uprightSpineScaleY ||
+    old.stackCoverScaleX != stackCoverScaleX ||
+    old.stackCoverScaleY != stackCoverScaleY ||
+    old.stackSpineScaleX != stackSpineScaleX ||
+    old.stackSpineScaleY != stackSpineScaleY ||
+    old.rtl != rtl || old.scene != scene ||
+    old.background != background || old.transparent != transparent ||
+    old.realistic != realistic || old.hardcover != hardcover ||
+    old.boardOverhangCm != boardOverhangCm ||
+    old.boardThicknessCm != boardThicknessCm ||
     old.widthCm != widthCm || old.heightCm != heightCm ||
     old.spineCm != spineCm || old.uprightYaw != uprightYaw ||
     old.uprightPitch != uprightPitch || old.stackYaw != stackYaw ||
