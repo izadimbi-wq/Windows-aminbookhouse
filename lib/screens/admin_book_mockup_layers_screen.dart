@@ -34,22 +34,22 @@ class _AdminBookMockupLayersScreenState
       detail: 'تصویر مستقل عطف کتاب ایستاده',
       icon: Icons.view_sidebar,
     ),
-    'stackCover': (
-      title: '۳. روی جلد کتاب‌های افقی',
-      detail: 'تصویر مشترک سطح جلد سه کتاب خوابیده',
+    'stackTopCover': (
+      title: '۲. روی جلد کتاب خوابیده',
+      detail: 'تصویر مشترک سطح رویی کتاب‌های افقی',
       icon: Icons.layers,
     ),
     'stackSpine': (
-      title: '۴. عطف کتاب‌های افقی',
-      detail: 'تصویر مستقل عطف سه کتاب خوابیده',
-      icon: Icons.view_agenda,
+      title: '۴. عطف کتاب‌های خوابیده',
+      detail: 'یک تصویر مشترک برای عطف هر دو کتاب افقی',
+      icon: Icons.view_agenda_outlined,
     ),
   };
 
   final Map<String, ui.Image?> _images = {
     'uprightCover': null,
     'uprightSpine': null,
-    'stackCover': null,
+    'stackTopCover': null,
     'stackSpine': null,
   };
   final _previewKey = GlobalKey();
@@ -300,7 +300,7 @@ class _AdminBookMockupLayersScreenState
             const SizedBox(height: 8),
             const Text(
               'هر تصویر فقط روی سطح مربوط به خودش قرار می‌گیرد. '
-              'تعویض یا حذف یک تصویر، سه لایهٔ دیگر را تغییر نمی‌دهد. '
+              'تعویض یا حذف یک تصویر، چهار لایهٔ دیگر را تغییر نمی‌دهد. '
               'برای آزمایش می‌توانید فقط یک یا چند لایه را بارگذاری کنید.',
             ),
             const SizedBox(height: 12),
@@ -428,8 +428,8 @@ class _AdminBookMockupLayersScreenState
             const SizedBox(height: 4),
             Text(
               widget.hardcover
-                  ? 'چهار کتاب با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ تصاویر چهار سطح مستقل باقی می‌مانند.'
-                  : 'سه کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
+                  ? 'سه کتاب (دو افقی و یک عمودی) با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ چهار تصویر مستقل مطابق نیاز کارگاه روی سطوح مربوط قرار می‌گیرند.'
+                  : 'دو کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ پنج سطح قابل‌ویرایش مطابق لایه‌های PSD تصویر می‌گیرند.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
@@ -444,14 +444,14 @@ class _AdminBookMockupLayersScreenState
                       painter: FourLayerBookMockupPainter(
                         uprightCover: _images['uprightCover'],
                         uprightSpine: _images['uprightSpine'],
-                        stackCover: _images['stackCover'],
+                        stackTopCover: _images['stackTopCover'],
                         stackSpine: _images['stackSpine'],
                         uprightCoverScaleX: _imageWidths['uprightCover']!,
                         uprightCoverScaleY: _imageHeights['uprightCover']!,
                         uprightSpineScaleX: _imageWidths['uprightSpine']!,
                         uprightSpineScaleY: _imageHeights['uprightSpine']!,
-                        stackCoverScaleX: _imageWidths['stackCover']!,
-                        stackCoverScaleY: _imageHeights['stackCover']!,
+                        stackTopCoverScaleX: _imageWidths['stackTopCover']!,
+                        stackTopCoverScaleY: _imageHeights['stackTopCover']!,
                         stackSpineScaleX: _imageWidths['stackSpine']!,
                         stackSpineScaleY: _imageHeights['stackSpine']!,
                         rtl: _rtl,
@@ -516,7 +516,7 @@ class _AdminBookMockupLayersScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.hardcover ? 'کارگاه موکاپ چهارلایه جلد سخت' : 'کارگاه موکاپ چهارلایه شومیز'),
+        title: Text(widget.hardcover ? 'کارگاه موکاپ چهارلایه جلد سخت' : 'کارگاه موکاپ پنج‌لایه شومیز'),
         centerTitle: true,
       ),
       body: Directionality(
