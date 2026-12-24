@@ -44,6 +44,8 @@ flutter:
     - Aminbookhouse_Bibliographical_Import.xlsx
     - lib/Audiobook/06-KhooneDel-Bangali_64.mp3
     - assets/Attachments/COVER/
+    - assets/Attachments/COVER/ARM/
+    - assets/Attachments/COVER/UR/
     - assets/Attachments/TEXT/
     - assets/Attachments/AUDIOBOOK/
     - assets/data/catalog_seed.json
