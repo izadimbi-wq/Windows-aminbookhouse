@@ -392,12 +392,14 @@ class _Book3 {
   const _Book3(
     this.position, this.flat, this.width, this.height, this.depth, {
     this.localYaw = 0,
+    this.upperStack = false,
   });
   final _V3 position;
   final bool flat;
   final double width, height, depth;
   // A small per-book yaw gives each volume its own natural, staggered pose.
   final double localYaw;
+  final bool upperStack;
 }
 
 class _Book3DPainter extends CustomPainter {
@@ -410,17 +412,22 @@ class _Book3DPainter extends CustomPainter {
     required this.stackYaw, required this.stackPitch,
     this.uprightCover,
     this.uprightSpine,
-    this.stackCover,
-    this.stackSpine,
+    this.stackTopCover,
+    this.upperStackSpine,
+    this.lowerStackSpine,
     this.uprightCoverScaleX = 1.0, this.uprightCoverScaleY = 1.0,
     this.uprightSpineScaleX = 1.0, this.uprightSpineScaleY = 1.0,
-    this.stackCoverScaleX = 1.0, this.stackCoverScaleY = 1.0,
-    this.stackSpineScaleX = 1.0, this.stackSpineScaleY = 1.0,
+    this.stackTopCoverScaleX = 1.0, this.stackTopCoverScaleY = 1.0,
+    this.upperStackSpineScaleX = 1.0, this.upperStackSpineScaleY = 1.0,
+    this.lowerStackSpineScaleX = 1.0, this.lowerStackSpineScaleY = 1.0,
   });
   final ui.Image? cover;
-  final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
+  final ui.Image? uprightCover, uprightSpine;
+  final ui.Image? stackTopCover, upperStackSpine, lowerStackSpine;
   final double uprightCoverScaleX, uprightCoverScaleY, uprightSpineScaleX, uprightSpineScaleY;
-  final double stackCoverScaleX, stackCoverScaleY, stackSpineScaleX, stackSpineScaleY;
+  final double stackTopCoverScaleX, stackTopCoverScaleY;
+  final double upperStackSpineScaleX, upperStackSpineScaleY;
+  final double lowerStackSpineScaleX, lowerStackSpineScaleY;
   final Color coverBackground;
   final bool rtl, transparent, realistic, hardcover;
   final double boardOverhangCm, boardThicknessCm;
@@ -518,7 +525,7 @@ class _Book3DPainter extends CustomPainter {
         for (var i = 0; i < 2; i++)
           _Book3(
             _V3(offsets[i].$1, -42 + i * (d + stackGap), offsets[i].$2),
-            true, w, h, d, localYaw: offsets[i].$3,
+            true, w, h, d, localYaw: offsets[i].$3, upperStack: i == 1,
           ),
       ];
     }
@@ -532,7 +539,7 @@ class _Book3DPainter extends CustomPainter {
       for (var i = 0; i < 2; i++)
         _Book3(
           _V3(offsets[i].$1, (i - .5) * (d + stackGap), offsets[i].$2),
-          true, w, h, d, localYaw: offsets[i].$3,
+          true, w, h, d, localYaw: offsets[i].$3, upperStack: i == 1,
         ),
       _Book3(
         _V3(topOffset.$1, uprightCenterY, topOffset.$2),
@@ -560,9 +567,9 @@ class _Book3DPainter extends CustomPainter {
         front,
         const Color(0xFF302B27),
         texture: true,
-        textureImage: b.flat ? stackCover : uprightCover,
-        textureScaleX: b.flat ? stackCoverScaleX : uprightCoverScaleX,
-        textureScaleY: b.flat ? stackCoverScaleY : uprightCoverScaleY,
+        textureImage: b.flat ? stackTopCover : uprightCover,
+        textureScaleX: b.flat ? stackTopCoverScaleX : uprightCoverScaleX,
+        textureScaleY: b.flat ? stackTopCoverScaleY : uprightCoverScaleY,
       ),
       _Face3(back, const Color(0xFF39332F)),
       // Replace the perfectly flat spine slab with a gently rounded,
@@ -573,9 +580,9 @@ class _Book3DPainter extends CustomPainter {
         rtl ? 1.0 : -1.0,
         coverH,
         coverD,
-        textureImage: b.flat ? stackSpine : uprightSpine,
-        textureScaleX: b.flat ? stackSpineScaleX : uprightSpineScaleX,
-        textureScaleY: b.flat ? stackSpineScaleY : uprightSpineScaleY,
+        textureImage: b.flat ? (b.upperStack ? upperStackSpine : lowerStackSpine) : uprightSpine,
+        textureScaleX: b.flat ? (b.upperStack ? upperStackSpineScaleX : lowerStackSpineScaleX) : uprightSpineScaleX,
+        textureScaleY: b.flat ? (b.upperStack ? upperStackSpineScaleY : lowerStackSpineScaleY) : uprightSpineScaleY,
       ),
       _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
       _Face3(top, const Color(0xFFF0E9DA)),
@@ -695,7 +702,7 @@ class _Book3DPainter extends CustomPainter {
     // Rotate each book around its own centre, not around the scene origin.
     // This keeps the upright book's placement fixed while adjusting the
     // horizontal stack, and prevents either adjustment from shifting the
-    // other part of the four-book composition.
+    // other part of the three-book composition.
     final yaw = book.flat ? stackYaw : uprightYaw;
     final pitch = book.flat ? stackPitch : uprightPitch;
     final local = _V3(p.x - book.position.x, p.y - book.position.y, p.z - book.position.z);
@@ -834,23 +841,26 @@ class _Book3DPainter extends CustomPainter {
     old.stackPitch != stackPitch;
 }
 
-/// Four independently supplied artwork layers rendered with the shared
+/// Five independently supplied PSD artwork layers rendered with the shared
 /// perspective model used by the original 3D book workshop.
 class FourLayerBookMockupPainter extends CustomPainter {
   FourLayerBookMockupPainter({
     required this.uprightCover,
     required this.uprightSpine,
-    required this.stackCover,
-    required this.stackSpine,
+    required this.stackTopCover,
+    required this.upperStackSpine,
+    required this.lowerStackSpine,
     required this.rtl,
     this.uprightCoverScaleX = 1.0,
     this.uprightCoverScaleY = 1.0,
     this.uprightSpineScaleX = 1.0,
     this.uprightSpineScaleY = 1.0,
-    this.stackCoverScaleX = 1.0,
-    this.stackCoverScaleY = 1.0,
-    this.stackSpineScaleX = 1.0,
-    this.stackSpineScaleY = 1.0,
+    this.stackTopCoverScaleX = 1.0,
+    this.stackTopCoverScaleY = 1.0,
+    this.upperStackSpineScaleX = 1.0,
+    this.upperStackSpineScaleY = 1.0,
+    this.lowerStackSpineScaleX = 1.0,
+    this.lowerStackSpineScaleY = 1.0,
     this.widthCm = 14.5,
     this.heightCm = 21.5,
     this.spineCm = 1.5,
@@ -877,23 +887,28 @@ class FourLayerBookMockupPainter extends CustomPainter {
           stackPitch: .34,
           uprightCover: uprightCover,
           uprightSpine: uprightSpine,
-          stackCover: stackCover,
-          stackSpine: stackSpine,
+          stackTopCover: stackTopCover,
+          upperStackSpine: upperStackSpine,
+          lowerStackSpine: lowerStackSpine,
           uprightCoverScaleX: uprightCoverScaleX,
           uprightCoverScaleY: uprightCoverScaleY,
           uprightSpineScaleX: uprightSpineScaleX,
           uprightSpineScaleY: uprightSpineScaleY,
-          stackCoverScaleX: stackCoverScaleX,
-          stackCoverScaleY: stackCoverScaleY,
-          stackSpineScaleX: stackSpineScaleX,
-          stackSpineScaleY: stackSpineScaleY,
+          stackTopCoverScaleX: stackTopCoverScaleX,
+          stackTopCoverScaleY: stackTopCoverScaleY,
+          upperStackSpineScaleX: upperStackSpineScaleX,
+          upperStackSpineScaleY: upperStackSpineScaleY,
+          lowerStackSpineScaleX: lowerStackSpineScaleX,
+          lowerStackSpineScaleY: lowerStackSpineScaleY,
         );
 
-  final ui.Image? uprightCover, uprightSpine, stackCover, stackSpine;
+  final ui.Image? uprightCover, uprightSpine;
+  final ui.Image? stackTopCover, upperStackSpine, lowerStackSpine;
   final double uprightCoverScaleX, uprightCoverScaleY;
   final double uprightSpineScaleX, uprightSpineScaleY;
-  final double stackCoverScaleX, stackCoverScaleY;
-  final double stackSpineScaleX, stackSpineScaleY;
+  final double stackTopCoverScaleX, stackTopCoverScaleY;
+  final double upperStackSpineScaleX, upperStackSpineScaleY;
+  final double lowerStackSpineScaleX, lowerStackSpineScaleY;
   final double widthCm, heightCm, spineCm;
   final double boardOverhangCm, boardThicknessCm;
   final bool rtl, hardcover;
@@ -906,16 +921,19 @@ class FourLayerBookMockupPainter extends CustomPainter {
   bool shouldRepaint(covariant FourLayerBookMockupPainter old) =>
       old.uprightCover != uprightCover ||
       old.uprightSpine != uprightSpine ||
-      old.stackCover != stackCover ||
-      old.stackSpine != stackSpine ||
+      old.stackTopCover != stackTopCover ||
+      old.upperStackSpine != upperStackSpine ||
+      old.lowerStackSpine != lowerStackSpine ||
       old.uprightCoverScaleX != uprightCoverScaleX ||
       old.uprightCoverScaleY != uprightCoverScaleY ||
       old.uprightSpineScaleX != uprightSpineScaleX ||
       old.uprightSpineScaleY != uprightSpineScaleY ||
-      old.stackCoverScaleX != stackCoverScaleX ||
-      old.stackCoverScaleY != stackCoverScaleY ||
-      old.stackSpineScaleX != stackSpineScaleX ||
-      old.stackSpineScaleY != stackSpineScaleY ||
+      old.stackTopCoverScaleX != stackTopCoverScaleX ||
+      old.stackTopCoverScaleY != stackTopCoverScaleY ||
+      old.upperStackSpineScaleX != upperStackSpineScaleX ||
+      old.upperStackSpineScaleY != upperStackSpineScaleY ||
+      old.lowerStackSpineScaleX != lowerStackSpineScaleX ||
+      old.lowerStackSpineScaleY != lowerStackSpineScaleY ||
       old.widthCm != widthCm ||
       old.heightCm != heightCm ||
       old.spineCm != spineCm ||
