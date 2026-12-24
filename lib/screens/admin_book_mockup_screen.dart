@@ -579,6 +579,7 @@ class _Book3DPainter extends CustomPainter {
       ..._roundedSpineFaces(
         b,
         rtl ? 1.0 : -1.0,
+        coverW,
         coverH,
         coverD,
         textureImage: b.flat ? stackSpine : uprightSpine,
@@ -594,6 +595,7 @@ class _Book3DPainter extends CustomPainter {
   List<_Face3> _roundedSpineFaces(
     _Book3 book,
     double side,
+    double coverWidth,
     double coverHeight,
     double coverDepth, {
     ui.Image? textureImage,
@@ -601,7 +603,10 @@ class _Book3DPainter extends CustomPainter {
     double textureScaleY = 1.0,
   }) {
     const segments = 12;
-    final halfWidth = book.width / 2;
+    // Anchor the spine to the OUTER cover edge, not the page block.
+    // On hardcovers the boards overhang the pages; using book.width here
+    // shifts the spine inward by half the board overhang and exposes a gap.
+    final halfWidth = coverWidth / 2;
     final halfHeight = coverHeight / 2;
     final halfDepth = coverDepth / 2;
     // The spine bows outward most at its centre and blends into both covers.
@@ -614,7 +619,10 @@ class _Book3DPainter extends CustomPainter {
       final bow = radius * math.sin(math.pi * t);
       final x = side * (halfWidth + bow);
       final z = halfDepth - coverDepth * t;
-      return _V3(x, y, z);
+      // Extend the spine texture imperceptibly past the board ends to
+      // prevent antialiasing hairlines at the lower and upper book edges.
+      final edgeY = y.isNegative ? y - .18 : y + .18;
+      return _V3(x, edgeY, z);
     }
 
     final horizontalScale = textureScaleX.clamp(0.1, 2.0).toDouble();
