@@ -843,8 +843,8 @@ class _Book3DPainter extends CustomPainter {
 
 /// Five independently supplied PSD artwork layers rendered with the shared
 /// perspective model used by the original 3D book workshop.
-class FourLayerBookMockupPainter extends CustomPainter {
-  FourLayerBookMockupPainter({
+class FiveLayerBookMockupPainter extends CustomPainter {
+  FiveLayerBookMockupPainter({
     required this.uprightCover,
     required this.uprightSpine,
     required this.stackTopCover,
@@ -918,7 +918,7 @@ class FourLayerBookMockupPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) => _delegate.paint(canvas, size);
 
   @override
-  bool shouldRepaint(covariant FourLayerBookMockupPainter old) =>
+  bool shouldRepaint(covariant FiveLayerBookMockupPainter old) =>
       old.uprightCover != uprightCover ||
       old.uprightSpine != uprightSpine ||
       old.stackTopCover != stackTopCover ||
