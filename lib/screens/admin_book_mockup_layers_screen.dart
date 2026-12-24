@@ -36,12 +36,12 @@ class _AdminBookMockupLayersScreenState
     ),
     'stackCover': (
       title: '۳. روی جلد کتاب‌های افقی',
-      detail: 'تصویر مشترک سطح جلد سه کتاب خوابیده',
+      detail: 'تصویر مشترک سطح جلد دو کتاب خوابیده',
       icon: Icons.layers,
     ),
     'stackSpine': (
       title: '۴. عطف کتاب‌های افقی',
-      detail: 'تصویر مستقل عطف سه کتاب خوابیده',
+      detail: 'تصویر مستقل عطف دو کتاب خوابیده',
       icon: Icons.view_agenda,
     ),
   };
@@ -429,7 +429,7 @@ class _AdminBookMockupLayersScreenState
             Text(
               widget.hardcover
                   ? 'چهار کتاب با تخته‌های جلد سخت، بیرون‌زدگی و ضخامت قابل تنظیم؛ تصاویر چهار سطح مستقل باقی می‌مانند.'
-                  : 'سه کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
+                  : 'دو کتاب افقی روی هم و یک کتاب عمودی روی آن‌ها؛ سطوح جلد و عطف از چهار تصویر مستقل تغذیه می‌شوند.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
