@@ -94,10 +94,10 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       final old = switch (layer) { 'uprightCover' => _uprightCover, 'uprightSpine' => _uprightSpine, 'stackCover' => _stackCover, _ => _stackSpine };
       setState(() {
         switch (layer) {
-          case 'uprightCover': _uprightCover = frame.image; _cover = frame.image;
-          case 'uprightSpine': _uprightSpine = frame.image;
-          case 'stackCover': _stackCover = frame.image;
-          default: _stackSpine = frame.image;
+          case 'uprightCover': _uprightCover = frame.image; _cover = frame.image; break;
+          case 'uprightSpine': _uprightSpine = frame.image; break;
+          case 'stackCover': _stackCover = frame.image; break;
+          default: _stackSpine = frame.image; break;
         }
         _fileName = result.files.single.name;
         _message = null;
