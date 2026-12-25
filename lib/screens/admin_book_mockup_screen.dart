@@ -175,6 +175,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           boardOverhangCm: _hardcover ? _boardOverhangValue : 0, boardThicknessCm: _hardcover ? _boardThicknessValue : 0,
           cameraYaw: _cameraYaw, cameraPitch: _cameraPitch, cameraZoom: _cameraZoom,
           lightIntensity: _lightIntensity, lightAngle: _lightAngle,
+          uprightYaw: _uprightYaw, uprightPitch: _uprightPitch,
+          stackYaw: _stackYaw, stackPitch: _stackPitch,
         )), 
       ),
     ),
@@ -277,16 +279,9 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 const Divider(height: 28),
                 const Text('۴. چیدمان موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
-                DropdownButtonFormField<int>(
-                  value: _scene,
-                  decoration: const InputDecoration(border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
-                    DropdownMenuItem(value: 1, child: Text('دو کتاب افقی روی‌هم')),
-                    DropdownMenuItem(value: 2, child: Text('ترکیبی؛ دو کتاب افقی و یک کتاب ایستاده')),
-                    DropdownMenuItem(value: 3, child: Text('سه جلد خوابیده و یک جلد ایستاده')),
-                  ],
-                  onChanged: (v) { if (v != null) setState(() => _scene = v); },
+                const InputDecorator(
+                  decoration: InputDecoration(border: OutlineInputBorder(), labelText: 'ترکیب ثابت کارگاه'),
+                  child: Text('سه جلد خوابیده روی هم + یک جلد ایستاده (دقیقاً چهار جلد)'),
                 ),
                 const Divider(height: 28),
                 const Text('۴. جهت صحافی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -1011,6 +1006,8 @@ class FourLayerBookMockupPainter extends CustomPainter {
     this.boardThicknessCm = 0.30,
     this.cameraYaw = 0, this.cameraPitch = 0, this.cameraZoom = 1,
     this.lightIntensity = .72, this.lightAngle = -.65,
+    this.uprightYaw = .65, this.uprightPitch = .34,
+    this.stackYaw = .65, this.stackPitch = .34,
   }) : _delegate = _Book3DPainter(
           cover: null,
           coverBackground: const Color(0xFF5B5148),
@@ -1027,10 +1024,10 @@ class FourLayerBookMockupPainter extends CustomPainter {
           widthCm: widthCm,
           heightCm: heightCm,
           spineCm: spineCm,
-          uprightYaw: rtl ? -.65 : .65,
-          uprightPitch: .34,
-          stackYaw: rtl ? -.65 : .65,
-          stackPitch: .34,
+          uprightYaw: uprightYaw,
+          uprightPitch: uprightPitch,
+          stackYaw: stackYaw,
+          stackPitch: stackPitch,
           uprightCover: uprightCover,
           uprightSpine: uprightSpine,
           stackTopCover: stackTopCover,
@@ -1054,6 +1051,7 @@ class FourLayerBookMockupPainter extends CustomPainter {
   final double widthCm, heightCm, spineCm;
   final double boardOverhangCm, boardThicknessCm;
   final double cameraYaw, cameraPitch, cameraZoom, lightIntensity, lightAngle;
+  final double uprightYaw, uprightPitch, stackYaw, stackPitch;
   final bool rtl, hardcover;
   final _Book3DPainter _delegate;
 
@@ -1081,6 +1079,8 @@ class FourLayerBookMockupPainter extends CustomPainter {
       old.boardThicknessCm != boardThicknessCm ||
       old.cameraYaw != cameraYaw || old.cameraPitch != cameraPitch || old.cameraZoom != cameraZoom ||
       old.lightIntensity != lightIntensity || old.lightAngle != lightAngle ||
+      old.uprightYaw != uprightYaw || old.uprightPitch != uprightPitch ||
+      old.stackYaw != stackYaw || old.stackPitch != stackPitch ||
       old.hardcover != hardcover ||
       old.rtl != rtl;
 }
