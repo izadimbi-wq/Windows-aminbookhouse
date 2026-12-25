@@ -571,22 +571,48 @@ class _Book3DPainter extends CustomPainter {
         textureScaleY: b.flat ? stackTopCoverScaleY : uprightCoverScaleY,
       ),
       _Face3(back, const Color(0xFF39332F)),
-      // Replace the perfectly flat spine slab with a gently rounded,
-      // segmented book-spine surface. The cover and page-block edges remain
-      // crisp enough to preserve the actual book dimensions.
-      ..._roundedSpineFaces(
+      // All books use the same straight, full-length spine geometry.
+      // The former segmented bowed spine made the lower horizontal volume
+      // appear semicircular and could leave an uncovered strip at its end.
+      _flatSpineFace(
         b,
         rtl ? 1.0 : -1.0,
         coverH,
         coverD,
         textureImage: b.flat ? stackSpine : uprightSpine,
-        textureScaleX: b.flat ? stackSpineScaleX : uprightSpineScaleX,
         textureScaleY: b.flat ? stackSpineScaleY : uprightSpineScaleY,
       ),
       _Face3(rtl ? left : right, const Color(0xFFE9E1D2)),
       _Face3(top, const Color(0xFFF0E9DA)),
       _Face3(bottom, const Color(0xFFD8CFBF)),
     ];
+  }
+
+  _Face3 _flatSpineFace(
+    _Book3 book,
+    double side,
+    double coverHeight,
+    double coverDepth, {
+    ui.Image? textureImage,
+    double textureScaleY = 1.0,
+  }) {
+    final x = side * book.width / 2;
+    final halfHeight = coverHeight / 2;
+    final halfDepth = coverDepth / 2;
+    return _Face3(
+      [
+        _V3(x, -halfHeight, -halfDepth),
+        _V3(x, -halfHeight, halfDepth),
+        _V3(x, halfHeight, halfDepth),
+        _V3(x, halfHeight, -halfDepth),
+      ],
+      const Color(0xFF37312D),
+      texture: textureImage != null,
+      textureImage: textureImage,
+      textureScaleX: 1.0,
+      textureScaleY: textureScaleY,
+      stroke: false,
+    );
   }
 
   List<_Face3> _roundedSpineFaces(
