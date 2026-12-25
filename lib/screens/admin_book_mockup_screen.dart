@@ -138,13 +138,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanUpdate: (d) => setState(() {
-          if (_adjustingUpright) {
-            _uprightYaw = (_uprightYaw + d.delta.dx * .009).clamp(-1.2, 1.2).toDouble();
-            _uprightPitch = (_uprightPitch - d.delta.dy * .007).clamp(-.85, .85).toDouble();
-          } else {
-            _stackYaw = (_stackYaw + d.delta.dx * .009).clamp(-1.2, 1.2).toDouble();
-            _stackPitch = (_stackPitch - d.delta.dy * .007).clamp(-.85, .85).toDouble();
-          }
+          _cameraYaw = (_cameraYaw + d.delta.dx * .009).clamp(-math.pi, math.pi).toDouble();
+          _cameraPitch = (_cameraPitch - d.delta.dy * .007).clamp(-1.0, 1.0).toDouble();
         }),
         child: CustomPaint(painter: _Book3DPainter(
           cover: _cover!, coverBackground: _coverBackground, rtl: _rtl, scene: _scene, background: _bg,
