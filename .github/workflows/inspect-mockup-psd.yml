@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - '.github/workflows/inspect-mockup-psd.yml'
+      - 'mockup-psd-inspection.trigger'
 
 permissions:
   contents: read
