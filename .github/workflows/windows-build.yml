@@ -279,7 +279,7 @@ jobs:
           '@
           $issPath = Join-Path $installerDir "Aminbookhouse.iss"
           Set-Content -Path $issPath -Value $iss -Encoding utf8
-          $compiler = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
           if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
           & $compiler $issPath
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
