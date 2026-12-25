@@ -24,7 +24,7 @@ jobs:
       - name: Extract PSD and inspect layers
         run: |
           sudo apt-get update
-          sudo apt-get install -y p7zip-full
+          sudo apt-get install -y p7zip-full imagemagick
           mkdir extracted output
           7z x source.rar -oextracted -y
           find extracted -type f \( -iname '*.psd' -o -iname '*.psb' \) -print
@@ -69,19 +69,26 @@ jobs:
           print(json.dumps(report, ensure_ascii=False, indent=2))
           PY
           python inspect_psd.py
-          cp "$(find extracted -type f -iname '*.psd' -o -iname '*.psb' | head -n 1)" output/Soft_Cover_Book_Mockup_v01.psd
-      - name: Commit extracted PSD into Windows repository
+          SOURCE_PSD="$(find extracted -type f \( -iname '*.psd' -o -iname '*.psb' \) | head -n 1)"
+          # Reduce canvas and embedded layer raster data to 70% while retaining PSD layers.
+          magick "$SOURCE_PSD" -resize 70% -define psd:compression=zip output/Soft_Cover_Book_Mockup_v01.psd
+          test "$(magick identify output/Soft_Cover_Book_Mockup_v01.psd | wc -l)" -gt 1
+          SIZE="$(stat -c%s output/Soft_Cover_Book_Mockup_v01.psd)"
+          test "$SIZE" -lt 95000000
+          echo "Optimized PSD size: $SIZE bytes"
+          magick identify output/Soft_Cover_Book_Mockup_v01.psd | head -5
+      - name: Commit optimized PSD into Windows repository
         run: |
           mkdir -p assets/mockup_source
-          cp "$(find extracted -type f -iname '*.psd' -o -iname '*.psb' | head -n 1)" assets/mockup_source/Soft_Cover_Book_Mockup_v01.psd
+          cp output/Soft_Cover_Book_Mockup_v01.psd assets/mockup_source/Soft_Cover_Book_Mockup_v01.psd
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/mockup_source/Soft_Cover_Book_Mockup_v01.psd
           if ! git diff --cached --quiet; then
-            git commit -m "Add extracted soft-cover mockup PSD source"
+            git commit -m "Add optimized layered soft-cover mockup PSD source"
             git push
           else
-            echo "Extracted PSD is already up to date."
+            echo "Optimized PSD is already up to date."
           fi
       - name: Upload PSD inspection outputs
         uses: actions/upload-artifact@v4
