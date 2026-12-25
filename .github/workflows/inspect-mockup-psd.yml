@@ -2,6 +2,9 @@ name: Inspect book mockup PSD source
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/inspect-mockup-psd.yml'
 
 permissions:
   contents: read
