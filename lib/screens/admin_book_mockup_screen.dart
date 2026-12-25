@@ -448,7 +448,7 @@ class _Book3DPainter extends CustomPainter {
     // A soft contact shadow beneath the complete stack. It is painted on
     // the transparent canvas, so the exported PNG keeps real alpha outside
     // the books and their natural shadow.
-    if ((scene == 2 || scene == 3) && books.length == 3 && realistic) {
+    if (((scene == 2 && books.length == 3) || (scene == 3 && books.length == 4)) && realistic) {
       final bottomY = books.first.position.y - books.first.depth / 2 - .7;
       final shadowBook = _Book3(
         _V3(0, bottomY, 0), true, books.first.width + 14,
@@ -529,8 +529,11 @@ class _Book3DPainter extends CustomPainter {
     }
 
     if (scene == 3) {
-      // Three fully horizontal books, stacked as a single mockup.
-      // Keep all three volumes flat; no upright/support book is created.
+      // Three horizontal volumes form the base, with one upright book
+      // standing on the top volume: exactly four books in the preview.
+      final topStackY = (d + stackGap) + d / 2;
+      final uprightCenterY = topStackY + h / 2;
+      final uprightOffset = offsets[1];
       return [
         for (var i = 0; i < 3; i++)
           _Book3(
@@ -543,6 +546,10 @@ class _Book3DPainter extends CustomPainter {
             localYaw: (i - 1) * .035,
             upperStack: i == 2,
           ),
+        _Book3(
+          _V3(uprightOffset.$1, uprightCenterY, uprightOffset.$2),
+          false, w, h, d,
+        ),
       ];
     }
 
@@ -765,7 +772,7 @@ class _Book3DPainter extends CustomPainter {
   _P3 _project(_V3 p) {
     final divisor = math.max(120.0, _camera - p.z);
     final scale = _focal / divisor;
-    final targetY = scene == 2 ? 355.0 : 258.0;
+    final targetY = (scene == 2 || scene == 3) ? 355.0 : 258.0;
     return _P3(Offset(360 + p.x * scale, targetY - p.y * scale), p.z);
   }
 
