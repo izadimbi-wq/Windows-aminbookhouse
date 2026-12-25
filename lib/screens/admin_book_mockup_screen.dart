@@ -256,7 +256,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
                     DropdownMenuItem(value: 1, child: Text('دو کتاب افقی روی‌هم')),
                     DropdownMenuItem(value: 2, child: Text('ترکیبی؛ دو کتاب افقی و یک کتاب ایستاده')),
-                    DropdownMenuItem(value: 3, child: Text('سه کتاب افقی روی‌هم')),
+                    DropdownMenuItem(value: 3, child: Text('سه جلد خوابیده و یک جلد ایستاده')),
                   ],
                   onChanged: (v) { if (v != null) setState(() => _scene = v); },
                 ),
@@ -310,7 +310,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 SegmentedButton<bool>(
                   segments: const [
                     ButtonSegment(value: true, label: Text('کتاب ایستاده'), icon: Icon(Icons.book)),
-                    ButtonSegment(value: false, label: Text('دو کتاب افقی'), icon: Icon(Icons.layers)),
+                    ButtonSegment(value: false, label: Text('سه جلد خوابیده'), icon: Icon(Icons.layers)),
                   ],
                   selected: <bool>{_adjustingUpright},
                   onSelectionChanged: (v) => setState(() => _adjustingUpright = v.first),
@@ -510,8 +510,8 @@ class _Book3DPainter extends CustomPainter {
   List<_Book3> _books() {
     final w = widthCm * 10, h = heightCm * 10, d = spineCm * 10;
     if (scene == 0) return [_Book3(const _V3(0, -8, 0), false, w, h, d)];
-    // Two horizontal volumes support the upright book, matching the supplied PSD.
-    // Small offsets keep the stack natural while preserving clear page and spine edges.
+    // Shared dimensions and offsets for the built-in geometric mockup renderer.
+    // No external PSD or template file is required.
     final stackGap = math.max(.35, d * .008).toDouble();
     final offsets = <(double x, double z, double yaw)>[
       (-w * .045, h * .035, -.045), // bottom book
@@ -740,8 +740,8 @@ class _Book3DPainter extends CustomPainter {
       p = _V3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
     }
     // Rotate each lying volume slightly around its own vertical axis before
-    // applying the camera. This creates a believable irregular stack while
-    // preserving the independent camera controls for the upright book.
+    // applying the camera. This creates a natural staggered stack while
+    // preserving independent camera controls for the upright book.
     if (b.localYaw != 0) {
       final c = math.cos(b.localYaw), s = math.sin(b.localYaw);
       p = _V3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
