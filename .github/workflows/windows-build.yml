@@ -257,7 +257,7 @@ jobs:
           DisableProgramGroupPage=yes
           PrivilegesRequired=lowest
           ArchitecturesInstallIn64BitMode=x64
-          OutputDir=build/installer
+          OutputDir=.
           OutputBaseFilename=Aminbookhouse-Windows-Setup-x64
           Compression=lzma2
           SolidCompression=yes
@@ -268,7 +268,7 @@ jobs:
           Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
 
           [Files]
-          Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+          Source: "..\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
           [Icons]
           Name: "{autoprograms}\Aminbookhouse"; Filename: "{app}\aminbookhouse.exe"
