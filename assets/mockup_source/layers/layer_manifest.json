@@ -1,0 +1,604 @@
+[
+  {
+    "file": "extracted/Soft_Cover_Book_Mockup_v01.psd",
+    "size": [
+      2840,
+      3200
+    ],
+    "color_mode": "3",
+    "layers": [
+      {
+        "name": "BG",
+        "visible": true,
+        "kind": "group",
+        "bbox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "size": [
+          0,
+          0
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "BG/Color BG",
+        "visible": false,
+        "kind": "solidcolorfill",
+        "bbox": [
+          0,
+          0,
+          2840,
+          3200
+        ],
+        "size": [
+          2840,
+          3200
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base",
+        "visible": true,
+        "kind": "group",
+        "bbox": [
+          0,
+          363,
+          2840,
+          3200
+        ],
+        "size": [
+          2840,
+          2837
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2",
+        "visible": true,
+        "kind": "group",
+        "bbox": [
+          0,
+          2022,
+          2840,
+          3200
+        ],
+        "size": [
+          2840,
+          1178
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/Shadows",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          0,
+          2022,
+          2840,
+          3200
+        ],
+        "size": [
+          2840,
+          1178
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/Shadows",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          0,
+          2402,
+          2840,
+          3161
+        ],
+        "size": [
+          2840,
+          759
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/6",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          83,
+          2194,
+          2706,
+          3001
+        ],
+        "size": [
+          2623,
+          807
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/5",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          1626,
+          2305,
+          2762,
+          3037
+        ],
+        "size": [
+          1136,
+          732
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/3",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          123,
+          2399,
+          2700,
+          2817
+        ],
+        "size": [
+          2577,
+          418
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/4",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          124,
+          2572,
+          1711,
+          2994
+        ],
+        "size": [
+          1587,
+          422
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/3",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          108,
+          2242,
+          2617,
+          2616
+        ],
+        "size": [
+          2509,
+          374
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/4",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          108,
+          2459,
+          2049,
+          2794
+        ],
+        "size": [
+          1941,
+          335
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/2/Texture 5",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          114,
+          2245,
+          2689,
+          2994
+        ],
+        "size": [
+          2575,
+          749
+        ],
+        "opacity": 102
+      },
+      {
+        "name": "Base/2/Texture 4",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          114,
+          2245,
+          2689,
+          2994
+        ],
+        "size": [
+          2575,
+          749
+        ],
+        "opacity": 51
+      },
+      {
+        "name": "Base/2/Texture 3",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          114,
+          2245,
+          2689,
+          2994
+        ],
+        "size": [
+          2575,
+          749
+        ],
+        "opacity": 179
+      },
+      {
+        "name": "Base/2/Texture 2",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          114,
+          2245,
+          2689,
+          2994
+        ],
+        "size": [
+          2575,
+          749
+        ],
+        "opacity": 51
+      },
+      {
+        "name": "Base/2/Texture 1",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          114,
+          2245,
+          2689,
+          2994
+        ],
+        "size": [
+          2575,
+          749
+        ],
+        "opacity": 51
+      },
+      {
+        "name": "Base/2/Gloss",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          114,
+          2245,
+          2689,
+          2994
+        ],
+        "size": [
+          2575,
+          749
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/1",
+        "visible": true,
+        "kind": "group",
+        "bbox": [
+          115,
+          363,
+          2611,
+          2765
+        ],
+        "size": [
+          2496,
+          2402
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/1/Shadows",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          115,
+          2245,
+          2611,
+          2765
+        ],
+        "size": [
+          2496,
+          520
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/1/1",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          737,
+          364,
+          2130,
+          2480
+        ],
+        "size": [
+          1393,
+          2116
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/1/2",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          660,
+          364,
+          746,
+          2480
+        ],
+        "size": [
+          86,
+          2116
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Base/1/Texture 5",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          660,
+          363,
+          2129,
+          2480
+        ],
+        "size": [
+          1469,
+          2117
+        ],
+        "opacity": 102
+      },
+      {
+        "name": "Base/1/Texture 4",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          660,
+          363,
+          2129,
+          2480
+        ],
+        "size": [
+          1469,
+          2117
+        ],
+        "opacity": 51
+      },
+      {
+        "name": "Base/1/Texture 3",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          660,
+          363,
+          2129,
+          2480
+        ],
+        "size": [
+          1469,
+          2117
+        ],
+        "opacity": 179
+      },
+      {
+        "name": "Base/1/Texture 2",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          660,
+          363,
+          2129,
+          2480
+        ],
+        "size": [
+          1469,
+          2117
+        ],
+        "opacity": 51
+      },
+      {
+        "name": "Base/1/Texture 1",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          660,
+          363,
+          2129,
+          2480
+        ],
+        "size": [
+          1469,
+          2117
+        ],
+        "opacity": 51
+      },
+      {
+        "name": "Base/1/Gloss",
+        "visible": true,
+        "kind": "pixel",
+        "bbox": [
+          660,
+          363,
+          2129,
+          2480
+        ],
+        "size": [
+          1469,
+          2117
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Master adjustments",
+        "visible": true,
+        "kind": "group",
+        "bbox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "size": [
+          0,
+          0
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Master adjustments/Levels 1",
+        "visible": true,
+        "kind": "levels",
+        "bbox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "size": [
+          0,
+          0
+        ],
+        "opacity": 38
+      },
+      {
+        "name": "Master adjustments/Hue/Saturation 1",
+        "visible": true,
+        "kind": "huesaturation",
+        "bbox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "size": [
+          0,
+          0
+        ],
+        "opacity": 255
+      },
+      {
+        "name": "Mockup 5 - Edit me",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          1626,
+          2305,
+          2762,
+          3037
+        ],
+        "size": [
+          1136,
+          732
+        ],
+        "opacity": 0
+      },
+      {
+        "name": "Mockup 4 - Edit me",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          109,
+          2460,
+          2049,
+          2793
+        ],
+        "size": [
+          1940,
+          333
+        ],
+        "opacity": 0
+      },
+      {
+        "name": "Mockup 3 - Edit me",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          110,
+          2242,
+          2618,
+          2616
+        ],
+        "size": [
+          2508,
+          374
+        ],
+        "opacity": 0
+      },
+      {
+        "name": "Mockup 2 - Edit me",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          660,
+          364,
+          746,
+          2480
+        ],
+        "size": [
+          86,
+          2116
+        ],
+        "opacity": 0
+      },
+      {
+        "name": "Mockup 1 - Edit me",
+        "visible": true,
+        "kind": "smartobject",
+        "bbox": [
+          737,
+          364,
+          2130,
+          2480
+        ],
+        "size": [
+          1393,
+          2116
+        ],
+        "opacity": 0
+      },
+      {
+        "name": "Mockupfree.co",
+        "visible": false,
+        "kind": "pixel",
+        "bbox": [
+          0,
+          0,
+          2840,
+          3200
+        ],
+        "size": [
+          2840,
+          3200
+        ],
+        "opacity": 255
+      }
+    ]
+  }
+]

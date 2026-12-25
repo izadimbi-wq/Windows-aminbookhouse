@@ -1,0 +1,371 @@
+{
+  "file": "Soft_Cover_Book_Mockup_v01.psd",
+  "size_bytes": 45720253,
+  "canvas": [
+    1988,
+    2240
+  ],
+  "layer_count": 30,
+  "layers": [
+    {
+      "name": "Color BG",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        0,
+        0,
+        1988,
+        2240
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Shadows",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        0,
+        1415,
+        1988,
+        2240
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Shadows",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        0,
+        1680,
+        1988,
+        2211
+      ],
+      "is_group": false
+    },
+    {
+      "name": "6",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        58,
+        1536,
+        1894,
+        2101
+      ],
+      "is_group": false
+    },
+    {
+      "name": "5",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        1137,
+        1612,
+        1932,
+        2124
+      ],
+      "is_group": false
+    },
+    {
+      "name": "3",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        86,
+        1679,
+        1890,
+        1972
+      ],
+      "is_group": false
+    },
+    {
+      "name": "4",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        87,
+        1798,
+        1198,
+        2093
+      ],
+      "is_group": false
+    },
+    {
+      "name": "3",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        76,
+        1569,
+        1832,
+        1831
+      ],
+      "is_group": false
+    },
+    {
+      "name": "4",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        76,
+        1722,
+        1435,
+        1957
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 5",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        80,
+        1571,
+        1883,
+        2095
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 4",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        80,
+        1571,
+        1883,
+        2095
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 3",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        80,
+        1571,
+        1883,
+        2095
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 2",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        80,
+        1571,
+        1883,
+        2095
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 1",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        80,
+        1571,
+        1883,
+        2095
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Gloss",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        80,
+        1571,
+        1883,
+        2095
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Shadows",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        80,
+        1571,
+        1827,
+        1935
+      ],
+      "is_group": false
+    },
+    {
+      "name": "1",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        516,
+        255,
+        1491,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "2",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        460,
+        254,
+        520,
+        1735
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 5",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        462,
+        254,
+        1490,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 4",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        462,
+        254,
+        1490,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 3",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        462,
+        254,
+        1490,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 2",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        462,
+        254,
+        1490,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Texture 1",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        462,
+        254,
+        1490,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Gloss",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        462,
+        254,
+        1490,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Mockup 5 - Edit me",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        1137,
+        1612,
+        1932,
+        2124
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Mockup 4 - Edit me",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        76,
+        1721,
+        1434,
+        1954
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Mockup 3 - Edit me",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        77,
+        1570,
+        1833,
+        1832
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Mockup 2 - Edit me",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        460,
+        254,
+        520,
+        1735
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Mockup 1 - Edit me",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        516,
+        255,
+        1491,
+        1736
+      ],
+      "is_group": false
+    },
+    {
+      "name": "Mockupfree.co",
+      "kind": "pixel",
+      "visible": true,
+      "bbox": [
+        0,
+        0,
+        1988,
+        2240
+      ],
+      "is_group": false
+    }
+  ]
+}
