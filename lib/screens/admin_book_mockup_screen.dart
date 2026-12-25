@@ -545,7 +545,9 @@ class _Book3DPainter extends CustomPainter {
     if (scene == 0) return [_Book3(const _V3(0, -8, 0), false, w, h, d)];
     // Shared dimensions and offsets for the built-in geometric mockup renderer.
     // No external PSD or template file is required.
-    final stackGap = math.max(.35, d * .008).toDouble();
+    // Keep stacked volumes in contact; a deliberate gap reads as an
+    // unwanted extra layer in the preview and exposes the spine ends.
+    const stackGap = 0.0;
     final offsets = <(double x, double z, double yaw)>[
       (-w * .045, h * .035, -.045), // bottom book
       ( w * .045, -h * .025, .045), // top book
@@ -636,6 +638,7 @@ class _Book3DPainter extends CustomPainter {
       _flatSpineFace(
         b,
         rtl ? 1.0 : -1.0,
+        coverW,
         coverH,
         coverD,
         textureImage: b.flat ? stackSpine : uprightSpine,
@@ -650,12 +653,15 @@ class _Book3DPainter extends CustomPainter {
   _Face3 _flatSpineFace(
     _Book3 book,
     double side,
+    double coverWidth,
     double coverHeight,
     double coverDepth, {
     ui.Image? textureImage,
     double textureScaleY = 1.0,
   }) {
-    final x = side * book.width / 2;
+    // The spine must meet the outer cover edge, including any hardcover
+    // overhang. Using the inner page-block width leaves a visible end gap.
+    final x = side * coverWidth / 2;
     final halfHeight = coverHeight / 2;
     final halfDepth = coverDepth / 2;
     return _Face3(
