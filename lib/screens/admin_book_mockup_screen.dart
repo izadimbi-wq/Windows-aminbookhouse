@@ -504,6 +504,11 @@ class _Book3DPainter extends CustomPainter {
     for (final item in renderFaces) {
       final points = item.points.map((p) => p.point).toList();
       final path = Path()..addPolygon(points, true);
+      final center = points.fold<Offset>(Offset.zero, (sum, p) => sum + p) / points.length.toDouble();
+      final lightProjection = (center.dx - size.width / 2) * math.cos(lightAngle) +
+          (size.height / 2 - center.dy) * math.sin(lightAngle);
+      final lightFactor = (0.78 + lightIntensity * 0.22 *
+          (lightProjection / math.max(size.width, size.height)).clamp(-0.5, 0.5)).clamp(0.62, 1.0).toDouble();
       if (item.face.texture) {
         _drawTexture(
           canvas,
@@ -512,10 +517,11 @@ class _Book3DPainter extends CustomPainter {
           sourceRect: item.face.textureSource,
           scaleX: item.face.textureScaleX,
           scaleY: item.face.textureScaleY,
+          lightFactor: lightFactor,
           drawOutline: item.face.stroke,
         );
       } else {
-        final paint = Paint()..color = item.face.color;
+        final paint = Paint()..color = Color.lerp(Colors.black, item.face.color, lightFactor)!;
         if (realistic && item.face.color == const Color(0xFF37312D)) {
           paint.shader = ui.Gradient.linear(points.first, points.last,
             const [Color(0xFF17191D), Color(0xFF756B60), Color(0xFF252321)]);
@@ -816,6 +822,7 @@ class _Book3DPainter extends CustomPainter {
     Rect? sourceRect,
     double scaleX = 1.0,
     double scaleY = 1.0,
+    double lightFactor = 1.0,
     bool drawOutline = true,
   }) {
     final texture = image ?? cover;
@@ -885,7 +892,12 @@ class _Book3DPainter extends CustomPainter {
     canvas.drawVertices(
       vertices,
       ui.BlendMode.srcOver,
-      Paint()..shader = shader..filterQuality = FilterQuality.high,
+      Paint()..shader = shader
+        ..colorFilter = ColorFilter.mode(
+          Color.fromARGB(255, (255 * lightFactor).round(), (255 * lightFactor).round(), (255 * lightFactor).round()),
+          BlendMode.modulate,
+        )
+        ..filterQuality = FilterQuality.high,
     );
     canvas.restore();
     if (realistic && drawOutline) {
