@@ -20,14 +20,12 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   final _boardOverhang = TextEditingController(text: '0.25');
   final _boardThickness = TextEditingController(text: '0.20');
   bool _hardcover = false;
-  ui.Image? _cover;
   ui.Image? _uprightCover, _uprightSpine, _stackCover, _stackSpine;
   bool get _layersReady => _uprightCover != null && _uprightSpine != null && _stackCover != null && _stackSpine != null;
-  Color _coverBackground = const Color(0xFF5B5148);
   String _fileName = 'book_mockup';
   bool _rtl = true, _busy = false, _realistic = true;
   String _cut = 'roqei';
-  int _scene = 3, _background = 0;
+  int _background = 0;
   double _uprightYaw = -0.65, _uprightPitch = 0.34;
   double _stackYaw = -0.65, _stackPitch = 0.34;
   bool _adjustingUpright = true;
@@ -62,25 +60,6 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   @override
   void dispose() { _spine.dispose(); _width.dispose(); _height.dispose(); _boardOverhang.dispose(); _boardThickness.dispose(); _uprightCover?.dispose(); _uprightSpine?.dispose(); _stackCover?.dispose(); _stackSpine?.dispose(); super.dispose(); }
 
-  Future<void> _pickCover() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom, allowedExtensions: const ['png','jpg','jpeg','webp'], withData: true,
-    );
-    if (result == null || result.files.isEmpty) return;
-    final file = result.files.single;
-    if (file.bytes == null) { setState(() => _message = 'خواندن تصویر ناموفق بود.'); return; }
-    try {
-      final codec = await ui.instantiateImageCodec(file.bytes!);
-      final frame = await codec.getNextFrame();
-      codec.dispose();
-      final coverBackground = await _sampleCoverBackground(frame.image);
-      if (!mounted) { frame.image.dispose(); return; }
-      final old = _cover;
-      setState(() { _cover = frame.image; _coverBackground = coverBackground; _fileName = file.name.replaceAll(RegExp(r'\.[^.]+$'), ''); _message = null; });
-      old?.dispose();
-    } catch (e) { if (mounted) setState(() => _message = 'تصویر قابل خواندن نیست: ' + e.toString()); }
-  }
-
   Future<void> _pickLayer(String layer) async {
     final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['png','jpg','jpeg','webp'], withData: true);
     if (result == null || result.files.isEmpty) return;
@@ -94,7 +73,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       final old = switch (layer) { 'uprightCover' => _uprightCover, 'uprightSpine' => _uprightSpine, 'stackCover' => _stackCover, _ => _stackSpine };
       setState(() {
         switch (layer) {
-          case 'uprightCover': _uprightCover = frame.image; _cover = frame.image; break;
+          case 'uprightCover': _uprightCover = frame.image; break;
           case 'uprightSpine': _uprightSpine = frame.image; break;
           case 'stackCover': _stackCover = frame.image; break;
           default: _stackSpine = frame.image; break;
@@ -103,43 +82,11 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
         _message = null;
       });
       if (old != null) old.dispose();
-      if (layer == 'uprightCover') _coverBackground = await _sampleCoverBackground(frame.image);
     } catch (e) { if (mounted) setState(() => _message = 'تصویر قابل خواندن نیست: ' + e.toString()); }
   }
 
-  Future<Color> _sampleCoverBackground(ui.Image image) async {
-    // Estimate the printed cover's background from small corner patches.
-    // Transparent pixels are ignored; sampling several corners avoids
-    // letting a single logo or title determine the spine colour.
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (data == null) return const Color(0xFF5B5148);
-    final bytes = data.buffer.asUint8List();
-    final w = image.width, h = image.height;
-    final patchW = math.max(1, (w * .06).round());
-    final patchH = math.max(1, (h * .06).round());
-    var red = 0.0, green = 0.0, blue = 0.0, count = 0;
-    for (final origin in <(int, int)>[
-      (0, 0), (w - patchW, 0), (0, h - patchH), (w - patchW, h - patchH),
-    ]) {
-      for (var y = origin.$2; y < origin.$2 + patchH; y++) {
-        for (var x = origin.$1; x < origin.$1 + patchW; x++) {
-          final i = (y * w + x) * 4;
-          final a = bytes[i + 3] / 255;
-          if (a < .35) continue;
-          red += bytes[i] * a;
-          green += bytes[i + 1] * a;
-          blue += bytes[i + 2] * a;
-          count++;
-        }
-      }
-    }
-    if (count == 0) return const Color(0xFF5B5148);
-    return Color.fromARGB(255, (red / count).round(),
-      (green / count).round(), (blue / count).round());
-  }
-
   Future<void> _savePng() async {
-    if (_cover == null || _busy) return;
+    if (!_layersReady || _busy) return;
     setState(() { _busy = true; _message = null; });
     try {
       await WidgetsBinding.instance.endOfFrame;
@@ -175,6 +122,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           boardOverhangCm: _hardcover ? _boardOverhangValue : 0, boardThicknessCm: _hardcover ? _boardThicknessValue : 0,
           cameraYaw: _cameraYaw, cameraPitch: _cameraPitch, cameraZoom: _cameraZoom,
           lightIntensity: _lightIntensity, lightAngle: _lightAngle,
+          background: _bg, transparent: _background == 0, realistic: _realistic,
           uprightYaw: _uprightYaw, uprightPitch: _uprightPitch,
           stackYaw: _stackYaw, stackPitch: _stackPitch,
         )), 
@@ -1006,6 +954,7 @@ class FourLayerBookMockupPainter extends CustomPainter {
     this.boardThicknessCm = 0.30,
     this.cameraYaw = 0, this.cameraPitch = 0, this.cameraZoom = 1,
     this.lightIntensity = .72, this.lightAngle = -.65,
+    this.background = Colors.transparent, this.transparent = true, this.realistic = true,
     this.uprightYaw = .65, this.uprightPitch = .34,
     this.stackYaw = .65, this.stackPitch = .34,
   }) : _delegate = _Book3DPainter(
@@ -1013,9 +962,9 @@ class FourLayerBookMockupPainter extends CustomPainter {
           coverBackground: const Color(0xFF5B5148),
           rtl: rtl,
           scene: 3,
-          background: Colors.transparent,
-          transparent: true,
-          realistic: true,
+          background: background,
+          transparent: transparent,
+          realistic: realistic,
           hardcover: hardcover,
           boardOverhangCm: boardOverhangCm,
           boardThicknessCm: boardThicknessCm,
@@ -1051,6 +1000,8 @@ class FourLayerBookMockupPainter extends CustomPainter {
   final double widthCm, heightCm, spineCm;
   final double boardOverhangCm, boardThicknessCm;
   final double cameraYaw, cameraPitch, cameraZoom, lightIntensity, lightAngle;
+  final Color background;
+  final bool transparent, realistic;
   final double uprightYaw, uprightPitch, stackYaw, stackPitch;
   final bool rtl, hardcover;
   final _Book3DPainter _delegate;
@@ -1079,6 +1030,7 @@ class FourLayerBookMockupPainter extends CustomPainter {
       old.boardThicknessCm != boardThicknessCm ||
       old.cameraYaw != cameraYaw || old.cameraPitch != cameraPitch || old.cameraZoom != cameraZoom ||
       old.lightIntensity != lightIntensity || old.lightAngle != lightAngle ||
+      old.background != background || old.transparent != transparent || old.realistic != realistic ||
       old.uprightYaw != uprightYaw || old.uprightPitch != uprightPitch ||
       old.stackYaw != stackYaw || old.stackPitch != stackPitch ||
       old.hardcover != hardcover ||
