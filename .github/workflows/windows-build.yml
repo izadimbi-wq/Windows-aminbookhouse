@@ -239,6 +239,61 @@ jobs:
 
           Write-Host "Executable and data directory verified."
 
+      - name: Build Windows installer with Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $release = (Resolve-Path "build/windows/x64/runner/Release").Path
+          $installerDir = "build/installer"
+          New-Item -ItemType Directory -Force -Path $installerDir | Out-Null
+          $iss = @'
+          [Setup]
+          AppId={{8F9F4F75-2A31-4E4C-9C3A-ABH0A1B00A01}
+          AppName=Aminbookhouse
+          AppVersion=0.1.33
+          AppPublisher=Aminbookhouse
+          DefaultDirName={localappdata}\Programs\Aminbookhouse
+          DefaultGroupName=Aminbookhouse
+          DisableProgramGroupPage=yes
+          PrivilegesRequired=lowest
+          ArchitecturesInstallIn64BitMode=x64
+          OutputDir=build/installer
+          OutputBaseFilename=Aminbookhouse-Windows-Setup-x64
+          Compression=lzma2
+          SolidCompression=yes
+          WizardStyle=modern
+          UninstallDisplayIcon={app}\aminbookhouse.exe
+
+          [Tasks]
+          Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
+
+          [Files]
+          Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+          [Icons]
+          Name: "{autoprograms}\Aminbookhouse"; Filename: "{app}\aminbookhouse.exe"
+          Name: "{autodesktop}\Aminbookhouse"; Filename: "{app}\aminbookhouse.exe"; Tasks: desktopicon
+
+          [Run]
+          Filename: "{app}\aminbookhouse.exe"; Description: "Launch Aminbookhouse"; Flags: postinstall nowait skipifsilent
+          '@
+          $issPath = Join-Path $installerDir "Aminbookhouse.iss"
+          Set-Content -Path $issPath -Value $iss -Encoding utf8
+          $compiler = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
+          & $compiler $issPath
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
+          $setup = Join-Path $installerDir "Aminbookhouse-Windows-Setup-x64.exe"
+          if (!(Test-Path $setup) -or (Get-Item $setup).Length -lt 1000000) { throw "Installer EXE missing or unexpectedly small." }
+          Get-Item $setup | Format-List Name,Length,FullName
+
+      - name: Upload Windows Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-Windows-Installer-x64
+          path: build/installer/Aminbookhouse-Windows-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 30
       - name: Generate SHA256 Checksum
         shell: pwsh
         run: |
