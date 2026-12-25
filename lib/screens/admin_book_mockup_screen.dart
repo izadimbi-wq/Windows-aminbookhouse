@@ -29,6 +29,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   double _uprightYaw = -0.65, _uprightPitch = 0.34;
   double _stackYaw = -0.65, _stackPitch = 0.34;
   bool _adjustingUpright = true;
+  double _cameraYaw = 0, _cameraPitch = 0, _cameraZoom = 1;
+  double _lightIntensity = .72, _lightAngle = -0.65;
   String? _message;
 
   static const Map<String, ({String label, double width, double height})> _cuts = {
@@ -153,10 +155,16 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           widthCm: _w, heightCm: _h, spineCm: _d,
           uprightYaw: _uprightYaw, uprightPitch: _uprightPitch,
           stackYaw: _stackYaw, stackPitch: _stackPitch,
-        )),
+          cameraYaw: _cameraYaw, cameraPitch: _cameraPitch, cameraZoom: _cameraZoom,
+          lightIntensity: _lightIntensity, lightAngle: _lightAngle,
+        )), 
       ),
     ),
   );
+
+  Widget _cameraSlider(String label, double value, double min, double max, ValueChanged<double> changed) =>
+    Row(children: [SizedBox(width: 145, child: Text(label, style: const TextStyle(fontSize: 12))),
+      Expanded(child: Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: changed))]);
 
   Widget _field(String label, TextEditingController c, String suffix, {ValueChanged<String>? changed}) =>
     TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -306,7 +314,27 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     ]))
                   : _preview())),
                 const Align(alignment: Alignment.centerRight,
-                  child: Text('تنظیم مستقل زاویه‌ها', style: TextStyle(fontWeight: FontWeight.bold))),
+                  child: Text('تنظیم دوربین مجازی', style: TextStyle(fontWeight: FontWeight.bold))),
+                const Text('با کشیدن تصویر یا لغزنده‌ها، دوربین را آزادانه در اطراف کتاب حرکت دهید.', style: TextStyle(fontSize: 12)),
+                _cameraSlider('چرخش افقی دوربین', _cameraYaw, -math.pi, math.pi,
+                  (v) => setState(() => _cameraYaw = v)),
+                _cameraSlider('زاویه عمودی دوربین', _cameraPitch, -1.0, 1.0,
+                  (v) => setState(() => _cameraPitch = v)),
+                _cameraSlider('فاصله / بزرگ‌نمایی', _cameraZoom, .65, 1.65,
+                  (v) => setState(() => _cameraZoom = v)),
+                const Divider(height: 22),
+                const Align(alignment: Alignment.centerRight,
+                  child: Text('نورپردازی استودیویی', style: TextStyle(fontWeight: FontWeight.bold))),
+                _cameraSlider('شدت نور', _lightIntensity, .25, 1.0,
+                  (v) => setState(() => _lightIntensity = v)),
+                _cameraSlider('جهت نور', _lightAngle, -math.pi, math.pi,
+                  (v) => setState(() => _lightAngle = v)),
+                Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                  onPressed: () => setState(() { _cameraYaw = 0; _cameraPitch = 0; _cameraZoom = 1; _lightIntensity = .72; _lightAngle = -.65; }),
+                  icon: const Icon(Icons.restart_alt), label: const Text('بازنشانی دوربین و نور'))),
+                const Divider(height: 22),
+                const Align(alignment: Alignment.centerRight,
+                  child: Text('تنظیم مستقل زاویه اجزای کتاب', style: TextStyle(fontWeight: FontWeight.bold))),
                 SegmentedButton<bool>(
                   segments: const [
                     ButtonSegment(value: true, label: Text('کتاب ایستاده'), icon: Icon(Icons.book)),
@@ -411,6 +439,8 @@ class _Book3DPainter extends CustomPainter {
     required this.widthCm, required this.heightCm, required this.spineCm,
     required this.uprightYaw, required this.uprightPitch,
     required this.stackYaw, required this.stackPitch,
+    this.cameraYaw = 0, this.cameraPitch = 0, this.cameraZoom = 1,
+    this.lightIntensity = .72, this.lightAngle = -.65,
     this.uprightCover,
     this.uprightSpine,
     this.stackTopCover,
@@ -433,14 +463,16 @@ class _Book3DPainter extends CustomPainter {
   final Color background;
   final double widthCm, heightCm, spineCm;
   final double uprightYaw, uprightPitch, stackYaw, stackPitch;
+  final double cameraYaw, cameraPitch, cameraZoom, lightIntensity, lightAngle;
   static const double _focal = 1200, _camera = 900;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!transparent) {
       canvas.drawRect(Offset.zero & size, Paint()..shader = ui.Gradient.linear(
-        Offset.zero, Offset(size.width, size.height),
-        [background, Color.lerp(background, Colors.black, .10)!]));
+        Offset(size.width * (.5 + .45 * math.cos(lightAngle)), size.height * (.5 + .45 * math.sin(lightAngle))),
+        Offset(size.width * (.5 - .45 * math.cos(lightAngle)), size.height * (.5 - .45 * math.sin(lightAngle))),
+        [Color.lerp(background, Colors.white, lightIntensity * .10)!, Color.lerp(background, Colors.black, (1 - lightIntensity) * .18)!]));
     }
     final renderFaces = <({List<_P3> points, _Face3 face})>[];
     final books = _books();
@@ -766,11 +798,17 @@ class _Book3DPainter extends CustomPainter {
       local.y * cp - z * sp,
       local.y * sp + z * cp,
     );
-    return rotated + book.position;
+    final objectPoint = rotated + book.position;
+    final cyCamera = math.cos(cameraYaw), syCamera = math.sin(cameraYaw);
+    final cameraX = objectPoint.x * cyCamera + objectPoint.z * syCamera;
+    final cameraZ = -objectPoint.x * syCamera + objectPoint.z * cyCamera;
+    final cpCamera = math.cos(cameraPitch), spCamera = math.sin(cameraPitch);
+    return _V3(cameraX, objectPoint.y * cpCamera - cameraZ * spCamera,
+      objectPoint.y * spCamera + cameraZ * cpCamera);
   }
 
   _P3 _project(_V3 p) {
-    final divisor = math.max(120.0, _camera - p.z);
+    final divisor = math.max(120.0, _camera / cameraZoom - p.z);
     final scale = _focal / divisor;
     final targetY = (scene == 2 || scene == 3) ? 355.0 : 258.0;
     return _P3(Offset(360 + p.x * scale, targetY - p.y * scale), p.z);
@@ -905,7 +943,9 @@ class _Book3DPainter extends CustomPainter {
     old.widthCm != widthCm || old.heightCm != heightCm ||
     old.spineCm != spineCm || old.uprightYaw != uprightYaw ||
     old.uprightPitch != uprightPitch || old.stackYaw != stackYaw ||
-    old.stackPitch != stackPitch;
+    old.stackPitch != stackPitch || old.cameraYaw != cameraYaw ||
+    old.cameraPitch != cameraPitch || old.cameraZoom != cameraZoom ||
+    old.lightIntensity != lightIntensity || old.lightAngle != lightAngle;
 }
 
 /// Four independently supplied artwork inputs: upright cover and spine,
