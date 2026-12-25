@@ -77,6 +77,39 @@ jobs:
           test "$SIZE" -lt 95000000
           echo "Optimized PSD size: $SIZE bytes"
           magick identify output/Soft_Cover_Book_Mockup_v01.psd | head -5
+          # Verify the optimized PSD structurally, not just by counting ImageMagick frames.
+          python - <<'PY'
+          from pathlib import Path
+          from psd_tools import PSDImage
+          import json
+          path = Path("output/Soft_Cover_Book_Mockup_v01.psd")
+          psd = PSDImage.open(path)
+          layers = []
+          for layer in psd.descendants():
+              layers.append({
+                  "name": layer.name,
+                  "kind": str(layer.kind),
+                  "visible": bool(layer.visible),
+                  "bbox": list(layer.bbox),
+                  "is_group": bool(layer.is_group()),
+              })
+          report = {
+              "file": path.name,
+              "size_bytes": path.stat().st_size,
+              "canvas": list(psd.size),
+              "layer_count": len(layers),
+              "layers": layers,
+          }
+          Path("output/optimized_layer_manifest.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          print(json.dumps({k: v for k, v in report.items() if k != "layers"}, indent=2))
+          print("Layer names and kinds:")
+          for layer in layers:
+              print(f"- {layer['name']} | {layer['kind']} | visible={layer['visible']}")
+          if len(layers) < 20:
+              raise SystemExit("Optimized PSD lost too many source layers")
+          PY
       - name: Commit optimized PSD into Windows repository
         run: |
           mkdir -p assets/mockup_source
