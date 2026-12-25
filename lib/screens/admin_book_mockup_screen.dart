@@ -78,9 +78,9 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           case 'stackCover': _stackCover = frame.image; break;
           default: _stackSpine = frame.image; break;
         }
-        _fileName = result.files.single.name.replaceAll(RegExp(r'\.[^.]+        _message = null;
+        _fileName = result.files.single.name.replaceAll(RegExp(r'\.[^.]+
+        _message = null;
       });
-      await WidgetsBinding.instance.endOfFrame;
       if (old != null) old.dispose();
     } catch (e) { if (mounted) setState(() => _message = 'تصویر قابل خواندن نیست: ' + e.toString()); }
   }
