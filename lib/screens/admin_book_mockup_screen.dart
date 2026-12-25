@@ -25,7 +25,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   String _fileName = 'book_mockup';
   bool _rtl = true, _busy = false, _realistic = true;
   String _cut = 'roqei';
-  int _scene = 2, _background = 0;
+  int _scene = 3, _background = 0;
   double _uprightYaw = -0.65, _uprightPitch = 0.34;
   double _stackYaw = -0.65, _stackPitch = 0.34;
   bool _adjustingUpright = true;
@@ -256,6 +256,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                     DropdownMenuItem(value: 0, child: Text('یک کتاب ایستاده')),
                     DropdownMenuItem(value: 1, child: Text('دو کتاب افقی روی‌هم')),
                     DropdownMenuItem(value: 2, child: Text('ترکیبی؛ دو کتاب افقی و یک کتاب ایستاده')),
+                    DropdownMenuItem(value: 3, child: Text('سه کتاب افقی روی‌هم')),
                   ],
                   onChanged: (v) { if (v != null) setState(() => _scene = v); },
                 ),
@@ -447,7 +448,7 @@ class _Book3DPainter extends CustomPainter {
     // A soft contact shadow beneath the complete stack. It is painted on
     // the transparent canvas, so the exported PNG keeps real alpha outside
     // the books and their natural shadow.
-    if (scene == 2 && books.length == 3 && realistic) {
+    if ((scene == 2 || scene == 3) && books.length == 3 && realistic) {
       final bottomY = books.first.position.y - books.first.depth / 2 - .7;
       final shadowBook = _Book3(
         _V3(0, bottomY, 0), true, books.first.width + 14,
@@ -523,6 +524,24 @@ class _Book3DPainter extends CustomPainter {
           _Book3(
             _V3(offsets[i].$1, -42 + i * (d + stackGap), offsets[i].$2),
             true, w, h, d, localYaw: offsets[i].$3, upperStack: i == 1,
+          ),
+      ];
+    }
+
+    if (scene == 3) {
+      // Three fully horizontal books, stacked as a single mockup.
+      // Keep all three volumes flat; no upright/support book is created.
+      return [
+        for (var i = 0; i < 3; i++)
+          _Book3(
+            _V3(
+              (i - 1) * w * .035,
+              (i - 1) * (d + stackGap),
+              (1 - i) * h * .018,
+            ),
+            true, w, h, d,
+            localYaw: (i - 1) * .035,
+            upperStack: i == 2,
           ),
       ];
     }
