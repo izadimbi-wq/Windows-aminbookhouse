@@ -117,6 +117,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/mockup_source/Soft_Cover_Book_Mockup_v01.psd
+          mkdir -p assets/mockup_source/layers
+          cp output/psd0_layer*.png assets/mockup_source/layers/
+          cp output/layer_manifest.json output/optimized_layer_manifest.json assets/mockup_source/layers/
+          git add assets/mockup_source/layers/
           if ! git diff --cached --quiet; then
             git commit -m "Add optimized layered soft-cover mockup PSD source"
             git push
