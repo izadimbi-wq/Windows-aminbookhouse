@@ -21,6 +21,8 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   final _boardThickness = TextEditingController(text: '0.20');
   bool _hardcover = false;
   ui.Image? _cover;
+  ui.Image? _uprightCover, _uprightSpine, _stackCover, _stackSpine;
+  bool get _layersReady => _uprightCover != null && _uprightSpine != null && _stackCover != null && _stackSpine != null;
   Color _coverBackground = const Color(0xFF5B5148);
   String _fileName = 'book_mockup';
   bool _rtl = true, _busy = false, _realistic = true;
@@ -58,7 +60,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
   };
 
   @override
-  void dispose() { _spine.dispose(); _width.dispose(); _height.dispose(); _boardOverhang.dispose(); _boardThickness.dispose(); _cover?.dispose(); super.dispose(); }
+  void dispose() { _spine.dispose(); _width.dispose(); _height.dispose(); _boardOverhang.dispose(); _boardThickness.dispose(); _uprightCover?.dispose(); _uprightSpine?.dispose(); _stackCover?.dispose(); _stackSpine?.dispose(); super.dispose(); }
 
   Future<void> _pickCover() async {
     final result = await FilePicker.platform.pickFiles(
@@ -76,6 +78,32 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
       final old = _cover;
       setState(() { _cover = frame.image; _coverBackground = coverBackground; _fileName = file.name.replaceAll(RegExp(r'\.[^.]+$'), ''); _message = null; });
       old?.dispose();
+    } catch (e) { if (mounted) setState(() => _message = 'تصویر قابل خواندن نیست: ' + e.toString()); }
+  }
+
+  Future<void> _pickLayer(String layer) async {
+    final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['png','jpg','jpeg','webp'], withData: true);
+    if (result == null || result.files.isEmpty) return;
+    final bytes = result.files.single.bytes;
+    if (bytes == null) { setState(() => _message = 'خواندن تصویر ناموفق بود.'); return; }
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      if (!mounted) { frame.image.dispose(); return; }
+      final old = switch (layer) { 'uprightCover' => _uprightCover, 'uprightSpine' => _uprightSpine, 'stackCover' => _stackCover, _ => _stackSpine };
+      setState(() {
+        switch (layer) {
+          case 'uprightCover': _uprightCover = frame.image; _cover = frame.image;
+          case 'uprightSpine': _uprightSpine = frame.image;
+          case 'stackCover': _stackCover = frame.image;
+          default: _stackSpine = frame.image;
+        }
+        _fileName = result.files.single.name;
+        _message = null;
+      });
+      if (old != null) old.dispose();
+      if (layer == 'uprightCover') _coverBackground = await _sampleCoverBackground(frame.image);
     } catch (e) { if (mounted) setState(() => _message = 'تصویر قابل خواندن نیست: ' + e.toString()); }
   }
 
@@ -141,15 +169,10 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           _cameraYaw = (_cameraYaw + d.delta.dx * .009).clamp(-math.pi, math.pi).toDouble();
           _cameraPitch = (_cameraPitch - d.delta.dy * .007).clamp(-1.0, 1.0).toDouble();
         }),
-        child: CustomPaint(painter: _Book3DPainter(
-          cover: _cover!, coverBackground: _coverBackground, rtl: _rtl, scene: _scene, background: _bg,
-          transparent: _background == 0, realistic: _realistic,
-          hardcover: _hardcover,
-          boardOverhangCm: _hardcover ? _boardOverhangValue : 0,
-          boardThicknessCm: _hardcover ? _boardThicknessValue : 0,
-          widthCm: _w, heightCm: _h, spineCm: _d,
-          uprightYaw: _uprightYaw, uprightPitch: _uprightPitch,
-          stackYaw: _stackYaw, stackPitch: _stackPitch,
+        child: CustomPaint(painter: FourLayerBookMockupPainter(
+          uprightCover: _uprightCover!, uprightSpine: _uprightSpine!, stackTopCover: _stackCover!, stackSpine: _stackSpine!, rtl: _rtl,
+          widthCm: _w, heightCm: _h, spineCm: _d, hardcover: _hardcover,
+          boardOverhangCm: _hardcover ? _boardOverhangValue : 0, boardThicknessCm: _hardcover ? _boardThicknessValue : 0,
           cameraYaw: _cameraYaw, cameraPitch: _cameraPitch, cameraZoom: _cameraZoom,
           lightIntensity: _lightIntensity, lightAngle: _lightAngle,
         )), 
@@ -178,13 +201,15 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
           child: ListView(padding: const EdgeInsets.all(22), children: [
             Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('۱. انتخاب تصویر جلد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const Text('۱. بارگذاری چهار لایهٔ مستقل موکاپ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
-                Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  FilledButton.icon(onPressed: _busy ? null : _pickCover,
-                    icon: const Icon(Icons.image_outlined), label: const Text('بارگذاری تصویر جلد')),
-                  Text(_cover == null ? 'هنوز تصویری انتخاب نشده است' : 'تصویر انتخاب شد: ' + _fileName),
+                Wrap(spacing: 10, runSpacing: 10, children: [
+                  FilledButton.tonalIcon(onPressed: _busy ? null : () => _pickLayer('uprightCover'), icon: const Icon(Icons.image), label: Text(_uprightCover == null ? '۱. روی جلد ایستاده' : '✓ روی جلد ایستاده')),
+                  FilledButton.tonalIcon(onPressed: _busy ? null : () => _pickLayer('uprightSpine'), icon: const Icon(Icons.view_sidebar), label: Text(_uprightSpine == null ? '۲. عطف جلد ایستاده' : '✓ عطف جلد ایستاده')),
+                  FilledButton.tonalIcon(onPressed: _busy ? null : () => _pickLayer('stackCover'), icon: const Icon(Icons.layers), label: Text(_stackCover == null ? '۳. روی جلد خوابیده' : '✓ روی جلد خوابیده')),
+                  FilledButton.tonalIcon(onPressed: _busy ? null : () => _pickLayer('stackSpine'), icon: const Icon(Icons.view_week), label: Text(_stackSpine == null ? '۴. عطف جلد خوابیده' : '✓ عطف جلد خوابیده')),
                 ]),
+                Text(_layersReady ? 'هر چهار لایه بارگذاری شده‌اند.' : 'برای نمایش مدل نهایی، هر چهار تصویر را جداگانه بارگذاری کنید.', style: const TextStyle(fontSize: 12)),
                 const Divider(height: 28),
                 const Text('۲. مشخصات واقعی کتاب', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
@@ -300,7 +325,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                 const SizedBox(height: 6),
                 const Text('برای چرخاندن کتاب، نشانگر را روی تصویر بکشید.', style: TextStyle(fontSize: 12)),
                 const SizedBox(height: 10),
-                Center(child: FittedBox(fit: BoxFit.contain, child: _cover == null
+                Center(child: FittedBox(fit: BoxFit.contain, child: !_layersReady
                   ? Container(width: 720, height: 500, alignment: Alignment.center,
                     decoration: BoxDecoration(border: Border.all(color: colors.outlineVariant), borderRadius: BorderRadius.circular(14)),
                     child: const Column(mainAxisSize: MainAxisSize.min, children: [
@@ -366,7 +391,7 @@ class _AdminBookMockupScreenState extends State<AdminBookMockupScreen> {
                   }), icon: const Icon(Icons.center_focus_strong)),
                 ]),
                 FilledButton.icon(
-                  onPressed: _cover == null || _busy ? null : _savePng,
+                  onPressed: !_layersReady || _busy ? null : _savePng,
                   icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.save_alt),
                   label: Text(_busy ? 'در حال ساخت PNG...' : 'ذخیره خروجی PNG'),
@@ -984,17 +1009,21 @@ class FourLayerBookMockupPainter extends CustomPainter {
     this.hardcover = false,
     this.boardOverhangCm = 0.35,
     this.boardThicknessCm = 0.30,
+    this.cameraYaw = 0, this.cameraPitch = 0, this.cameraZoom = 1,
+    this.lightIntensity = .72, this.lightAngle = -.65,
   }) : _delegate = _Book3DPainter(
           cover: null,
           coverBackground: const Color(0xFF5B5148),
           rtl: rtl,
-          scene: 2,
+          scene: 3,
           background: Colors.transparent,
           transparent: true,
           realistic: true,
           hardcover: hardcover,
           boardOverhangCm: boardOverhangCm,
           boardThicknessCm: boardThicknessCm,
+          cameraYaw: cameraYaw, cameraPitch: cameraPitch, cameraZoom: cameraZoom,
+          lightIntensity: lightIntensity, lightAngle: lightAngle,
           widthCm: widthCm,
           heightCm: heightCm,
           spineCm: spineCm,
@@ -1024,6 +1053,7 @@ class FourLayerBookMockupPainter extends CustomPainter {
   final double stackSpineScaleX, stackSpineScaleY;
   final double widthCm, heightCm, spineCm;
   final double boardOverhangCm, boardThicknessCm;
+  final double cameraYaw, cameraPitch, cameraZoom, lightIntensity, lightAngle;
   final bool rtl, hardcover;
   final _Book3DPainter _delegate;
 
@@ -1049,6 +1079,8 @@ class FourLayerBookMockupPainter extends CustomPainter {
       old.spineCm != spineCm ||
       old.boardOverhangCm != boardOverhangCm ||
       old.boardThicknessCm != boardThicknessCm ||
+      old.cameraYaw != cameraYaw || old.cameraPitch != cameraPitch || old.cameraZoom != cameraZoom ||
+      old.lightIntensity != lightIntensity || old.lightAngle != lightAngle ||
       old.hardcover != hardcover ||
       old.rtl != rtl;
 }
