@@ -1,0 +1,74 @@
+name: Inspect book mockup PSD source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-psd:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Windows project
+        uses: actions/checkout@v4
+      - name: Download source archive from Android repository
+        run: |
+          curl -fL --retry 3 "https://raw.githubusercontent.com/izadimbi-wq/Aminbookhouse/main/Soft_Cover_Book_Mockup_v01.rar" -o source.rar
+          test -s source.rar
+          file source.rar
+      - name: Extract PSD and inspect layers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          mkdir extracted output
+          7z x source.rar -oextracted -y
+          find extracted -type f \( -iname '*.psd' -o -iname '*.psb' \) -print
+          python -m pip install --upgrade pip
+          python -m pip install psd-tools pillow
+          cat > inspect_psd.py <<'PY'
+          from pathlib import Path
+          from psd_tools import PSDImage
+          from PIL import Image
+          import json
+          files = list(Path("extracted").rglob("*.psd")) + list(Path("extracted").rglob("*.psb"))
+          if not files:
+              raise SystemExit("No PSD/PSB file found in source archive")
+          report = []
+          for index, path in enumerate(files):
+              psd = PSDImage.open(path)
+              item = {"file": str(path), "size": list(psd.size), "color_mode": str(psd.color_mode), "layers": []}
+              def walk(layers, prefix=""):
+                  for layer in layers:
+                      name = prefix + layer.name
+                      item["layers"].append({
+                          "name": name, "visible": bool(layer.visible),
+                          "kind": str(layer.kind), "bbox": list(layer.bbox),
+                          "size": list(layer.size), "opacity": int(layer.opacity)
+                      })
+                      if layer.is_group():
+                          walk(layer, name + "/")
+              walk(psd)
+              composite = psd.composite()
+              composite.save(f"output/composite_{index}.png")
+              for n, layer in enumerate(psd.descendants()):
+                  if layer.is_group() or not layer.visible:
+                      continue
+                  try:
+                      image = layer.topil()
+                      if image is not None:
+                          image.save(f"output/psd{index}_layer{n}.png")
+                  except Exception as exc:
+                      item["layers"][n]["export_error"] = str(exc)
+              report.append(item)
+          Path("output/layer_manifest.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+          python inspect_psd.py
+      - name: Upload PSD inspection outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: aminbookhouse-psd-inspection
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
